@@ -4,6 +4,8 @@ Times one forward + backward pass of the VQC for a growing number of qubits on e
 available PennyLane device and writes a CSV (and a PNG plot when matplotlib is present)::
 
     python -m src.benchmark --qubits 4 8 12 16 20 --devices default.qubit lightning.qubit lightning.gpu
+    # statevector scaling on NVIDIA CUDA-Q, forward pass only, up to 28 qubits:
+    python -m src.benchmark --forward_only --batch 1 --qubits 16 20 24 28 --devices cudaq.cpu cudaq.nvidia
 """
 
 from __future__ import annotations
@@ -17,17 +19,30 @@ import torch
 
 from .model import build_qlayer
 
+CPU_DEVICES = {"default.qubit", "lightning.qubit", "cudaq.cpu"}
 
-def time_layer(device: str, n_qubits: int, n_layers: int, batch: int, repeats: int) -> float:
-    """Median seconds for one forward + backward pass through the quantum layer."""
+
+def time_layer(device: str, n_qubits: int, n_layers: int, batch: int, repeats: int,
+               forward_only: bool = False) -> float:
+    """Median seconds for one forward (+ backward unless ``forward_only``) pass."""
     layer = build_qlayer(n_qubits, n_layers, "strong", "auto", device)
+    if device == "cudaq.nvidia" and getattr(layer, "target", "") != "nvidia":
+        raise RuntimeError("no NVIDIA GPU available for CUDA-Q (fell back to CPU)")
     x = torch.rand(batch, n_qubits) * torch.pi
-    layer(x).sum().backward()  # warm-up (device init, compilation)
+
+    def step() -> None:
+        if forward_only:
+            with torch.no_grad():
+                layer(x)
+        else:
+            layer.zero_grad()
+            layer(x).sum().backward()
+
+    step()  # warm-up (device init, JIT compilation)
     times = []
     for _ in range(repeats):
-        layer.zero_grad()
         t0 = time.perf_counter()
-        layer(x).sum().backward()
+        step()
         times.append(time.perf_counter() - t0)
     return sorted(times)[len(times) // 2]
 
@@ -36,10 +51,14 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--qubits", type=int, nargs="+", default=[4, 8, 12, 16])
     parser.add_argument("--devices", nargs="+",
-                        default=["default.qubit", "lightning.qubit", "lightning.gpu"])
+                        default=["default.qubit", "lightning.qubit", "lightning.gpu", "cudaq.nvidia"])
     parser.add_argument("--n_layers", type=int, default=2)
     parser.add_argument("--batch", type=int, default=32)
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--max_cpu_qubits", type=int, default=24,
+                        help="skip CPU devices above this size (they get very slow)")
+    parser.add_argument("--forward_only", action="store_true",
+                        help="time inference only (use for large qubit counts / CUDA-Q scaling)")
     parser.add_argument("--output_dir", default="outputs")
     args = parser.parse_args(argv)
 
@@ -48,8 +67,11 @@ def main(argv: list[str] | None = None) -> None:
     rows: list[dict] = []
     for device in args.devices:
         for n in args.qubits:
+            if device in CPU_DEVICES and n > args.max_cpu_qubits:
+                print(f"{device:16s} {n:3d} qubits  skipped (above --max_cpu_qubits)")
+                continue
             try:
-                sec = time_layer(device, n, args.n_layers, args.batch, args.repeats)
+                sec = time_layer(device, n, args.n_layers, args.batch, args.repeats, args.forward_only)
             except Exception as exc:  # device unavailable or out of memory
                 print(f"{device:16s} {n:3d} qubits  skipped ({type(exc).__name__}: {exc})"[:160])
                 break
@@ -71,7 +93,7 @@ def main(argv: list[str] | None = None) -> None:
     for device in dict.fromkeys(r["device"] for r in rows):
         pts = [(r["n_qubits"], r["seconds"]) for r in rows if r["device"] == device]
         ax.plot(*zip(*pts), marker="o", label=device)
-    ax.set(xlabel="qubits", ylabel="seconds per forward+backward (log)", yscale="log",
+    ax.set(xlabel="qubits", ylabel=("seconds per forward" if args.forward_only else "seconds per forward+backward") + " (log)", yscale="log",
            title="QuantumFraudNet VQC: CPU vs GPU simulators")
     ax.legend()
     fig.tight_layout()

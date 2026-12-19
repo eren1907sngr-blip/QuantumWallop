@@ -67,3 +67,25 @@ def test_resolve_diff_method() -> None:
     assert resolve_diff_method("default.qubit", "auto") == "backprop"
     assert resolve_diff_method("lightning.gpu", "auto") == "adjoint"
     assert resolve_diff_method("lightning.qubit", "backprop") == "adjoint"
+
+
+def test_cudaq_backend() -> None:
+    """Native CUDA-Q circuit (CPU fallback here) with parameter-shift gradients."""
+    pytest.importorskip("cudaq")
+    torch.manual_seed(0)
+    model = HybridQNN(ModelConfig(in_features=5, n_qubits=3, n_layers=1, device="cudaq.cpu"))
+    logits = model(torch.randn(2, 5))
+    assert logits.shape == (2,)
+    logits.sum().backward()
+    assert model.qlayer.weights.grad.abs().sum() > 0
+    assert model.encoder.weight.grad is not None
+
+
+def test_baselines_synthetic(tmp_path) -> None:
+    from src.baselines import run_baselines
+
+    cfg = {"data": {"source": "synthetic", "max_samples": 1500, "test_size": 0.2, "val_size": 0.2,
+                    "reduction": "pca"},
+           "model": {"n_qubits": 4}, "train": {"seed": 0, "output_dir": str(tmp_path)}}
+    res = run_baselines(cfg)
+    assert "logistic_regression" in res and 0.0 <= res["logistic_regression"]["roc_auc"] <= 1.0

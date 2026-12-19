@@ -29,13 +29,13 @@ class ModelConfig:
     n_layers: int = 2
     entangler: str = "strong"  # "strong" | "basic"
     diff_method: str = "auto"  # "auto" picks backprop on default.qubit, adjoint on lightning.*
-    device: str = "default.qubit"  # "default.qubit" | "lightning.qubit" | "lightning.gpu"
+    device: str = "default.qubit"  # default.qubit | lightning.qubit | lightning.gpu | cudaq.nvidia | cudaq.cpu
 
     def to_dict(self) -> dict:
         return asdict(self)
 
 
-SUPPORTED_DEVICES = ("default.qubit", "lightning.qubit", "lightning.gpu")
+SUPPORTED_DEVICES = ("default.qubit", "lightning.qubit", "lightning.gpu", "cudaq.nvidia", "cudaq.cpu")
 
 
 def resolve_diff_method(device: str, diff_method: str) -> str:
@@ -68,7 +68,15 @@ def make_device(device: str, n_qubits: int) -> qml.devices.Device:
 
 def build_qlayer(n_qubits: int, n_layers: int, entangler: str = "strong",
                  diff_method: str = "auto", device: str = "default.qubit") -> nn.Module:
-    """Create the VQC as a ``TorchLayer`` returning ``n_qubits`` Pauli-Z expectations."""
+    """Create the VQC as a ``TorchLayer`` returning ``n_qubits`` Pauli-Z expectations.
+
+    ``device="cudaq.nvidia"`` / ``"cudaq.cpu"`` returns the native NVIDIA CUDA-Q layer
+    (see ``src/cudaq_layer.py``) instead of a PennyLane one.
+    """
+    if device.startswith("cudaq."):
+        from .cudaq_layer import CudaqLayer
+
+        return CudaqLayer(n_qubits, n_layers, target="nvidia" if device == "cudaq.nvidia" else "qpp-cpu")
     dev = make_device(device, n_qubits)
     diff_method = resolve_diff_method(device, diff_method)
 

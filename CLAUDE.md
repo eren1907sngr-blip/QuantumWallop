@@ -17,12 +17,14 @@ Part of the Atmaca brand; project page https://quantumfraudnet.atmaca.company.
 - `src/model.py`: `HybridQNN` = Linear encoder -> tanh*pi/2 -> AngleEmbedding + VQC -> Linear head.
 - `src/train.py`: BCEWithLogitsLoss(pos_weight) + Adam, ROC-AUC / PR-AUC, checkpointing.
 - `src/benchmark.py`: CPU vs GPU simulator timing (`--device` options).
+- `src/cudaq_layer.py`: native CUDA-Q kernel (`device: cudaq.nvidia|cudaq.cpu`), parameter-shift autograd.
+- `src/baselines.py`: logistic regression / MLP / XGBoost on the same splits; always report QNN results next to these.
 - `src/push_to_hub.py`: uploads weights, config, metrics, auto-generated model card.
 - `notebooks/colab_quickstart.ipynb`: end-to-end Colab run.
 - `tests/test_forward.py`: smoke tests (run before every commit).
 
 ## Coding standards
-- Simulator backend is `model.device`; `diff_method: auto` = backprop on default.qubit, adjoint on lightning.*. GPU plugin (`pennylane-lightning-gpu`) stays out of requirements.txt (CUDA only).
+- Simulator backend is `model.device`; `diff_method: auto` = backprop on default.qubit, adjoint on lightning.*. GPU plugin (`pennylane-lightning-gpu`) stays out of requirements.txt (CUDA only). `cudaq` and `xgboost` are optional too: tests skip if missing.
 - Python 3.10+, type hints on public functions, docstrings on modules/classes/functions.
 - Checkpoints store plain tensors and dicts only (loadable with `torch.load(..., weights_only=True)`).
 - Run `pytest -q` before pushing; tests use `--source synthetic` so they need no network.

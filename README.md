@@ -66,12 +66,21 @@ The quantum layer runs on any of three PennyLane simulators, chosen with `--devi
 | `default.qubit` (default) | CPU, pure Python/PyTorch | backprop |
 | `lightning.qubit` | CPU, C++ statevector | adjoint |
 | `lightning.gpu` | NVIDIA GPU via cuStateVec | adjoint |
+| `cudaq.nvidia` | NVIDIA GPU, native **CUDA-Q** kernel (`cudaq.set_target("nvidia")`) | parameter-shift |
+| `cudaq.cpu` | CPU, native CUDA-Q kernel (`qpp-cpu`) | parameter-shift |
 
 ```bash
 pip install pennylane-lightning-gpu custatevec-cu12        # on a CUDA machine / Colab GPU runtime
 python -m src.benchmark --qubits 4 8 12 16 20              # CPU vs GPU timings -> outputs/benchmark.{csv,png}
 python -m src.train --device lightning.gpu --n_qubits 8 --n_layers 3
+
+pip install cudaq                                         # NVIDIA CUDA-Q (Linux)
+python -m src.benchmark --forward_only --batch 1 --qubits 16 20 24 28 --devices cudaq.cpu cudaq.nvidia
+python -m src.train --device cudaq.nvidia
 ```
+
+The CUDA-Q version of the circuit lives in [`src/cudaq_layer.py`](src/cudaq_layer.py): a native `@cudaq.kernel`
+wrapped in a PyTorch `autograd.Function` with exact parameter-shift gradients.
 
 For 4 to 8 qubits the CPU is usually faster (GPU launch overhead dominates); the GPU pulls ahead as the
 statevector grows (roughly 16+ qubits). Benchmark your own hardware rather than trusting rule-of-thumb numbers.
@@ -92,7 +101,7 @@ All defaults live in [`config.yaml`](config.yaml):
 |---|---|---|
 | `n_qubits` | 4 | qubits = PCA components = encoder width |
 | `n_layers` | 2 | variational layers |
-| `device` | `default.qubit` | simulator: `default.qubit`, `lightning.qubit`, `lightning.gpu` |
+| `device` | `default.qubit` | simulator: `default.qubit`, `lightning.qubit`, `lightning.gpu`, `cudaq.nvidia`, `cudaq.cpu` |
 | `entangler` | `strong` | `strong` (StronglyEntanglingLayers) or `basic` (BasicEntanglerLayers) |
 | `reduction` | `pca` | `pca`, or `none` to let the encoder learn the bottleneck |
 | `epochs`, `batch_size`, `lr` | 5, 128, 0.01 | Adam training |
@@ -107,11 +116,18 @@ src/
   train.py         training loop, ROC-AUC / PR-AUC, checkpoints
   push_to_hub.py   uploads weights, config and model card to Hugging Face
   benchmark.py     CPU vs GPU simulator benchmark
+  cudaq_layer.py   native NVIDIA CUDA-Q circuit + PyTorch autograd
+  baselines.py     classical baselines on the same splits
 notebooks/
   colab_quickstart.ipynb
 tests/
   test_forward.py  forward/backward smoke test through the quantum layer
 ```
+
+## Classical baselines
+
+`python -m src.baselines` trains logistic regression, a tiny MLP and XGBoost on exactly the same splits and
+writes `outputs/baselines.json`. Quantum results in this repo are always reported next to these numbers.
 
 ## Metrics
 
