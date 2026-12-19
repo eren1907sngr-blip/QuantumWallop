@@ -1,0 +1,127 @@
+"""Upload trained weights, config and an auto-generated model card to Hugging Face Hub.
+
+Requires the ``HF_TOKEN`` and ``HF_REPO_ID`` environment variables (e.g. ``user/QuantumFraudNet``)::
+
+    export HF_TOKEN=hf_...          # a write token, never commit it
+    export HF_REPO_ID=your-user/QuantumFraudNet
+    python -m src.push_to_hub --output_dir outputs
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+from huggingface_hub import HfApi
+
+GITHUB_URL = "https://github.com/erensezersenegor1907-png/QuantumFraudNet"
+HOMEPAGE = "https://quantumfraudnet.atmaca.company"
+
+
+def _fmt(v: Any) -> str:
+    return f"{v:.4f}" if isinstance(v, float) else str(v)
+
+
+def render_model_card(repo_id: str, config: dict[str, Any], metrics: dict[str, Any]) -> str:
+    """Build the Hugging Face model card (README.md) from training outputs."""
+    test = metrics.get("test", {})
+    data_cfg = metrics.get("config", {}).get("data", {})
+    return f"""---
+license: mit
+library_name: pytorch
+tags:
+  - quantum-machine-learning
+  - pennylane
+  - hybrid-quantum-classical
+  - fraud-detection
+  - tabular-classification
+metrics:
+  - roc_auc
+  - average_precision
+---
+
+# QuantumFraudNet
+
+Hybrid quantum-classical neural network for binary financial fraud / anomaly detection,
+built with PyTorch and PennyLane (`default.qubit` simulator).
+
+- Code: {GITHUB_URL}
+- Project page: {HOMEPAGE}
+
+## Architecture
+
+```
+x ({config['in_features']} features) -> Linear -> tanh * pi/2 -> AngleEmbedding({config['n_qubits']} qubits)
+  -> {'StronglyEntanglingLayers' if config['entangler'] == 'strong' else 'BasicEntanglerLayers'} x {config['n_layers']} -> <Z_i> -> Linear -> logit
+```
+
+## Training data
+
+Source: `{data_cfg.get('source', 'unknown')}` (OpenML id {data_cfg.get('openml_id', '-')}),
+stratified subsample of up to {data_cfg.get('max_samples', '-')} rows, stratified train/val/test split,
+standard scaling, reduction: `{data_cfg.get('reduction', '-')}`. Class imbalance handled with
+`pos_weight={_fmt(metrics.get('pos_weight', '-'))}` in `BCEWithLogitsLoss`.
+
+## Results (held-out test split)
+
+| Metric | Value |
+|---|---|
+| ROC-AUC | {_fmt(test.get('roc_auc', '-'))} |
+| PR-AUC (average precision) | {_fmt(test.get('pr_auc', '-'))} |
+| Loss | {_fmt(test.get('loss', '-'))} |
+| Best epoch | {metrics.get('best_epoch', '-')} |
+
+## Usage
+
+```python
+import torch
+from src.model import HybridQNN, ModelConfig
+from huggingface_hub import hf_hub_download
+
+ckpt = torch.load(hf_hub_download("{repo_id}", "model.pt"), weights_only=True)
+model = HybridQNN(ModelConfig(**ckpt["config"]))
+model.load_state_dict(ckpt["state_dict"])
+# Apply ckpt["preprocessing"] (scaler mean/scale, then PCA) to raw features before inference.
+```
+
+## Disclaimer
+
+Research and educational use only. This model is a simulated quantum ML experiment, not a
+production fraud system, and nothing here is financial advice.
+"""
+
+
+def push(output_dir: Path, repo_id: str, token: str, private: bool = False) -> str:
+    """Create the Hub repo if needed and upload weights, config, metrics and card."""
+    ckpt, cfg_path, met_path = (output_dir / n for n in ("model.pt", "config.json", "metrics.json"))
+    for p in (ckpt, cfg_path, met_path):
+        if not p.exists():
+            raise FileNotFoundError(f"{p} not found; run `python -m src.train` first")
+    config = json.loads(cfg_path.read_text())
+    metrics = json.loads(met_path.read_text())
+    (output_dir / "README.md").write_text(render_model_card(repo_id, config, metrics))
+
+    api = HfApi(token=token)
+    api.create_repo(repo_id, repo_type="model", private=private, exist_ok=True)
+    api.upload_folder(repo_id=repo_id, folder_path=str(output_dir),
+                      allow_patterns=["model.pt", "config.json", "metrics.json", "README.md"],
+                      commit_message="Upload QuantumFraudNet weights and model card")
+    return f"https://huggingface.co/{repo_id}"
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Push QuantumFraudNet to Hugging Face Hub")
+    parser.add_argument("--output_dir", default="outputs")
+    parser.add_argument("--private", action="store_true")
+    args = parser.parse_args(argv)
+    token, repo_id = os.environ.get("HF_TOKEN"), os.environ.get("HF_REPO_ID")
+    if not token or not repo_id:
+        raise SystemExit("Set HF_TOKEN and HF_REPO_ID environment variables first.")
+    print("Uploaded:", push(Path(args.output_dir), repo_id, token, args.private))
+
+
+if __name__ == "__main__":
+    main()

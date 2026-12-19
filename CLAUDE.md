@@ -1,0 +1,36 @@
+# QuantumFraudNet: project conventions
+
+Hybrid quantum-classical neural network (PyTorch + PennyLane) for financial fraud detection.
+Part of the Atmaca brand; project page https://quantumfraudnet.atmaca.company.
+
+## Principles
+- **Cloud-first.** Code runs in GitHub Codespaces / Google Colab / Kaggle. Datasets come from
+  cloud loaders (OpenML via scikit-learn, Hugging Face `datasets`); never commit data or weights.
+- **No hardcoded local paths.** Paths come from `config.yaml` / CLI flags; secrets from env vars
+  (`HF_TOKEN`, `HF_REPO_ID`). Never commit tokens.
+- **Weights go to Hugging Face Hub**, not git (`outputs/`, `*.pt` are gitignored).
+- **Keep simulation cheap.** Defaults: `n_qubits=4`, `n_layers=2`, stratified subsample of 20k rows.
+
+## Layout
+- `src/config.py`: loads `config.yaml`; every key is also a `--flag`.
+- `src/data.py`: cloud loading, stratified split, scaling, PCA to `n_qubits`.
+- `src/model.py`: `HybridQNN` = Linear encoder -> tanh*pi/2 -> AngleEmbedding + VQC -> Linear head.
+- `src/train.py`: BCEWithLogitsLoss(pos_weight) + Adam, ROC-AUC / PR-AUC, checkpointing.
+- `src/push_to_hub.py`: uploads weights, config, metrics, auto-generated model card.
+- `notebooks/colab_quickstart.ipynb`: end-to-end Colab run.
+- `tests/test_forward.py`: smoke tests (run before every commit).
+
+## Coding standards
+- Python 3.10+, type hints on public functions, docstrings on modules/classes/functions.
+- Checkpoints store plain tensors and dicts only (loadable with `torch.load(..., weights_only=True)`).
+- Run `pytest -q` before pushing; tests use `--source synthetic` so they need no network.
+- Outputs must carry the research / not-financial-advice disclaimer.
+
+## Common commands
+```bash
+pip install -r requirements.txt
+pytest -q
+python -m src.train --source synthetic --epochs 2      # offline quick check
+python -m src.train                                    # real OpenML credit-card fraud data
+HF_TOKEN=... HF_REPO_ID=user/QuantumFraudNet python -m src.push_to_hub
+```

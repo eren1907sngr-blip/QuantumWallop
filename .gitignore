@@ -1,0 +1,22 @@
+# Byte-compiled / caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Environments
+.venv/
+venv/
+.env
+
+# Training artifacts (weights are published to Hugging Face Hub, not git)
+outputs/
+checkpoints/
+*.pt
+*.pth
+*.safetensors
+
+# Data caches
+data/
+scikit_learn_data/
+.cache/

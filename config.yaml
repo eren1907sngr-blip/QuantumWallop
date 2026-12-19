@@ -1,0 +1,25 @@
+# QuantumFraudNet default configuration.
+# Every key can be overridden on the command line, e.g. `--n_qubits 6 --epochs 10`.
+
+data:
+  source: openml          # openml | hf | synthetic
+  openml_id: 1597         # OpenML "creditcard" (European cardholders, Sept 2013, 284,807 rows)
+  hf_dataset: ""          # e.g. a Hugging Face dataset id with a binary label column
+  label_column: Class
+  max_samples: 20000      # subsample (stratified) to keep simulation fast; 0 = use all rows
+  test_size: 0.15
+  val_size: 0.15
+  reduction: pca          # pca | none (none = learned linear bottleneck in the model)
+
+model:
+  n_qubits: 4
+  n_layers: 2
+  entangler: strong       # strong | basic
+  diff_method: backprop
+
+train:
+  epochs: 5
+  batch_size: 128
+  lr: 0.01
+  seed: 42
+  output_dir: outputs
