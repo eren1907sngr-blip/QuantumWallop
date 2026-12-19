@@ -1,9 +1,9 @@
 """Upload trained weights, config and an auto-generated model card to Hugging Face Hub.
 
-Requires the ``HF_TOKEN`` and ``HF_REPO_ID`` environment variables (e.g. ``user/QuantumFraudNet``)::
+Requires the ``HF_TOKEN`` and ``HF_REPO_ID`` environment variables (e.g. ``user/QuantumWallop``)::
 
     export HF_TOKEN=hf_...          # a write token, never commit it
-    export HF_REPO_ID=your-user/QuantumFraudNet
+    export HF_REPO_ID=your-user/QuantumWallop
     python -m src.push_to_hub --output_dir outputs
 """
 
@@ -17,8 +17,8 @@ from typing import Any
 
 from huggingface_hub import HfApi
 
-GITHUB_URL = "https://github.com/eren1907sngr-blip/QuantumFraudNet"
-HOMEPAGE = "https://quantumfraudnet.atmaca.company"
+GITHUB_URL = "https://github.com/eren1907sngr-blip/QuantumWallop"
+HOMEPAGE = "https://quantumwallop.atmaca.company"
 
 
 def _fmt(v: Any) -> str:
@@ -43,7 +43,7 @@ metrics:
   - average_precision
 ---
 
-# QuantumFraudNet
+# QuantumWallop
 
 Hybrid quantum-classical neural network for binary financial fraud / anomaly detection,
 built with PyTorch and PennyLane (`default.qubit` simulator).
@@ -108,12 +108,12 @@ def push(output_dir: Path, repo_id: str, token: str, private: bool = False) -> s
     api.create_repo(repo_id, repo_type="model", private=private, exist_ok=True)
     api.upload_folder(repo_id=repo_id, folder_path=str(output_dir),
                       allow_patterns=["model.pt", "config.json", "metrics.json", "README.md"],
-                      commit_message="Upload QuantumFraudNet weights and model card")
+                      commit_message="Upload QuantumWallop weights and model card")
     return f"https://huggingface.co/{repo_id}"
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Push QuantumFraudNet to Hugging Face Hub")
+    parser = argparse.ArgumentParser(description="Push QuantumWallop to Hugging Face Hub")
     parser.add_argument("--output_dir", default="outputs")
     parser.add_argument("--private", action="store_true")
     args = parser.parse_args(argv)

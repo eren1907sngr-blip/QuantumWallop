@@ -1,4 +1,4 @@
-"""Cloud data loading and preprocessing for QuantumFraudNet.
+"""Cloud data loading and preprocessing for QuantumWallop.
 
 Datasets are streamed from the cloud (OpenML or Hugging Face Hub) and cached by the
 loader library itself; nothing has to be downloaded by hand. Preprocessing:

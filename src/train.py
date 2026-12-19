@@ -123,7 +123,7 @@ def train(cfg: dict[str, dict[str, Any]]) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> None:
-    train(parse_config("Train the QuantumFraudNet hybrid QNN", argv))
+    train(parse_config("Train the QuantumWallop hybrid QNN", argv))
 
 
 if __name__ == "__main__":

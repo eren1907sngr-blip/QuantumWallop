@@ -1,4 +1,4 @@
-# QuantumFraudNet default configuration.
+# QuantumWallop default configuration.
 # Every key can be overridden on the command line, e.g. `--n_qubits 6 --epochs 10`.
 
 data:

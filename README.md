@@ -1,16 +1,16 @@
-# QuantumFraudNet
+# QuantumWallop
 
 **Hybrid quantum-classical neural network for financial fraud detection (PyTorch + PennyLane).**
 
-Part of the [Atmaca](https://atmaca.company) brand · Project page: https://quantumfraudnet.atmaca.company
+Part of the [Atmaca](https://atmaca.company) brand · Project page: https://quantumwallop.atmaca.company
 
-QuantumFraudNet is an open-source research project that pairs a small classical neural network with a
+QuantumWallop is an open-source research project that pairs a small classical neural network with a
 **variational quantum circuit (VQC)** to flag fraudulent credit-card transactions. It is built to run
 **100% in the cloud**: datasets stream from OpenML / Hugging Face, training runs on free
 Google Colab or GitHub Codespaces CPUs, and trained weights are published to the Hugging Face Hub.
 Nothing has to be downloaded or stored on your own computer.
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/eren1907sngr-blip/QuantumFraudNet/blob/main/notebooks/colab_quickstart.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/eren1907sngr-blip/QuantumWallop/blob/main/notebooks/colab_quickstart.ipynb)
 
 ## Architecture
 
@@ -53,7 +53,7 @@ python -m src.train                                  # OpenML credit-card fraud,
 python -m src.train --n_qubits 6 --n_layers 3 --epochs 10   # any config key is a CLI flag
 
 export HF_TOKEN=hf_xxx                               # write token, never commit it
-export HF_REPO_ID=your-user/QuantumFraudNet
+export HF_REPO_ID=your-user/QuantumWallop
 python -m src.push_to_hub
 ```
 

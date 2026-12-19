@@ -1,4 +1,4 @@
-"""NVIDIA CUDA-Q implementation of the QuantumFraudNet variational circuit.
+"""NVIDIA CUDA-Q implementation of the QuantumWallop variational circuit.
 
 The same VQC as ``src/model.py`` (angle embedding + strongly-entangling-style layers,
 Pauli-Z readout), written as a native CUDA-Q kernel so it runs on NVIDIA's own stack::

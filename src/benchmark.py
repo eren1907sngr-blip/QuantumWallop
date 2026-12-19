@@ -94,7 +94,7 @@ def main(argv: list[str] | None = None) -> None:
         pts = [(r["n_qubits"], r["seconds"]) for r in rows if r["device"] == device]
         ax.plot(*zip(*pts), marker="o", label=device)
     ax.set(xlabel="qubits", ylabel=("seconds per forward" if args.forward_only else "seconds per forward+backward") + " (log)", yscale="log",
-           title="QuantumFraudNet VQC: CPU vs GPU simulators")
+           title="QuantumWallop VQC: CPU vs GPU simulators")
     ax.legend()
     fig.tight_layout()
     fig.savefig(out / "benchmark.png", dpi=120)

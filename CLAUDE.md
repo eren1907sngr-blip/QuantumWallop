@@ -1,7 +1,7 @@
-# QuantumFraudNet: project conventions
+# QuantumWallop: project conventions
 
 Hybrid quantum-classical neural network (PyTorch + PennyLane) for financial fraud detection.
-Part of the Atmaca brand; project page https://quantumfraudnet.atmaca.company.
+Part of the Atmaca brand; project page https://quantumwallop.atmaca.company.
 
 ## Principles
 - **Cloud-first.** Code runs in GitHub Codespaces / Google Colab / Kaggle. Datasets come from
@@ -36,5 +36,5 @@ pip install -r requirements.txt
 pytest -q
 python -m src.train --source synthetic --epochs 2      # offline quick check
 python -m src.train                                    # real OpenML credit-card fraud data
-HF_TOKEN=... HF_REPO_ID=user/QuantumFraudNet python -m src.push_to_hub
+HF_TOKEN=... HF_REPO_ID=user/QuantumWallop python -m src.push_to_hub
 ```

@@ -52,7 +52,7 @@ def run_baselines(cfg: dict[str, dict[str, Any]]) -> dict[str, dict[str, float]]
 
 
 def main(argv: list[str] | None = None) -> None:
-    cfg = parse_config("Classical baselines for QuantumFraudNet", argv)
+    cfg = parse_config("Classical baselines for QuantumWallop", argv)
     results = run_baselines(cfg)
     out = Path(cfg["train"]["output_dir"])
     out.mkdir(parents=True, exist_ok=True)
