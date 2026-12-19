@@ -43,6 +43,8 @@ metrics:
   - average_precision
 ---
 
+<img src="https://raw.githubusercontent.com/eren1907sngr-blip/QuantumWallop/main/assets/logo.png" width="120" alt="QuantumWallop logo">
+
 # QuantumWallop
 
 Hybrid quantum-classical neural network for binary financial fraud / anomaly detection,

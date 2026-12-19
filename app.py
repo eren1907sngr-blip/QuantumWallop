@@ -11,7 +11,9 @@ On Hugging Face Spaces this file is the entry point (see scripts/deploy_space.py
 
 from __future__ import annotations
 
+import base64
 import os
+from pathlib import Path
 
 import gradio as gr
 
@@ -21,7 +23,14 @@ LM = load_model()
 ROOMS = RoomStore()
 print("Loaded:", LM.source)
 
+ASSETS = Path(__file__).resolve().parent / "assets"
+_logo = ASSETS / "logo-180.png"
+LOGO_URI = ("data:image/png;base64," + base64.b64encode(_logo.read_bytes()).decode()) if _logo.exists() else ""
+
 CSS = """
+#brand {display: flex; align-items: center; gap: 14px;}
+#brand img {width: 56px; height: 56px; border-radius: 14px;}
+#brand h2 {margin: 0;}
 .gradio-container {max-width: 860px !important; margin: auto;}
 #chat {height: 62vh !important;}
 @media (max-width: 640px) { #chat {height: 58vh !important;} .quick button {min-width: 0; font-size: 0.85rem;} }
@@ -57,8 +66,9 @@ def on_load(request: gr.Request):
 
 
 with gr.Blocks(title="QuantumWallop") as demo:
-    gr.Markdown("## ⚛️ QuantumWallop\nHybrid quantum-classical fraud detection · "
-                "open this page on your phone and laptop with the same room to chat on both.")
+    gr.HTML(f'''<div id="brand">{f'<img src="{LOGO_URI}" alt="QuantumWallop logo">' if LOGO_URI else ""}
+<div><h2>QuantumWallop</h2><div>Hybrid quantum-classical fraud detection · open this page on your
+phone and laptop with the same room to chat on both.</div></div></div>''')
     with gr.Row():
         room = gr.Textbox(value="main", label="Room (same name on every device)", scale=3)
         clear_btn = gr.Button("Clear room", scale=1)
@@ -92,5 +102,7 @@ if __name__ == "__main__":
         share=os.environ.get("QW_SHARE") == "1",
         auth=auth,
         css=CSS,
+        favicon_path=str(ASSETS / "favicon.png") if (ASSETS / "favicon.png").exists() else None,
+        pwa=True,  # "Add to Home Screen" on your phone installs it like an app, with the logo
         theme=gr.themes.Soft(),
     )

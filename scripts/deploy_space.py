@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SPACE_README = """---
 title: QuantumWallop
 emoji: ⚛️
+thumbnail: https://raw.githubusercontent.com/eren1907sngr-blip/QuantumWallop/main/assets/logo.png
 colorFrom: indigo
 colorTo: green
 sdk: gradio
@@ -62,7 +63,7 @@ def main() -> None:
         api.upload_folder(repo_id=space, repo_type="space", folder_path=tmp,
                           commit_message="Space metadata")
     api.upload_folder(repo_id=space, repo_type="space", folder_path=str(ROOT),
-                      allow_patterns=["app.py", "config.yaml", "src/*.py"],
+                      allow_patterns=["app.py", "config.yaml", "src/*.py", "assets/*.png"],
                       commit_message="Deploy QuantumWallop chat app")
     print(f"Deployed: https://huggingface.co/spaces/{space}")
 

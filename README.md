@@ -1,4 +1,6 @@
-# QuantumWallop
+<p align="center"><img src="assets/logo.png" alt="QuantumWallop logo" width="160"></p>
+
+<h1 align="center">QuantumWallop</h1>
 
 **Hybrid quantum-classical neural network for financial fraud detection (PyTorch + PennyLane).**
 
@@ -60,7 +62,7 @@ python -m src.push_to_hub
 ## Chat app (phone + laptop)
 
 `app.py` is a mobile-friendly chat UI (Gradio). Open it on several devices with the same **room** name and
-they share one live conversation. Ask for `example fraud`, `example normal`, `random`, paste your own feature
+they share one live conversation. On your phone, use "Add to Home Screen" to install it like an app with the QuantumWallop icon. Ask for `example fraud`, `example normal`, `random`, paste your own feature
 values, or ask for the `circuit` and `info`.
 
 ```bash
