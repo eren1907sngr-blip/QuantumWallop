@@ -1,0 +1,29 @@
+# Deploys the QuantumWallop chat app to a Hugging Face Space on every push to main.
+# Everything runs in the cloud (GitHub Actions -> Hugging Face). One-time setup in the GitHub repo:
+#   Settings > Secrets and variables > Actions
+#     - Secret   HF_TOKEN     : a Hugging Face *write* token
+#     - Variable HF_SPACE_ID  : e.g. your-hf-username/QuantumWallop
+#     - Variable HF_REPO_ID   : (optional) trained model repo the app should load
+name: Deploy chat app to Hugging Face Space
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ vars.HF_SPACE_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install "huggingface_hub>=0.23"
+      - name: Deploy
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_ID: ${{ vars.HF_SPACE_ID }}
+          HF_REPO_ID: ${{ vars.HF_REPO_ID }}
+        run: python scripts/deploy_space.py
