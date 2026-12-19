@@ -4,8 +4,9 @@
 
     x (in_features) --Linear--> tanh * pi/2 --AngleEmbedding--> [VQC] --<Z_i>--> Linear --> logit
 
-The variational quantum circuit (VQC) is simulated with PennyLane's ``default.qubit``
-and wrapped as a ``torch.nn.Module`` via ``qml.qnn.TorchLayer`` so gradients flow
+The variational quantum circuit (VQC) is simulated with a configurable PennyLane device
+(``default.qubit`` on CPU by default, ``lightning.qubit`` for fast C++ CPU simulation, or
+``lightning.gpu`` for NVIDIA cuStateVec on a CUDA GPU) and wrapped as a ``torch.nn.Module`` via ``qml.qnn.TorchLayer`` so gradients flow
 end-to-end through classical and quantum parameters.
 """
 
@@ -27,16 +28,49 @@ class ModelConfig:
     n_qubits: int = 4
     n_layers: int = 2
     entangler: str = "strong"  # "strong" | "basic"
-    diff_method: str = "backprop"
+    diff_method: str = "auto"  # "auto" picks backprop on default.qubit, adjoint on lightning.*
+    device: str = "default.qubit"  # "default.qubit" | "lightning.qubit" | "lightning.gpu"
 
     def to_dict(self) -> dict:
         return asdict(self)
 
 
+SUPPORTED_DEVICES = ("default.qubit", "lightning.qubit", "lightning.gpu")
+
+
+def resolve_diff_method(device: str, diff_method: str) -> str:
+    """Pick a gradient method that the device supports.
+
+    ``default.qubit`` is differentiable end-to-end with ``backprop``; the Lightning
+    simulators (C++ / cuStateVec) use the memory-efficient ``adjoint`` method instead.
+    """
+    if diff_method != "auto":
+        if device != "default.qubit" and diff_method == "backprop":
+            return "adjoint"
+        return diff_method
+    return "backprop" if device == "default.qubit" else "adjoint"
+
+
+def make_device(device: str, n_qubits: int) -> qml.devices.Device:
+    """Create the simulator, with a clear error if the GPU plugin is missing."""
+    if device not in SUPPORTED_DEVICES:
+        raise ValueError(f"Unknown device {device!r}; choose one of {SUPPORTED_DEVICES}")
+    try:
+        return qml.device(device, wires=n_qubits)
+    except Exception as exc:  # plugin not installed / no CUDA device
+        if device == "lightning.gpu":
+            raise RuntimeError(
+                "lightning.gpu needs an NVIDIA GPU and `pip install pennylane-lightning-gpu "
+                "custatevec-cu12`. In Colab: Runtime > Change runtime type > GPU."
+            ) from exc
+        raise
+
+
 def build_qlayer(n_qubits: int, n_layers: int, entangler: str = "strong",
-                 diff_method: str = "backprop") -> nn.Module:
+                 diff_method: str = "auto", device: str = "default.qubit") -> nn.Module:
     """Create the VQC as a ``TorchLayer`` returning ``n_qubits`` Pauli-Z expectations."""
-    dev = qml.device("default.qubit", wires=n_qubits)
+    dev = make_device(device, n_qubits)
+    diff_method = resolve_diff_method(device, diff_method)
 
     if entangler == "strong":
         weight_shape = qml.StronglyEntanglingLayers.shape(n_layers=n_layers, n_wires=n_qubits)
@@ -64,7 +98,8 @@ class HybridQNN(nn.Module):
         super().__init__()
         self.cfg = cfg
         self.encoder = nn.Linear(cfg.in_features, cfg.n_qubits)
-        self.qlayer = build_qlayer(cfg.n_qubits, cfg.n_layers, cfg.entangler, cfg.diff_method)
+        self.qlayer = build_qlayer(cfg.n_qubits, cfg.n_layers, cfg.entangler,
+                                   cfg.diff_method, cfg.device)
         self.head = nn.Linear(cfg.n_qubits, 1)
 
     def encode(self, x: torch.Tensor) -> torch.Tensor:

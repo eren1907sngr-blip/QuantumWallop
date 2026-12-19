@@ -15,7 +15,8 @@ model:
   n_qubits: 4
   n_layers: 2
   entangler: strong       # strong | basic
-  diff_method: backprop
+  diff_method: auto       # auto = backprop on default.qubit, adjoint on lightning.*
+  device: default.qubit   # default.qubit | lightning.qubit (fast CPU) | lightning.gpu (NVIDIA cuStateVec)
 
 train:
   epochs: 5

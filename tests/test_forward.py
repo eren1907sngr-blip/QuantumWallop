@@ -49,3 +49,21 @@ def test_tiny_training_run(tmp_path) -> None:
     metrics = train(cfg)
     assert (tmp_path / "model.pt").exists()
     assert "roc_auc" in metrics["test"]
+
+
+def test_lightning_cpu_backend() -> None:
+    """Same model on the C++ Lightning simulator (adjoint gradients)."""
+    pytest.importorskip("pennylane_lightning")
+    model = HybridQNN(ModelConfig(in_features=6, n_qubits=4, n_layers=1, device="lightning.qubit"))
+    logits = model(torch.randn(4, 6))
+    assert logits.shape == (4,)
+    logits.sum().backward()
+    assert model.qlayer.weights.grad is not None
+
+
+def test_resolve_diff_method() -> None:
+    from src.model import resolve_diff_method
+
+    assert resolve_diff_method("default.qubit", "auto") == "backprop"
+    assert resolve_diff_method("lightning.gpu", "auto") == "adjoint"
+    assert resolve_diff_method("lightning.qubit", "backprop") == "adjoint"

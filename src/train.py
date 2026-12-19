@@ -78,7 +78,7 @@ def train(cfg: dict[str, dict[str, Any]]) -> dict[str, Any]:
     model = HybridQNN(ModelConfig(
         in_features=data.n_features, n_qubits=int(mcfg["n_qubits"]),
         n_layers=int(mcfg["n_layers"]), entangler=mcfg["entangler"],
-        diff_method=mcfg["diff_method"],
+        diff_method=mcfg["diff_method"], device=mcfg.get("device", "default.qubit"),
     ))
     bs = int(tcfg["batch_size"])
     train_loader = make_loader(data.X_train, data.y_train, bs, shuffle=True)
