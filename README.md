@@ -10,7 +10,7 @@ QuantumFraudNet is an open-source research project that pairs a small classical 
 Google Colab or GitHub Codespaces CPUs, and trained weights are published to the Hugging Face Hub.
 Nothing has to be downloaded or stored on your own computer.
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erensezersenegor1907-png/QuantumFraudNet/blob/main/notebooks/colab_quickstart.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/eren1907sngr-blip/QuantumFraudNet/blob/main/notebooks/colab_quickstart.ipynb)
 
 ## Architecture
 

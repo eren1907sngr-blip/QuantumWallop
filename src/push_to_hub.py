@@ -17,7 +17,7 @@ from typing import Any
 
 from huggingface_hub import HfApi
 
-GITHUB_URL = "https://github.com/erensezersenegor1907-png/QuantumFraudNet"
+GITHUB_URL = "https://github.com/eren1907sngr-blip/QuantumFraudNet"
 HOMEPAGE = "https://quantumfraudnet.atmaca.company"
 
 
