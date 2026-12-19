@@ -1,0 +1,9 @@
+# Slim dependencies for hosting the chat app (CPU-only PyTorch keeps it inside free-tier memory).
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+pennylane>=0.38
+scikit-learn>=1.4
+pandas>=2.0
+huggingface_hub>=0.23
+pyyaml>=6.0
+gradio>=6.0

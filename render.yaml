@@ -1,0 +1,18 @@
+# Render Blueprint: free cloud hosting for the QuantumWallop chat app.
+# Deploy: https://render.com/deploy?repo=https://github.com/eren1907sngr-blip/QuantumWallop
+services:
+  - type: web
+    name: quantumwallop
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-app.txt
+    startCommand: python app.py
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.11"
+      - key: HF_REPO_ID          # optional: Hugging Face model repo with trained weights
+        sync: false
+      - key: APP_PASSWORD        # optional: require a login (user: eren)
+        sync: false

@@ -61,6 +61,12 @@ python -m src.push_to_hub
 
 ## Chat app (phone + laptop)
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/eren1907sngr-blip/QuantumWallop)
+
+One click hosts the app for free on [Render](https://render.com) (`render.yaml`); it redeploys on every push.
+Free instances sleep when idle and take about a minute to wake up.
+
+
 `app.py` is a mobile-friendly chat UI (Gradio). Open it on several devices with the same **room** name and
 they share one live conversation. On your phone, use "Add to Home Screen" to install it like an app with the QuantumWallop icon. Ask for `example fraud`, `example normal`, `random`, paste your own feature
 values, or ask for the `circuit` and `info`.
@@ -70,7 +76,7 @@ pip install -r requirements.txt
 python app.py                                  # http://localhost:7860
 QW_SHARE=1 python app.py                       # temporary public link to open on your phone
 APP_PASSWORD=secret python app.py              # optional login
-HF_TOKEN=... HF_SPACE_ID=you/QuantumWallop python scripts/deploy_space.py   # permanent free HF Space
+HF_TOKEN=... HF_SPACE_ID=you/QuantumWallop python scripts/deploy_space.py   # HF Space (needs HF PRO)
 ```
 
 The app loads weights from `QW_CHECKPOINT` (default `outputs/model.pt`), else `HF_REPO_ID` on the Hub, else it
