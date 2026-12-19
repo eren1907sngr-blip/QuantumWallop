@@ -57,6 +57,23 @@ export HF_REPO_ID=your-user/QuantumWallop
 python -m src.push_to_hub
 ```
 
+## Chat app (phone + laptop)
+
+`app.py` is a mobile-friendly chat UI (Gradio). Open it on several devices with the same **room** name and
+they share one live conversation. Ask for `example fraud`, `example normal`, `random`, paste your own feature
+values, or ask for the `circuit` and `info`.
+
+```bash
+pip install -r requirements.txt
+python app.py                                  # http://localhost:7860
+QW_SHARE=1 python app.py                       # temporary public link to open on your phone
+APP_PASSWORD=secret python app.py              # optional login
+HF_TOKEN=... HF_SPACE_ID=you/QuantumWallop python scripts/deploy_space.py   # permanent free HF Space
+```
+
+The app loads weights from `QW_CHECKPOINT` (default `outputs/model.pt`), else `HF_REPO_ID` on the Hub, else it
+trains a small demo model on synthetic data at startup. Open `…?room=eren` to jump straight into a room.
+
 ## GPU acceleration (same code, different target)
 
 The quantum layer runs on any of three PennyLane simulators, chosen with `--device`:
@@ -118,6 +135,9 @@ src/
   benchmark.py     CPU vs GPU simulator benchmark
   cudaq_layer.py   native NVIDIA CUDA-Q circuit + PyTorch autograd
   baselines.py     classical baselines on the same splits
+  app_core.py      chat logic + shared rooms for the web app
+app.py             Gradio chat UI (phone + laptop)
+scripts/deploy_space.py   deploy the app to a Hugging Face Space
 notebooks/
   colab_quickstart.ipynb
 tests/

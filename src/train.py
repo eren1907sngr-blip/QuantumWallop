@@ -60,8 +60,15 @@ def save_checkpoint(path: Path, model: HybridQNN, data: DataBundle, metrics: dic
     if data.pca is not None:
         prep["pca_components"] = torch.tensor(data.pca.components_, dtype=torch.float32)
         prep["pca_mean"] = torch.tensor(data.pca.mean_, dtype=torch.float32)
+    # A few held-out test rows (already preprocessed) so demos/the chat app can show real examples.
+    fraud_idx = np.where(data.y_test == 1)[0][:5]
+    normal_idx = np.where(data.y_test == 0)[0][:5]
+    examples = {
+        "fraud": torch.tensor(data.X_test[fraud_idx], dtype=torch.float32),
+        "normal": torch.tensor(data.X_test[normal_idx], dtype=torch.float32),
+    }
     torch.save({"state_dict": model.state_dict(), "config": model.cfg.to_dict(),
-                "preprocessing": prep, "metrics": metrics}, path)
+                "preprocessing": prep, "metrics": metrics, "examples": examples}, path)
 
 
 def train(cfg: dict[str, dict[str, Any]]) -> dict[str, Any]:
