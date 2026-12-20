@@ -41,7 +41,7 @@ jobs:
             echo "flags=--source elliptic --split temporal --reduction none" >> "$GITHUB_OUTPUT"
             echo "repo=${BASE_REPO}-Elliptic" >> "$GITHUB_OUTPUT"
           else
-            echo "flags=--source openml" >> "$GITHUB_OUTPUT"
+            echo "flags=--source openml --reduction none" >> "$GITHUB_OUTPUT"
             echo "repo=${BASE_REPO}" >> "$GITHUB_OUTPUT"
           fi
       - name: Train hybrid quantum model

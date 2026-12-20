@@ -45,18 +45,23 @@ def _fmt(v: Any) -> str:
     return f"{v:.4f}" if isinstance(v, float) else str(v)
 
 
+NO_BASELINES_ROW = "| (run `python -m src.baselines` to add classical baselines) | - | - |\n"
+
+
 def _baseline_rows(baselines: dict[str, dict[str, float]] | None) -> str:
     """Extra table rows for classical baselines trained on the same split (empty if none)."""
     if not baselines:
         return ""
-    return "".join(f"| {name} (classical) | {_fmt(m.get('roc_auc', '-'))} | {_fmt(m.get('pr_auc', '-'))} |\n"
-                   for name, m in baselines.items())
+    rows = [f"| {name} (classical) | {_fmt(m.get('roc_auc', '-'))} | {_fmt(m.get('pr_auc', '-'))} |"
+            for name, m in baselines.items()]
+    return "\n".join(rows) + "\n"
 
 
 def render_model_card(repo_id: str, config: dict[str, Any], metrics: dict[str, Any],
                       baselines: dict[str, dict[str, float]] | None = None) -> str:
     """Build the Hugging Face model card (README.md) from training outputs."""
     test = metrics.get("test", {})
+    baseline_rows = _baseline_rows(baselines) or NO_BASELINES_ROW
     data_cfg = metrics.get("config", {}).get("data", {})
     return f"""---
 license: mit
@@ -110,7 +115,7 @@ Classical models trained on exactly the same split, for an honest comparison:
 | Model | Test ROC-AUC | Test PR-AUC |
 |---|---|---|
 | HybridQNN (quantum) | {_fmt(test.get('roc_auc', '-'))} | {_fmt(test.get('pr_auc', '-'))} |
-{_baseline_rows(baselines) or "| (run `python -m src.baselines` to add classical baselines) | - | - |\n"}
+{baseline_rows}
 ## Usage
 
 ```python
