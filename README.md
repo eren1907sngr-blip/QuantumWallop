@@ -14,6 +14,24 @@ Nothing has to be downloaded or stored on your own computer.
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/eren1907sngr-blip/QuantumWallop/blob/main/notebooks/colab_quickstart.ipynb)
 
+**Try it:** chat demo at [quantumwallop.onrender.com](https://quantumwallop.onrender.com) (phone or laptop) ·
+**Questions or collaboration:** [open an issue](https://github.com/eren1907sngr-blip/QuantumWallop/issues) or visit [atmaca.company](https://atmaca.company)
+
+## Results at a glance
+
+Bitcoin transactions ([Elliptic dataset](#crypto-fraud-elliptic-bitcoin-transactions)), tested on later time steps
+the model never saw. 4 qubits, 2 layers, CPU simulation; QNN range over 3 seeds.
+
+| Model | Test ROC-AUC | Test PR-AUC |
+|---|---|---|
+| XGBoost | 0.949 | 0.822 |
+| **HybridQNN (4 qubits)** | **0.83 to 0.89** | **0.50 to 0.58** |
+| MLP (tiny) | 0.887 | 0.403 |
+| Logistic regression | 0.880 | 0.275 |
+
+The quantum model beats the simple classical models on PR-AUC (the metric that matters for rare fraud) but
+not XGBoost. We report that honestly; the next step is larger circuits on NVIDIA GPUs.
+
 ## Architecture
 
 ```mermaid
@@ -59,12 +77,18 @@ export HF_REPO_ID=your-user/QuantumWallop
 python -m src.push_to_hub
 ```
 
+### GitHub Actions (no machine of your own)
+**Actions → Train and publish to Hugging Face → Run workflow** trains on the credit-card or Elliptic data,
+runs the classical baselines on the same split, shows the scoreboard in the run summary and uploads
+weights + model card (with the baseline table) to the Hub. Needs the `HF_TOKEN` repository secret.
+
 ## Chat app (phone + laptop)
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/eren1907sngr-blip/QuantumWallop)
 
 One click hosts the app for free on [Render](https://render.com) (`render.yaml`); it redeploys on every push.
-Free instances sleep when idle and take about a minute to wake up.
+Free instances sleep when idle and take about a minute to wake up; the `Keep chat app awake` workflow
+(`.github/workflows/keep-awake.yml`) pings the app every 10 minutes so visitors don't wait.
 
 
 `app.py` is a mobile-friendly chat UI (Gradio). Open it on several devices with the same **room** name and

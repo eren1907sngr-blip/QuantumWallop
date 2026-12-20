@@ -45,7 +45,16 @@ def _fmt(v: Any) -> str:
     return f"{v:.4f}" if isinstance(v, float) else str(v)
 
 
-def render_model_card(repo_id: str, config: dict[str, Any], metrics: dict[str, Any]) -> str:
+def _baseline_rows(baselines: dict[str, dict[str, float]] | None) -> str:
+    """Extra table rows for classical baselines trained on the same split (empty if none)."""
+    if not baselines:
+        return ""
+    return "".join(f"| {name} (classical) | {_fmt(m.get('roc_auc', '-'))} | {_fmt(m.get('pr_auc', '-'))} |\n"
+                   for name, m in baselines.items())
+
+
+def render_model_card(repo_id: str, config: dict[str, Any], metrics: dict[str, Any],
+                      baselines: dict[str, dict[str, float]] | None = None) -> str:
     """Build the Hugging Face model card (README.md) from training outputs."""
     test = metrics.get("test", {})
     data_cfg = metrics.get("config", {}).get("data", {})
@@ -96,6 +105,12 @@ standard scaling, reduction: `{data_cfg.get('reduction', '-')}`. Class imbalance
 | Loss | {_fmt(test.get('loss', '-'))} |
 | Best epoch | {metrics.get('best_epoch', '-')} |
 
+Classical models trained on exactly the same split, for an honest comparison:
+
+| Model | Test ROC-AUC | Test PR-AUC |
+|---|---|---|
+| HybridQNN (quantum) | {_fmt(test.get('roc_auc', '-'))} | {_fmt(test.get('pr_auc', '-'))} |
+{_baseline_rows(baselines) or "| (run `python -m src.baselines` to add classical baselines) | - | - |\n"}
 ## Usage
 
 ```python
@@ -124,12 +139,14 @@ def push(output_dir: Path, repo_id: str, token: str, private: bool = False) -> s
             raise FileNotFoundError(f"{p} not found; run `python -m src.train` first")
     config = json.loads(cfg_path.read_text())
     metrics = json.loads(met_path.read_text())
-    (output_dir / "README.md").write_text(render_model_card(repo_id, config, metrics))
+    base_path = output_dir / "baselines.json"
+    baselines = json.loads(base_path.read_text()) if base_path.exists() else None
+    (output_dir / "README.md").write_text(render_model_card(repo_id, config, metrics, baselines))
 
     api = HfApi(token=token)
     api.create_repo(repo_id, repo_type="model", private=private, exist_ok=True)
     api.upload_folder(repo_id=repo_id, folder_path=str(output_dir),
-                      allow_patterns=["model.pt", "config.json", "metrics.json", "README.md"],
+                      allow_patterns=["model.pt", "config.json", "metrics.json", "baselines.json", "README.md"],
                       commit_message="Upload QuantumWallop weights and model card")
     return f"https://huggingface.co/{repo_id}"
 
