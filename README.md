@@ -133,6 +133,19 @@ python -m src.train     --source elliptic --split temporal --epochs 5
 python -m src.baselines --source elliptic --split temporal
 ```
 
+First results (temporal split, stratified 20,000-row subsample, all 165 features with `--reduction none`,
+4 qubits, 2 layers, 5 epochs on CPU `default.qubit`; QNN range over seeds 42, 1, 2):
+
+| Model | Test ROC-AUC | Test PR-AUC |
+|---|---|---|
+| XGBoost | 0.949 | 0.822 |
+| **HybridQNN (4 qubits)** | **0.83 to 0.89** | **0.50 to 0.58** |
+| MLP (tiny) | 0.887 | 0.403 |
+| Logistic regression | 0.880 | 0.275 |
+
+The hybrid model beats logistic regression and a small MLP on PR-AUC but is well behind XGBoost.
+With `--reduction pca` (4 PCA features for every model) all scores drop sharply (QNN PR-AUC 0.18, XGBoost 0.23).
+
 The Elliptic data is provided by Elliptic for research use; check its licence before any commercial use.
 
 ## Configuration
