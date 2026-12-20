@@ -123,3 +123,17 @@ def test_elliptic_loader_and_temporal_split(tmp_path) -> None:
 
     with pytest.raises(ValueError):
         preprocess(X.drop(columns=["time_step"]), y, n_qubits=4, split="temporal")
+
+
+def test_model_card_with_baselines() -> None:
+    from src.push_to_hub import render_model_card
+
+    cfg = {"in_features": 165, "n_qubits": 4, "n_layers": 2, "entangler": "strong"}
+    data_cfg = {"source": "elliptic", "split": "temporal", "temporal_cutoff": 35, "max_samples": 20000,
+                "reduction": "none"}
+    metrics = {"test": {"roc_auc": 0.88, "pr_auc": 0.5, "loss": 0.6}, "best_epoch": 5, "pos_weight": 8.0,
+               "config": {"data": data_cfg}}
+    card = render_model_card("user/QuantumWallop", cfg, metrics, {"xgboost": {"roc_auc": 0.95, "pr_auc": 0.82}})
+    assert "| xgboost (classical) | 0.9500 | 0.8200 |" in card
+    assert "temporal split" in card and "financial advice" in card
+    assert "run `python -m src.baselines`" in render_model_card("user/QuantumWallop", cfg, metrics)
