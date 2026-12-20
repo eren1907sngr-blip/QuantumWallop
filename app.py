@@ -81,7 +81,9 @@ phone and laptop with the same room to chat on both.</div></div></div>''')
         quick_btns = [gr.Button(t, size="sm") for t in
                       ("example fraud", "example normal", "random", "circuit", "info")]
     gr.Markdown("<sub>Research demo, not financial advice · "
-                "[GitHub](https://github.com/eren1907sngr-blip/QuantumWallop)</sub>")
+                "[GitHub](https://github.com/eren1907sngr-blip/QuantumWallop) · "
+                "[Contact / feedback](https://github.com/eren1907sngr-blip/QuantumWallop/issues) · "
+                "[Atmaca](https://atmaca.company)</sub>")
 
     msg.submit(send, [room, msg], [chat, msg])
     send_btn.click(send, [room, msg], [chat, msg])

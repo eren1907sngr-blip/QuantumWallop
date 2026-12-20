@@ -1,0 +1,72 @@
+# Trains QuantumWallop in the cloud (GitHub Actions, CPU), runs the classical baselines on the same
+# split, and publishes weights + model card (with the baseline table) to the Hugging Face Hub.
+# Manual run: Actions > "Train and publish to Hugging Face" > Run workflow.
+# Needs the repository secret HF_TOKEN (a Hugging Face *write* token). Optional variable HF_REPO_ID
+# (default EroSngr1907/QuantumWallop); the Elliptic model goes to "<HF_REPO_ID>-Elliptic".
+name: Train and publish to Hugging Face
+
+on:
+  workflow_dispatch:
+    inputs:
+      dataset:
+        description: "Dataset"
+        type: choice
+        options: [creditcard, elliptic]
+        default: creditcard
+      epochs:
+        description: "Training epochs"
+        default: "5"
+      publish:
+        description: "Upload to Hugging Face"
+        type: boolean
+        default: true
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch
+      - run: pip install -r requirements.txt xgboost
+      - name: Choose dataset flags and Hub repo
+        id: cfg
+        env:
+          BASE_REPO: ${{ vars.HF_REPO_ID || 'EroSngr1907/QuantumWallop' }}
+        run: |
+          if [ "${{ inputs.dataset }}" = "elliptic" ]; then
+            echo "flags=--source elliptic --split temporal --reduction none" >> "$GITHUB_OUTPUT"
+            echo "repo=${BASE_REPO}-Elliptic" >> "$GITHUB_OUTPUT"
+          else
+            echo "flags=--source openml" >> "$GITHUB_OUTPUT"
+            echo "repo=${BASE_REPO}" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Train hybrid quantum model
+        run: python -m src.train ${{ steps.cfg.outputs.flags }} --epochs ${{ inputs.epochs }} --output_dir outputs
+      - name: Classical baselines (same split)
+        run: python -m src.baselines ${{ steps.cfg.outputs.flags }} --output_dir outputs
+      - name: Results summary
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          q = json.load(open("outputs/metrics.json"))["test"]
+          b = json.load(open("outputs/baselines.json"))
+          rows = {"HybridQNN (quantum)": q, **b}
+          print("| Model | Test ROC-AUC | Test PR-AUC |\n|---|---|---|")
+          for name, m in sorted(rows.items(), key=lambda kv: -kv[1]["pr_auc"]):
+              print(f"| {name} | {m['roc_auc']:.4f} | {m['pr_auc']:.4f} |")
+          PY
+          cat "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quantumwallop-${{ inputs.dataset }}
+          path: outputs/
+      - name: Publish to Hugging Face
+        if: ${{ inputs.publish }}
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_REPO_ID: ${{ steps.cfg.outputs.repo }}
+        run: python -m src.push_to_hub --output_dir outputs
