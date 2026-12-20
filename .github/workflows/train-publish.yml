@@ -16,6 +16,9 @@ on:
       epochs:
         description: "Training epochs"
         default: "5"
+      extra_flags:
+        description: "Extra CLI flags, e.g. --max_samples 0 --seed 1"
+        default: ""
       publish:
         description: "Upload to Hugging Face"
         type: boolean
@@ -45,9 +48,9 @@ jobs:
             echo "repo=${BASE_REPO}" >> "$GITHUB_OUTPUT"
           fi
       - name: Train hybrid quantum model
-        run: python -m src.train ${{ steps.cfg.outputs.flags }} --epochs ${{ inputs.epochs }} --output_dir outputs
+        run: python -m src.train ${{ steps.cfg.outputs.flags }} ${{ inputs.extra_flags }} --epochs ${{ inputs.epochs }} --output_dir outputs
       - name: Classical baselines (same split)
-        run: python -m src.baselines ${{ steps.cfg.outputs.flags }} --output_dir outputs
+        run: python -m src.baselines ${{ steps.cfg.outputs.flags }} ${{ inputs.extra_flags }} --output_dir outputs
       - name: Results summary
         run: |
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
@@ -62,7 +65,7 @@ jobs:
           cat "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: quantumwallop-${{ inputs.dataset }}
+          name: quantumwallop-${{ inputs.dataset }}-${{ github.run_id }}
           path: outputs/
       - name: Publish to Hugging Face
         if: ${{ inputs.publish }}
