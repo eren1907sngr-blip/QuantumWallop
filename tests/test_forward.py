@@ -89,3 +89,37 @@ def test_baselines_synthetic(tmp_path) -> None:
            "model": {"n_qubits": 4}, "train": {"seed": 0, "output_dir": str(tmp_path)}}
     res = run_baselines(cfg)
     assert "logistic_regression" in res and 0.0 <= res["logistic_regression"]["roc_auc"] <= 1.0
+
+
+def _write_fake_elliptic(folder, n: int = 600, seed: int = 0) -> None:
+    """Tiny CSVs in the real Elliptic layout (no header; txId, time_step, 165 features)."""
+    import numpy as np
+    import pandas as pd
+
+    rng = np.random.default_rng(seed)
+    d = folder / "elliptic"
+    d.mkdir(parents=True)
+    feats = rng.normal(size=(n, 165))
+    labels = rng.choice(["1", "2", "unknown"], size=n, p=[0.15, 0.55, 0.30])
+    feats[labels == "1", :5] += 2.0  # make illicit rows separable
+    tx = np.arange(1000, 1000 + n)
+    steps = rng.integers(1, 50, size=n)
+    pd.DataFrame(np.column_stack([tx, steps, feats])).to_csv(d / "elliptic_txs_features.csv", header=False, index=False)
+    pd.DataFrame({"txId": tx, "class": labels}).to_csv(d / "elliptic_txs_classes.csv", index=False)
+
+
+def test_elliptic_loader_and_temporal_split(tmp_path) -> None:
+    _write_fake_elliptic(tmp_path)
+    X, y = load_raw({"source": "elliptic", "cache_dir": str(tmp_path)})
+    assert "time_step" in X.columns and "txId" not in X.columns
+    assert X.shape[1] == 166
+    assert set(y.unique()) <= {0, 1} and 0 < y.mean() < 0.5
+
+    data = preprocess(X, y, n_qubits=4, split="temporal", temporal_cutoff=35)
+    assert data.n_features == 4
+    assert "time_step" not in data.feature_names
+    n_test_expected = int((X["time_step"] >= 35).sum())
+    assert len(data.y_test) == n_test_expected
+
+    with pytest.raises(ValueError):
+        preprocess(X.drop(columns=["time_step"]), y, n_qubits=4, split="temporal")
