@@ -2,13 +2,18 @@
 # Every key can be overridden on the command line, e.g. `--n_qubits 6 --epochs 10`.
 
 data:
-  source: openml          # openml | hf | synthetic
+  source: openml          # openml | hf | elliptic (Bitcoin transactions) | synthetic
   openml_id: 1597         # OpenML "creditcard" (European cardholders, Sept 2013, 284,807 rows)
   hf_dataset: ""          # e.g. a Hugging Face dataset id with a binary label column
   label_column: Class
   max_samples: 20000      # subsample (stratified) to keep simulation fast; 0 = use all rows
   test_size: 0.15
   val_size: 0.15
+  split: stratified       # stratified | temporal (test = rows with time_column >= temporal_cutoff)
+  time_column: time_step  # only used by split=temporal; never fed to the model
+  temporal_cutoff: 35     # Elliptic convention: train on time steps 1-34, test on 35-49
+  cache_dir: ""           # where downloaded datasets are cached ("" = $QW_CACHE_DIR or ~/.cache/quantumwallop)
+  elliptic_url: https://data.pyg.org/datasets/elliptic
   reduction: pca          # pca | none (none = learned linear bottleneck in the model)
 
 model:

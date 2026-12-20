@@ -21,6 +21,26 @@ GITHUB_URL = "https://github.com/eren1907sngr-blip/QuantumWallop"
 HOMEPAGE = "https://quantumwallop.atmaca.company"
 
 
+def _source_detail(data_cfg: dict[str, Any]) -> str:
+    """Human-readable dataset description for the model card."""
+    source = data_cfg.get("source")
+    if source == "openml":
+        return f" (OpenML id {data_cfg.get('openml_id', '-')})"
+    if source == "elliptic":
+        return " (Elliptic Bitcoin transaction dataset; 1 = illicit, 0 = licit, unlabelled rows dropped)"
+    if source == "hf":
+        return f" (Hugging Face dataset `{data_cfg.get('hf_dataset', '-')}`)"
+    return ""
+
+
+def _split_detail(data_cfg: dict[str, Any]) -> str:
+    """Describe how the train/val/test split was made."""
+    if data_cfg.get("split") == "temporal":
+        return (f"temporal split (test = time steps >= {data_cfg.get('temporal_cutoff', '-')}, "
+                "train/val = earlier steps)")
+    return "stratified train/val/test split"
+
+
 def _fmt(v: Any) -> str:
     return f"{v:.4f}" if isinstance(v, float) else str(v)
 
@@ -62,8 +82,8 @@ x ({config['in_features']} features) -> Linear -> tanh * pi/2 -> AngleEmbedding(
 
 ## Training data
 
-Source: `{data_cfg.get('source', 'unknown')}` (OpenML id {data_cfg.get('openml_id', '-')}),
-stratified subsample of up to {data_cfg.get('max_samples', '-')} rows, stratified train/val/test split,
+Source: `{data_cfg.get('source', 'unknown')}`{_source_detail(data_cfg)},
+stratified subsample of up to {data_cfg.get('max_samples', '-')} rows, {_split_detail(data_cfg)},
 standard scaling, reduction: `{data_cfg.get('reduction', '-')}`. Class imbalance handled with
 `pos_weight={_fmt(metrics.get('pos_weight', '-'))}` in `BCEWithLogitsLoss`.
 

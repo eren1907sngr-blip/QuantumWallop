@@ -13,7 +13,7 @@ Part of the Atmaca brand; project page https://quantumwallop.atmaca.company.
 
 ## Layout
 - `src/config.py`: loads `config.yaml`; every key is also a `--flag`.
-- `src/data.py`: cloud loading, stratified split, scaling, PCA to `n_qubits`.
+- `src/data.py`: cloud loading (OpenML, HF, Elliptic Bitcoin), stratified or temporal split, scaling, PCA to `n_qubits`.
 - `src/model.py`: `HybridQNN` = Linear encoder -> tanh*pi/2 -> AngleEmbedding + VQC -> Linear head.
 - `src/train.py`: BCEWithLogitsLoss(pos_weight) + Adam, ROC-AUC / PR-AUC, checkpointing.
 - `src/benchmark.py`: CPU vs GPU simulator timing (`--device` options).

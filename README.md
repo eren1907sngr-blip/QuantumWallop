@@ -118,6 +118,23 @@ transactions, ~0.17% fraud, PCA-anonymised features `V1..V28` plus `Time`, `Amou
 simulation fast. Use `--source hf --hf_dataset <id> --label_column <col>` for a Hugging Face dataset, or
 `--source synthetic` for an offline imbalanced stand-in.
 
+### Crypto fraud: Elliptic Bitcoin transactions
+
+`--source elliptic` trains on the [Elliptic dataset](https://www.kaggle.com/datasets/ellipticco/elliptic-data-set)
+of Bitcoin transactions (203,769 transactions over 49 time steps, 166 anonymised features; about 46k are
+labelled, ~10% of those illicit: scams, ransomware, dark markets). The CSVs are downloaded once from the
+PyTorch Geometric mirror and cached in `$QW_CACHE_DIR` (default `~/.cache/quantumwallop`).
+
+Use the temporal split from the Elliptic paper: train on time steps 1 to 34, test on 35 to 49. A random
+split leaks future patterns into training and makes every model look better than it is.
+
+```bash
+python -m src.train     --source elliptic --split temporal --epochs 5
+python -m src.baselines --source elliptic --split temporal
+```
+
+The Elliptic data is provided by Elliptic for research use; check its licence before any commercial use.
+
 ## Configuration
 
 All defaults live in [`config.yaml`](config.yaml):
@@ -129,6 +146,8 @@ All defaults live in [`config.yaml`](config.yaml):
 | `device` | `default.qubit` | simulator: `default.qubit`, `lightning.qubit`, `lightning.gpu`, `cudaq.nvidia`, `cudaq.cpu` |
 | `entangler` | `strong` | `strong` (StronglyEntanglingLayers) or `basic` (BasicEntanglerLayers) |
 | `reduction` | `pca` | `pca`, or `none` to let the encoder learn the bottleneck |
+| `source` | `openml` | `openml`, `hf`, `elliptic` (Bitcoin), `synthetic` |
+| `split` | `stratified` | `stratified`, or `temporal` (test = rows with `time_step >= temporal_cutoff`) |
 | `epochs`, `batch_size`, `lr` | 5, 128, 0.01 | Adam training |
 
 ## Project layout
