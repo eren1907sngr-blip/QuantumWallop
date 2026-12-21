@@ -21,6 +21,7 @@ from torch.utils.data import DataLoader
 
 from .config import parse_config
 from .data import DataBundle, load_data, make_loader
+from .metrics import fraud_caught_at_alert_rates
 from .model import HybridQNN, ModelConfig
 
 
@@ -30,8 +31,13 @@ def set_seed(seed: int) -> None:
 
 
 @torch.no_grad()
-def evaluate(model: nn.Module, loader: DataLoader, loss_fn: nn.Module) -> dict[str, float]:
-    """Return loss, ROC-AUC and PR-AUC (average precision) over a loader."""
+def evaluate(model: nn.Module, loader: DataLoader, loss_fn: nn.Module,
+             business: bool = False) -> dict[str, Any]:
+    """Return loss, ROC-AUC and PR-AUC (average precision) over a loader.
+
+    With ``business=True`` also the share of fraud caught when reviewing the riskiest
+    0.5% / 1% / 5% of transactions (``fraud_caught_at_alert_rate``).
+    """
     model.eval()
     logits, labels, total_loss, n = [], [], 0.0, 0
     for xb, yb in loader:
@@ -43,11 +49,14 @@ def evaluate(model: nn.Module, loader: DataLoader, loss_fn: nn.Module) -> dict[s
     probs = torch.sigmoid(torch.cat(logits)).numpy()
     y = torch.cat(labels).numpy()
     has_both = 0 < y.sum() < len(y)
-    return {
+    out: dict[str, Any] = {
         "loss": total_loss / max(n, 1),
         "roc_auc": float(roc_auc_score(y, probs)) if has_both else float("nan"),
         "pr_auc": float(average_precision_score(y, probs)) if has_both else float("nan"),
     }
+    if business:
+        out["fraud_caught_at_alert_rate"] = fraud_caught_at_alert_rates(y, probs)
+    return out
 
 
 def save_checkpoint(path: Path, model: HybridQNN, data: DataBundle, metrics: dict[str, Any]) -> None:
@@ -125,7 +134,7 @@ def train(cfg: dict[str, dict[str, Any]]) -> dict[str, Any]:
 
     best = torch.load(ckpt_path, weights_only=True)
     model.load_state_dict(best["state_dict"])
-    test = evaluate(model, test_loader, loss_fn)
+    test = evaluate(model, test_loader, loss_fn, business=True)
     metrics = {"test": test, "best_epoch": best["metrics"]["best_epoch"], "history": history,
                "pos_weight": data.pos_weight, "config": cfg}
     save_checkpoint(ckpt_path, model, data, metrics)

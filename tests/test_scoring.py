@@ -69,3 +69,23 @@ def test_api(lm, monkeypatch) -> None:
     body = {"transactions": [[0.0] * lm.n_raw]}
     assert client.post("/api/score", json=body).status_code == 401
     assert client.post("/api/score", json=body, headers={"X-API-Key": "s3cret"}).status_code == 200
+
+
+def test_fraud_caught_at_alert_rates() -> None:
+    from src.metrics import fraud_caught_at_alert_rates
+
+    y = np.array([1, 0, 0, 0, 1] + [0] * 195)          # 2 frauds in 200
+    s = np.array([0.9, 0.8, 0.1, 0.1, 0.05] + [0.0] * 195)
+    out = fraud_caught_at_alert_rates(y, s)
+    assert out == {"0.5%": 0.5, "1%": 0.5, "5%": 1.0}   # top 1, top 2, top 10 rows
+
+
+def test_model_card_alert_rates() -> None:
+    from src.push_to_hub import render_model_card
+
+    cfg = {"in_features": 30, "n_qubits": 8, "n_layers": 4, "entangler": "strong"}
+    metrics = {"test": {"roc_auc": 0.9, "pr_auc": 0.5, "fraud_caught_at_alert_rate": {"0.5%": 0.4, "1%": 0.6, "5%": 0.9}},
+               "config": {"data": {"source": "openml", "reduction": "none"}}}
+    card = render_model_card("u/r", cfg, metrics,
+                             {"xgboost": {"roc_auc": 0.95, "pr_auc": 0.8, "fraud_caught_at_alert_rate": {"0.5%": 0.5, "1%": 0.7, "5%": 0.95}}})
+    assert "Top 1%" in card and "| xgboost (classical) | 0.5000 | 0.7000 | 0.9500 |" in card

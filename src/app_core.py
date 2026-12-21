@@ -253,7 +253,9 @@ def info(lm: LoadedModel) -> str:
         return f"{v:.4f}" if isinstance(v, float) else "n/a"
     return (f"**QuantumWallop: {lm.label}** · {c.n_qubits} qubits · {c.n_layers} layers · `{c.entangler}` entangler\n\n"
             f"Simulator: `{c.device}` · Weights: {lm.source}\n\n"
-            f"Test ROC-AUC {f('roc_auc')} · PR-AUC {f('pr_auc')}")
+            f"Test ROC-AUC {f('roc_auc')} · PR-AUC {f('pr_auc')}"
+            + "".join(f"\n\nReviewing the riskiest {r} of transactions catches **{v:.0%}** of fraud"
+                      for r, v in list((test.get("fraud_caught_at_alert_rate") or {}).items())[1:2]))
 
 
 def circuit(lm: LoadedModel) -> str:

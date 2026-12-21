@@ -149,6 +149,26 @@ Transactions can be lists of raw values (in the order `/api/models` gives) or `{
 Set `API_KEY` on the server to require an `X-API-Key` header. Run locally with `python app.py` or
 `uvicorn app:app`.
 
+### Run it on your own servers (Docker)
+
+For pilots where transaction data must stay in-house, the same server ships as a container image:
+
+```bash
+docker run -p 7860:7860 -e API_KEY=change-me ghcr.io/eren1907sngr-blip/quantumwallop:latest
+# air-gapped: mount your own checkpoint, nothing is downloaded
+docker run -p 7860:7860 -v $PWD/model.pt:/models/model.pt -e QW_CHECKPOINT=/models/model.pt \
+           -e HF_REPO_ID_BITCOIN=none ghcr.io/eren1907sngr-blip/quantumwallop:latest
+```
+
+The image is built and published by `.github/workflows/docker.yml` on every push to `main`.
+
+### Metrics a fraud team cares about
+
+Besides ROC-AUC and PR-AUC, training and `src.baselines` report **fraud caught at a fixed alert rate**:
+the share of all fraud found when analysts review only the riskiest 0.5%, 1% or 5% of transactions.
+It appears in `metrics.json`, the model card (next to the classical baselines), `/api/models` and
+the chat's `info`.
+
 ## GPU acceleration (same code, different target)
 
 The quantum layer runs on any of three PennyLane simulators, chosen with `--device`:

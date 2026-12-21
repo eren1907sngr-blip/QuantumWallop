@@ -53,7 +53,8 @@ def build_router(models: dict[str, LoadedModel]) -> APIRouter:
             test = lm.metrics.get("test", {}) if isinstance(lm.metrics, dict) else {}
             out[key] = {"label": lm.label, "source": lm.source, "n_qubits": c.n_qubits,
                         "n_layers": c.n_layers, "features": raw_feature_names(lm),
-                        "test_metrics": {k: v for k, v in test.items() if k in ("roc_auc", "pr_auc")}}
+                        "test_metrics": {k: v for k, v in test.items()
+                                         if k in ("roc_auc", "pr_auc", "fraud_caught_at_alert_rate")}}
         return {"models": out, "disclaimer": DISCLAIMER}
 
     @router.post("/score")
