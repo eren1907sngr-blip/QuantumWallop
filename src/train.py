@@ -92,7 +92,9 @@ def train(cfg: dict[str, dict[str, Any]]) -> dict[str, Any]:
     val_loader = make_loader(data.X_val, data.y_val, bs, shuffle=False)
     test_loader = make_loader(data.X_test, data.y_test, bs, shuffle=False)
 
-    loss_fn = nn.BCEWithLogitsLoss(pos_weight=torch.tensor(data.pos_weight))
+    # pos_weight ** exponent: 1.0 = full class balancing, 0.5 = sqrt (gentler, more stable), 0 = none.
+    pos_weight = data.pos_weight ** float(tcfg.get("pos_weight_exponent", 1.0))
+    loss_fn = nn.BCEWithLogitsLoss(pos_weight=torch.tensor(pos_weight))
     optimizer = torch.optim.Adam(model.parameters(), lr=float(tcfg["lr"]))
 
     best_pr, history = -1.0, []

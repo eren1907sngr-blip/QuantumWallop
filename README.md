@@ -32,6 +32,22 @@ the model never saw. 4 qubits, 2 layers, CPU simulation; QNN range over 3 seeds.
 The quantum model beats the simple classical models on PR-AUC (the metric that matters for rare fraud) but
 not XGBoost. We report that honestly; the next step is larger circuits on NVIDIA GPUs.
 
+Credit-card transactions ([OpenML `creditcard`](https://www.openml.org/d/1597)), all 284,807 rows, all 29 features,
+stratified split (test = 42,722 rows, ~74 frauds). Mean over seeds 42, 1, 2 (each a different split), range in brackets.
+QNN: 8 qubits, 4 layers, 15 epochs, `--lr 0.002 --pos_weight_exponent 0.5`; the MLP baseline has 8 hidden units to match.
+Trained in GitHub Actions; the seed-42 model is on [Hugging Face](https://huggingface.co/EroSngr1907/QuantumWallop).
+
+| Model | Test ROC-AUC | Test PR-AUC |
+|---|---|---|
+| XGBoost | 0.976 (0.976 to 0.977) | 0.861 (0.840 to 0.891) |
+| MLP (8 hidden) | 0.971 (0.958 to 0.987) | 0.837 (0.806 to 0.880) |
+| **HybridQNN (8 qubits)** | **0.975 (0.965 to 0.985)** | **0.781 (0.770 to 0.802)** |
+| Logistic regression | 0.979 (0.963 to 0.990) | 0.730 (0.639 to 0.787) |
+
+On card fraud the quantum model beats logistic regression on PR-AUC but is still behind the MLP and XGBoost.
+Stabler training mattered most: a lower learning rate and square-root class weighting lifted QNN PR-AUC from 0.64
+(4 qubits, `lr 0.01`, full class weight) to 0.78.
+
 ## Architecture
 
 ```mermaid
@@ -186,6 +202,7 @@ All defaults live in [`config.yaml`](config.yaml):
 | `source` | `openml` | `openml`, `hf`, `elliptic` (Bitcoin), `synthetic` |
 | `split` | `stratified` | `stratified`, or `temporal` (test = rows with `time_step >= temporal_cutoff`) |
 | `epochs`, `batch_size`, `lr` | 5, 128, 0.01 | Adam training |
+| `pos_weight_exponent` | 1.0 | fraud loss weight = (negatives/positives) ** this; 0.5 (sqrt) trains more stably |
 
 ## Project layout
 
