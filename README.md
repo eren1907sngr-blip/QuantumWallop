@@ -132,6 +132,23 @@ It also loads the Bitcoin model ([EroSngr1907/QuantumWallop-Elliptic](https://hu
 override with `HF_REPO_ID_BITCOIN`, or `none` to skip). In chat, `use bitcoin` / `use card` switches the room's model,
 and every verdict lists the three features that pushed the score most (gradient × input). Open `…?room=eren` to jump straight into a room.
 
+### Batch scoring and REST API
+
+The app has a **Score a CSV** tab: upload up to 5,000 transactions and download them back with
+`fraud_probability`, `risk` (high / elevated / low) and `top_drivers` columns. The same scoring is
+available over HTTP, served next to the UI (interactive docs at `/docs`):
+
+```bash
+curl https://quantumwallop.onrender.com/api/models                      # models + their input columns
+curl -X POST https://quantumwallop.onrender.com/api/score \
+  -H 'Content-Type: application/json' \
+  -d '{"model": "card", "transactions": [{"Time": 0, "V1": -1.36, "...": 0, "Amount": 149.62}]}'
+```
+
+Transactions can be lists of raw values (in the order `/api/models` gives) or `{feature: value}` objects.
+Set `API_KEY` on the server to require an `X-API-Key` header. Run locally with `python app.py` or
+`uvicorn app:app`.
+
 ## GPU acceleration (same code, different target)
 
 The quantum layer runs on any of three PennyLane simulators, chosen with `--device`:

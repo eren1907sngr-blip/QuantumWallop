@@ -20,6 +20,7 @@ Part of the Atmaca brand; project page https://quantumwallop.atmaca.company.
 - `src/cudaq_layer.py`: native CUDA-Q kernel (`device: cudaq.nvidia|cudaq.cpu`), parameter-shift autograd.
 - `src/baselines.py`: logistic regression / MLP / XGBoost on the same splits; always report QNN results next to these.
 - `app.py` + `src/app_core.py`: Gradio chat UI; rooms are shared in memory so phone + laptop see one conversation (`gr.Timer` polling). Loads the card + Bitcoin models from HF (`use bitcoin`/`use card` per room); verdicts list top-3 gradient×input drivers. Gradio 6 API (css/theme go to `launch()`).
+- `src/scoring.py` (batch scoring: probability, risk, drivers; CSV frames) + `src/api.py` (FastAPI `/api/score`, `/api/models`, `/api/health`; optional `API_KEY`). `app.py` mounts Gradio on the FastAPI app (`uvicorn app:app`).
 - Hosting: Render free tier via `render.yaml` + `requirements-app.txt` (CPU torch). `scripts/deploy_space.py` targets HF Spaces, which now need HF PRO for Gradio.
 - `examples/cudaq_fraud_qnn.py`: standalone pure CUDA-Q + PyTorch version (upstream-example candidate for NVIDIA/cuda-quantum).
 - `src/push_to_hub.py`: uploads weights, config, metrics, auto-generated model card.
