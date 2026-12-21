@@ -35,6 +35,9 @@ On crypto fraud the quantum model beats a classical network of the same width an
 margin on PR-AUC (the metric that matters for rare fraud), but not XGBoost. We report that honestly; the next step
 is larger circuits on NVIDIA GPUs.
 
+**On an NVIDIA T4 GPU, the CUDA-Q version of the circuit runs about 360x faster than on CPU** at 16 to 20 qubits
+([benchmark](#measured-on-an-nvidia-t4-free-google-colab)).
+
 Credit-card transactions ([OpenML `creditcard`](https://www.openml.org/d/1597)), all 284,807 rows, all 29 features,
 stratified split (test = 42,722 rows, ~74 frauds). Mean over seeds 42, 1, 2 (each a different split), range in brackets.
 QNN: 8 qubits, 4 layers, 15 epochs, `--lr 0.002 --pos_weight_exponent 0.5`; the MLP baseline has 8 hidden units to match.
@@ -150,8 +153,31 @@ python -m src.train --device cudaq.nvidia
 The CUDA-Q version of the circuit lives in [`src/cudaq_layer.py`](src/cudaq_layer.py): a native `@cudaq.kernel`
 wrapped in a PyTorch `autograd.Function` with exact parameter-shift gradients.
 
-For 4 to 8 qubits the CPU is usually faster (GPU launch overhead dominates); the GPU pulls ahead as the
-statevector grows (roughly 16+ qubits). Benchmark your own hardware rather than trusting rule-of-thumb numbers.
+### Measured on an NVIDIA T4 (free Google Colab)
+
+![CPU vs NVIDIA T4 GPU benchmark](assets/benchmark_t4.png)
+
+Seconds per call for the QuantumWallop circuit (`StronglyEntanglingLayers` x 2), Colab T4 runtime, December 2026.
+CPU = Colab's 2-vCPU host; CPU devices were capped at 16 qubits (and `cudaq.cpu` at 20) because they get very slow.
+
+| Qubits | `default.qubit` CPU | `lightning.qubit` CPU | `lightning.gpu` T4 | `cudaq.cpu` CPU | `cudaq.nvidia` T4 |
+|---|---|---|---|---|---|
+| | *training step, batch 32* | | | *inference, batch 1* | |
+| 4 | 0.017 | 0.210 | 0.609 | - | - |
+| 8 | 0.039 | 0.398 | 1.399 | - | - |
+| 12 | 0.317 | 0.718 | 1.794 | - | 0.005 |
+| 16 | 7.969 | 11.204 | **3.751** | 4.695 | **0.013** |
+| 20 | - | - | 30.48 | 122.4 | **0.342** |
+| 22 | - | - | 130.8 | - | - |
+| 24 | - | - | - | - | 7.438 |
+
+- **CUDA-Q on the GPU is about 360x faster than CUDA-Q on the CPU** at 16 and 20 qubits (4.69 s vs 0.013 s, 122 s vs 0.34 s).
+- For training, `lightning.gpu` beats the best CPU simulator from 16 qubits (2.1x faster than `default.qubit`) and
+  keeps going to 22 qubits; below 16 qubits GPU launch overhead makes the CPU faster.
+- The 8-qubit production model trains fastest on CPU `default.qubit`, which is why the cloud training workflow uses it.
+
+Reproduce: `python -m src.benchmark --qubits 4 8 12 16 20 22 --devices lightning.gpu lightning.qubit default.qubit --max_cpu_qubits 16`
+and `python -m src.benchmark --forward_only --batch 1 --qubits 12 16 20 24 --devices cudaq.nvidia cudaq.cpu --max_cpu_qubits 20`.
 
 ## Data
 
