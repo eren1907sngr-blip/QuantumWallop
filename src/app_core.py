@@ -120,13 +120,21 @@ def _demo_model() -> LoadedModel:
     return _from_checkpoint(out / "model.pt", "demo model trained on synthetic data at startup")
 
 
+#: Published credit-card model, used when ``HF_REPO_ID`` is not set.
+DEFAULT_HF_REPO = "EroSngr1907/QuantumWallop"
+
+
 def load_model() -> LoadedModel:
-    """Load weights: ``QW_CHECKPOINT`` path, else ``HF_REPO_ID`` on the Hub, else ``outputs/``, else demo."""
+    """Load weights: ``QW_CHECKPOINT`` path, else the Hub repo, else a demo model.
+
+    The Hub repo is ``HF_REPO_ID`` if set, otherwise :data:`DEFAULT_HF_REPO`.
+    Set ``HF_REPO_ID=demo`` (or ``none``) to skip the Hub and train the synthetic demo.
+    """
     local = os.environ.get("QW_CHECKPOINT", "outputs/model.pt")
     if Path(local).exists():
         return _from_checkpoint(local, f"local checkpoint {local}")
-    repo = os.environ.get("HF_REPO_ID")
-    if repo:
+    repo = os.environ.get("HF_REPO_ID", "").strip() or DEFAULT_HF_REPO
+    if repo.lower() not in {"demo", "none"}:
         try:
             from huggingface_hub import hf_hub_download
 

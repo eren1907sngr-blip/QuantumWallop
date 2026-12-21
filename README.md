@@ -125,8 +125,9 @@ APP_PASSWORD=secret python app.py              # optional login
 HF_TOKEN=... HF_SPACE_ID=you/QuantumWallop python scripts/deploy_space.py   # HF Space (needs HF PRO)
 ```
 
-The app loads weights from `QW_CHECKPOINT` (default `outputs/model.pt`), else `HF_REPO_ID` on the Hub, else it
-trains a small demo model on synthetic data at startup. Open `…?room=eren` to jump straight into a room.
+The app loads weights from `QW_CHECKPOINT` (default `outputs/model.pt`), else the Hub repo in `HF_REPO_ID`
+(default: the published [EroSngr1907/QuantumWallop](https://huggingface.co/EroSngr1907/QuantumWallop) model). If the
+Hub can't be reached, or `HF_REPO_ID=demo`, it trains a small demo model on synthetic data at startup. Open `…?room=eren` to jump straight into a room.
 
 ## GPU acceleration (same code, different target)
 

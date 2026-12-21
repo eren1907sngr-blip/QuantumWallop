@@ -12,7 +12,7 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.11.11"
-      - key: HF_REPO_ID          # optional: Hugging Face model repo with trained weights
+      - key: HF_REPO_ID          # optional: defaults to EroSngr1907/QuantumWallop; 'demo' = synthetic demo
         sync: false
       - key: APP_PASSWORD        # optional: require a login (user: eren)
         sync: false
