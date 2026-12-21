@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use QuantumWallop in your research, please cite it as below."
+title: "QuantumWallop: hybrid quantum-classical neural networks for fraud detection"
+type: software
+authors:
+  - family-names: "Senegör"
+    given-names: "Eren"
+    affiliation: "Atmaca"
+repository-code: "https://github.com/eren1907sngr-blip/QuantumWallop"
+url: "https://quantumwallop.atmaca.company"
+license: MIT
+date-released: "2026-12-21"
+keywords:
+  - quantum machine learning
+  - fraud detection
+  - CUDA-Q
+  - PennyLane
+  - PyTorch

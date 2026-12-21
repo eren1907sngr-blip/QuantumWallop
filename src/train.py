@@ -67,8 +67,12 @@ def save_checkpoint(path: Path, model: HybridQNN, data: DataBundle, metrics: dic
         "fraud": torch.tensor(data.X_test[fraud_idx], dtype=torch.float32),
         "normal": torch.tensor(data.X_test[normal_idx], dtype=torch.float32),
     }
+    # Names of the model's input features (PCA components when reduction is on), for explanations.
+    names = ([f"PC{i + 1}" for i in range(model.cfg.in_features)] if data.pca is not None
+             else list(data.feature_names))
     torch.save({"state_dict": model.state_dict(), "config": model.cfg.to_dict(),
-                "preprocessing": prep, "metrics": metrics, "examples": examples}, path)
+                "preprocessing": prep, "metrics": metrics, "examples": examples,
+                "feature_names": names}, path)
 
 
 def train(cfg: dict[str, dict[str, Any]]) -> dict[str, Any]:

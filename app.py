@@ -17,11 +17,12 @@ from pathlib import Path
 
 import gradio as gr
 
-from src.app_core import RoomStore, load_model, respond
+from src.app_core import RoomStore, load_models, respond_in_room
 
-LM = load_model()
+MODELS = load_models()
 ROOMS = RoomStore()
-print("Loaded:", LM.source)
+for _key, _lm in MODELS.items():
+    print(f"Loaded {_key}:", _lm.source)
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 _logo = ASSETS / "logo-180.png"
@@ -41,7 +42,7 @@ def send(room: str, text: str):
     room = RoomStore.normalize(room)
     if text and text.strip():
         ROOMS.append(room, "user", text.strip())
-        ROOMS.append(room, "assistant", respond(LM, text))
+        ROOMS.append(room, "assistant", respond_in_room(MODELS, ROOMS, room, text))
     return ROOMS.get(room), ""
 
 
@@ -61,7 +62,7 @@ def clear(room: str):
 def on_load(request: gr.Request):
     room = RoomStore.normalize(request.query_params.get("room", "main")) if request else "main"
     if not ROOMS.get(room):
-        ROOMS.append(room, "assistant", respond(LM, "help"))
+        ROOMS.append(room, "assistant", respond_in_room(MODELS, ROOMS, room, "help"))
     return room, ROOMS.get(room)
 
 
@@ -79,7 +80,8 @@ phone and laptop with the same room to chat on both.</div></div></div>''')
         send_btn = gr.Button("Send", variant="primary", scale=1)
     with gr.Row(elem_classes="quick"):
         quick_btns = [gr.Button(t, size="sm") for t in
-                      ("example fraud", "example normal", "random", "circuit", "info")]
+                      ("example fraud", "example normal", "random", "circuit", "info")
+                      + (("use card", "use bitcoin") if "bitcoin" in MODELS else ())]
     gr.Markdown("<sub>Research demo, not financial advice · "
                 "[GitHub](https://github.com/eren1907sngr-blip/QuantumWallop) · "
                 "[Contact / feedback](https://github.com/eren1907sngr-blip/QuantumWallop/issues) · "
