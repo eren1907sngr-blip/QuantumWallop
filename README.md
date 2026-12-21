@@ -283,7 +283,7 @@ input. Same tuned settings, 3 seeds each (42 / 1 / 2), measured on GitHub Action
 |---|---|---|---|
 | Elliptic Bitcoin | plain | 0.621 (0.590 / 0.596 / 0.676) | 13.9% (~90% of alerts are illicit) |
 | Elliptic Bitcoin | **re-uploading** | **0.657** (0.677 / 0.654 / 0.640) | **15.2%** of a 15.4% ceiling (~99% of alerts illicit) |
-| Credit card | plain | 0.783 (0.771 / 0.802 / 0.775) | 89.2% |
+| Credit card | plain | 0.783 (seeds range 0.771 to 0.802) | 89.2% |
 | Credit card | re-uploading | 0.769 (0.751 / 0.759 / 0.796) | 88.3% |
 
 On the Bitcoin data re-uploading closes most of the gap to XGBoost (top-1% catch 15.2% vs 15.4%). On
