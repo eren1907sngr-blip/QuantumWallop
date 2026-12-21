@@ -35,6 +35,21 @@ On crypto fraud the quantum model beats a classical network of the same width an
 margin on PR-AUC (the metric that matters for rare fraud), but not XGBoost. We report that honestly; the next step
 is larger circuits on NVIDIA GPUs.
 
+**What a fraud team would see.** Analysts can only review a small share of transactions. If they review the
+riskiest **1%** of the Bitcoin test set (167 transactions), this is the share of all illicit transactions they catch
+(re-run of the same settings, seeds 42, 1, 2; with 6.5% of test transactions illicit, 15.4% is the most any model can
+catch in 1%):
+
+| Model | Illicit caught in top 1% | Precision of those alerts |
+|---|---|---|
+| XGBoost | 15.4% (all three seeds) | 100% |
+| **HybridQNN (8 qubits)** | **13.9% (13.1 to 14.4)** | **~90%** |
+| Logistic regression | 4.2% (3.1 to 6.3) | ~28% |
+| MLP (8 hidden) | 2.8% (0.2 to 5.5) | ~18% |
+
+About 9 in 10 of the quantum model's top alerts are truly illicit, against fewer than 2 in 10 for a classical
+network of the same size.
+
 **On an NVIDIA T4 GPU, the CUDA-Q version of the circuit runs about 360x faster than on CPU** at 16 to 20 qubits
 ([benchmark](#measured-on-an-nvidia-t4-free-google-colab)).
 
@@ -49,6 +64,10 @@ Trained in GitHub Actions; the seed-42 model is on [Hugging Face](https://huggin
 | MLP (8 hidden) | 0.971 (0.958 to 0.987) | 0.837 (0.806 to 0.880) |
 | **HybridQNN (8 qubits)** | **0.975 (0.965 to 0.985)** | **0.781 (0.770 to 0.802)** |
 | Logistic regression | 0.979 (0.963 to 0.990) | 0.730 (0.639 to 0.787) |
+
+Reviewing the riskiest 1% of card transactions (427 alerts) catches, on average over the same three seeds
+(re-run): XGBoost 89.6%, **HybridQNN 89.2%**, MLP 87.8%, logistic regression 87.8% of all fraud. At this operating
+point the quantum model is level with XGBoost.
 
 On card fraud the quantum model beats logistic regression on PR-AUC but is still behind the MLP and XGBoost.
 Stabler training mattered most: a lower learning rate and square-root class weighting lifted QNN PR-AUC from 0.64
