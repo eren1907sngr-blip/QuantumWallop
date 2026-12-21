@@ -89,3 +89,25 @@ def test_model_card_alert_rates() -> None:
     card = render_model_card("u/r", cfg, metrics,
                              {"xgboost": {"roc_auc": 0.95, "pr_auc": 0.8, "fraud_caught_at_alert_rate": {"0.5%": 0.5, "1%": 0.7, "5%": 0.95}}})
     assert "Top 1%" in card and "| xgboost (classical) | 0.5000 | 0.7000 | 0.9500 |" in card
+
+
+def test_hardening(lm) -> None:
+    """Public-server limits: rooms are capped, long messages cut, NaN metrics stay valid JSON."""
+    from src.api import _json_safe
+    from src.app_core import MAX_MESSAGE_CHARS, RoomStore
+
+    store = RoomStore(max_rooms=3)
+    for name in ["a", "b", "c", "d"]:
+        store.append(name, "user", "x" * (MAX_MESSAGE_CHARS + 50))
+    assert store.get("a") == [] and len(store.get("d")[0]["content"]) == MAX_MESSAGE_CHARS
+    assert _json_safe({"roc_auc": float("nan"), "x": {"1%": float("inf")}, "ok": 0.5}) == \
+        {"roc_auc": None, "x": {"1%": None}, "ok": 0.5}
+    # New checkpoints carry their raw column names.
+    assert raw_feature_names(lm) == lm.raw_feature_names and len(lm.raw_feature_names) == lm.n_raw
+
+
+def test_help_hides_missing_bitcoin_model(lm) -> None:
+    from src.app_core import RoomStore, respond_in_room
+
+    assert "use bitcoin" not in respond_in_room({"card": lm}, RoomStore(), "r", "help")
+    assert "use bitcoin" in respond_in_room({"card": lm, "bitcoin": lm}, RoomStore(), "r", "help")

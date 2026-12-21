@@ -14,7 +14,7 @@ DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent.parent / "config.yaml"
 def load_config(path: str | Path | None = None) -> dict[str, dict[str, Any]]:
     """Load the nested YAML config (sections: data, model, train)."""
     cfg_path = Path(path) if path else DEFAULT_CONFIG_PATH
-    with open(cfg_path, "r", encoding="utf-8") as f:
+    with open(cfg_path, encoding="utf-8") as f:
         return yaml.safe_load(f)
 
 
@@ -38,7 +38,7 @@ def build_parser(cfg: dict[str, dict[str, Any]], description: str) -> argparse.A
 def merge_cli(cfg: dict[str, dict[str, Any]], args: argparse.Namespace) -> dict[str, dict[str, Any]]:
     """Return a copy of `cfg` with any CLI values that were set applied on top."""
     merged = {s: dict(v) for s, v in cfg.items()}
-    for section, values in merged.items():
+    for values in merged.values():
         for key in values:
             val = getattr(args, key, None)
             if val is not None:

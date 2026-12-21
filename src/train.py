@@ -81,7 +81,7 @@ def save_checkpoint(path: Path, model: HybridQNN, data: DataBundle, metrics: dic
              else list(data.feature_names))
     torch.save({"state_dict": model.state_dict(), "config": model.cfg.to_dict(),
                 "preprocessing": prep, "metrics": metrics, "examples": examples,
-                "feature_names": names}, path)
+                "feature_names": names, "raw_feature_names": list(data.feature_names)}, path)
 
 
 def train(cfg: dict[str, dict[str, Any]]) -> dict[str, Any]:

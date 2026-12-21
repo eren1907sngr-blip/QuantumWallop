@@ -182,14 +182,18 @@ def test_cudaq_example_gradients() -> None:
     torch.manual_seed(0)
     feats = (torch.rand(2, 3, dtype=torch.float64) - 0.5)
     weights = torch.rand(9, dtype=torch.float64)
-    f = lambda a, w: ex.QuantumFunction.apply(a, w, 3, 1).double().sum()
+    def f(a, w):
+        return ex.QuantumFunction.apply(a, w, 3, 1).double().sum()
+
     a, w = feats.clone().requires_grad_(True), weights.clone().requires_grad_(True)
     f(a, w).backward()
     eps = 1e-4
     for j in range(3):
-        d = torch.zeros(9, dtype=torch.float64); d[j] = eps
+        d = torch.zeros(9, dtype=torch.float64)
+        d[j] = eps
         num = (f(feats, weights + d) - f(feats, weights - d)) / (2 * eps)
         assert abs(float(num) - float(w.grad[j])) < 1e-3
-    d = torch.zeros_like(feats); d[1, 2] = eps
+    d = torch.zeros_like(feats)
+    d[1, 2] = eps
     num = (f(feats + d, weights) - f(feats - d, weights)) / (2 * eps)
     assert abs(float(num) - float(a.grad[1, 2])) < 1e-3

@@ -10,6 +10,7 @@ Research demo, not financial advice.
 
 from __future__ import annotations
 
+import math
 import os
 import secrets
 from typing import Any, Union
@@ -30,6 +31,15 @@ class ScoreRequest(BaseModel):
     transactions: list[Union[list[float], dict[str, float]]] = Field(
         ..., min_length=1, max_length=MAX_ROWS)
     top_drivers: int = Field(3, ge=0, le=10)
+
+
+def _json_safe(value: Any) -> Any:
+    """Replace NaN / inf (not valid JSON) with None, recursively."""
+    if isinstance(value, dict):
+        return {k: _json_safe(v) for k, v in value.items()}
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
 
 
 def build_router(models: dict[str, LoadedModel]) -> APIRouter:
@@ -53,8 +63,8 @@ def build_router(models: dict[str, LoadedModel]) -> APIRouter:
             test = lm.metrics.get("test", {}) if isinstance(lm.metrics, dict) else {}
             out[key] = {"label": lm.label, "source": lm.source, "n_qubits": c.n_qubits,
                         "n_layers": c.n_layers, "features": raw_feature_names(lm),
-                        "test_metrics": {k: v for k, v in test.items()
-                                         if k in ("roc_auc", "pr_auc", "fraud_caught_at_alert_rate")}}
+                        "test_metrics": _json_safe({k: v for k, v in test.items()
+                                                    if k in ("roc_auc", "pr_auc", "fraud_caught_at_alert_rate")})}
         return {"models": out, "disclaimer": DISCLAIMER}
 
     @router.post("/score")

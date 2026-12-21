@@ -7,7 +7,8 @@ free of any web framework so it is unit-testable.
 
 from __future__ import annotations
 
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -29,6 +30,8 @@ def risk_level(p: float) -> str:
 
 def raw_feature_names(lm: LoadedModel) -> list[str]:
     """Names of the raw input columns a caller sends (before scaling / PCA)."""
+    if len(lm.raw_feature_names) == lm.n_raw:
+        return list(lm.raw_feature_names)
     if "pca_components" not in lm.prep and len(lm.feature_names) == lm.n_raw:
         return list(lm.feature_names)
     return default_feature_names(lm.n_raw)

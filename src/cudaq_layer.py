@@ -11,6 +11,8 @@ parameter-shift rule, so gradients flow to both the circuit weights and the clas
 encoder. Install with ``pip install cudaq`` (Linux x86_64 / aarch64; GPU needs CUDA 12+).
 """
 
+# ruff: noqa: F821  (ry, rz, x are CUDA-Q kernel built-ins, resolved by @cudaq.kernel)
+
 from __future__ import annotations
 
 import math

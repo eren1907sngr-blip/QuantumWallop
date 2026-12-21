@@ -92,7 +92,7 @@ def main(argv: list[str] | None = None) -> None:
     fig, ax = plt.subplots(figsize=(6, 4))
     for device in dict.fromkeys(r["device"] for r in rows):
         pts = [(r["n_qubits"], r["seconds"]) for r in rows if r["device"] == device]
-        ax.plot(*zip(*pts), marker="o", label=device)
+        ax.plot(*zip(*pts, strict=True), marker="o", label=device)
     ax.set(xlabel="qubits", ylabel=("seconds per forward" if args.forward_only else "seconds per forward+backward") + " (log)", yscale="log",
            title="QuantumWallop VQC: CPU vs GPU simulators")
     ax.legend()

@@ -1,0 +1,8 @@
+# Lint rules checked in CI (`ruff check .`). Kept strict enough to catch real bugs.
+target-version = "py310"
+line-length = 120
+extend-exclude = ["notebooks"]
+
+[lint]
+select = ["E", "F", "W", "B", "UP", "SIM"]
+ignore = ["E501", "UP007", "SIM108"]

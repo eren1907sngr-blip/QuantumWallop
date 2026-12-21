@@ -17,6 +17,8 @@ little when fraud is rare).
 Requires: cudaq, torch, scikit-learn. Research example, not financial advice.
 """
 
+# ruff: noqa: F821  (ry, rz, x are CUDA-Q kernel built-ins, resolved by @cudaq.kernel)
+
 from __future__ import annotations
 
 import argparse

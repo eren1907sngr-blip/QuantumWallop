@@ -7,7 +7,7 @@ what share of all fraud do we catch?" (recall at a fixed alert rate).
 
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 import numpy as np
 
