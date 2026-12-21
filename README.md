@@ -254,6 +254,12 @@ tests/
   test_forward.py  forward/backward smoke test through the quantum layer
 ```
 
+## Pure CUDA-Q example
+
+[`examples/cudaq_fraud_qnn.py`](examples/cudaq_fraud_qnn.py) is a single-file version of the model in plain CUDA-Q +
+PyTorch (no PennyLane, no downloads), with batched parameter-shift gradients through `cudaq.observe`. See
+[`examples/README.md`](examples/README.md).
+
 ## Classical baselines
 
 `python -m src.baselines` trains logistic regression, a tiny MLP and XGBoost on exactly the same splits and
