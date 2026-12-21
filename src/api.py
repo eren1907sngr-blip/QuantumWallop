@@ -1,0 +1,86 @@
+"""REST API for QuantumWallop: score transactions over HTTP (OpenAPI docs at ``/docs``).
+
+    GET  /api/health          liveness + loaded models
+    GET  /api/models          models, their input features and test metrics
+    POST /api/score           {"model": "card", "transactions": [[...], ...] or [{"V1": ..}, ...]}
+
+Set ``API_KEY`` to require an ``X-API-Key`` header on ``/api/score``.
+Research demo, not financial advice.
+"""
+
+from __future__ import annotations
+
+import os
+import secrets
+from typing import Any, Union
+
+from fastapi import APIRouter, FastAPI, Header, HTTPException
+from pydantic import BaseModel, Field
+
+from .app_core import LoadedModel
+from .scoring import MAX_ROWS, raw_feature_names, rows_from_records, score_rows
+
+DISCLAIMER = "Research demo, not financial advice."
+
+
+class ScoreRequest(BaseModel):
+    """Transactions as lists of raw values (model column order) or as {feature: value} objects."""
+
+    model: str = Field("card", description="Model key from /api/models, e.g. 'card' or 'bitcoin'")
+    transactions: list[Union[list[float], dict[str, float]]] = Field(
+        ..., min_length=1, max_length=MAX_ROWS)
+    top_drivers: int = Field(3, ge=0, le=10)
+
+
+def build_router(models: dict[str, LoadedModel]) -> APIRouter:
+    """Routes bound to the loaded models."""
+    router = APIRouter(prefix="/api", tags=["scoring"])
+
+    def check_key(key: str | None) -> None:
+        expected = os.environ.get("API_KEY")
+        if expected and not (key and secrets.compare_digest(key, expected)):
+            raise HTTPException(status_code=401, detail="missing or wrong X-API-Key header")
+
+    @router.get("/health")
+    def health() -> dict[str, Any]:
+        return {"status": "ok", "models": list(models)}
+
+    @router.get("/models")
+    def list_models() -> dict[str, Any]:
+        out = {}
+        for key, lm in models.items():
+            c = lm.model.cfg
+            test = lm.metrics.get("test", {}) if isinstance(lm.metrics, dict) else {}
+            out[key] = {"label": lm.label, "source": lm.source, "n_qubits": c.n_qubits,
+                        "n_layers": c.n_layers, "features": raw_feature_names(lm),
+                        "test_metrics": {k: v for k, v in test.items() if k in ("roc_auc", "pr_auc")}}
+        return {"models": out, "disclaimer": DISCLAIMER}
+
+    @router.post("/score")
+    def score(req: ScoreRequest, x_api_key: str | None = Header(default=None)) -> dict[str, Any]:
+        check_key(x_api_key)
+        lm = models.get(req.model)
+        if lm is None:
+            raise HTTPException(status_code=404, detail=f"unknown model {req.model!r}; try {list(models)}")
+        try:
+            txs = req.transactions
+            if all(isinstance(t, dict) for t in txs):
+                rows = rows_from_records(lm, txs)
+            elif all(isinstance(t, list) for t in txs):
+                rows = txs
+            else:
+                raise ValueError("send either all lists or all objects")
+            results = score_rows(lm, rows, top=req.top_drivers)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return {"model": req.model, "results": results, "disclaimer": DISCLAIMER}
+
+    return router
+
+
+def build_api(models: dict[str, LoadedModel]) -> FastAPI:
+    """FastAPI app with the scoring routes; the Gradio UI is mounted on it at ``/``."""
+    api = FastAPI(title="QuantumWallop API", version="1.0",
+                  description="Hybrid quantum-classical fraud scoring. " + DISCLAIMER)
+    api.include_router(build_router(models))
+    return api
