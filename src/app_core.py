@@ -15,7 +15,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import pennylane as qml
 import torch
 
@@ -34,6 +33,10 @@ HELP = """**Things you can say**
 _Research demo only. Not financial advice._"""
 
 
+#: Longest chat message kept (longer ones are cut), so one paste can't fill the server's memory.
+MAX_MESSAGE_CHARS = 4000
+
+
 # ---------------------------------------------------------------- shared rooms
 @dataclass
 class Room:
@@ -45,10 +48,11 @@ class Room:
 class RoomStore:
     """Thread-safe in-memory chat rooms shared by every connected device."""
 
-    def __init__(self, max_messages: int = 200) -> None:
+    def __init__(self, max_messages: int = 200, max_rooms: int = 1000) -> None:
         self._rooms: dict[str, Room] = {}
         self._lock = threading.Lock()
         self.max_messages = max_messages
+        self.max_rooms = max_rooms  # a public server must not grow without bound
 
     @staticmethod
     def normalize(name: str) -> str:
@@ -61,8 +65,8 @@ class RoomStore:
 
     def append(self, name: str, role: str, content: str) -> None:
         with self._lock:
-            room = self._rooms.setdefault(self.normalize(name), Room())
-            room.messages.append({"role": role, "content": content})
+            room = self._room(name)
+            room.messages.append({"role": role, "content": content[:MAX_MESSAGE_CHARS]})
             room.messages = room.messages[-self.max_messages:]
             room.updated = time.time()
 
@@ -74,7 +78,15 @@ class RoomStore:
 
     def set_model(self, name: str, key: str) -> None:
         with self._lock:
-            self._rooms.setdefault(self.normalize(name), Room()).model = key
+            self._room(name).model = key
+
+    def _room(self, name: str) -> Room:
+        """Get or create a room (caller holds the lock); evicts the least recently used one when full."""
+        key = self.normalize(name)
+        if key not in self._rooms and len(self._rooms) >= self.max_rooms:
+            oldest = min(self._rooms, key=lambda k: self._rooms[k].updated)
+            del self._rooms[oldest]
+        return self._rooms.setdefault(key, Room())
 
     def clear(self, name: str) -> None:
         with self._lock:
@@ -91,6 +103,7 @@ class LoadedModel:
     source: str
     feature_names: list[str] = field(default_factory=list)
     label: str = "Credit-card fraud"
+    raw_feature_names: list[str] = field(default_factory=list)
 
     @property
     def n_inputs(self) -> int:
@@ -116,7 +129,9 @@ def _from_checkpoint(path: str | Path, source: str) -> LoadedModel:
     model.eval()
     prep = ckpt.get("preprocessing", {})
     names = list(ckpt.get("feature_names") or default_feature_names(cfg["in_features"], "pca_components" in prep))
-    return LoadedModel(model, prep, ckpt.get("examples", {}), ckpt.get("metrics", {}), source, names)
+    raw = list(ckpt.get("raw_feature_names") or [])
+    return LoadedModel(model, prep, ckpt.get("examples", {}), ckpt.get("metrics", {}), source, names,
+                       raw_feature_names=raw)
 
 
 def default_feature_names(n: int, pca: bool = False) -> list[str]:
@@ -173,6 +188,8 @@ def load_models() -> dict[str, LoadedModel]:
     ``HF_REPO_ID_BITCOIN=none`` turns the Bitcoin model off.
     """
     models = {"card": load_model()}
+    if models["card"].source.startswith("demo"):
+        models["card"].label = "Demo model (synthetic data)"
     repo = os.environ.get("HF_REPO_ID_BITCOIN", "").strip() or DEFAULT_HF_REPO_BITCOIN
     if repo.lower() not in {"demo", "none"}:
         lm = _from_hub(repo)
@@ -253,7 +270,9 @@ def info(lm: LoadedModel) -> str:
         return f"{v:.4f}" if isinstance(v, float) else "n/a"
     return (f"**QuantumWallop: {lm.label}** · {c.n_qubits} qubits · {c.n_layers} layers · `{c.entangler}` entangler\n\n"
             f"Simulator: `{c.device}` · Weights: {lm.source}\n\n"
-            f"Test ROC-AUC {f('roc_auc')} · PR-AUC {f('pr_auc')}")
+            f"Test ROC-AUC {f('roc_auc')} · PR-AUC {f('pr_auc')}"
+            + "".join(f"\n\nReviewing the riskiest {r} of transactions catches **{v:.0%}** of fraud"
+                      for r, v in list((test.get("fraud_caught_at_alert_rate") or {}).items())[1:2]))
 
 
 def circuit(lm: LoadedModel) -> str:
@@ -313,4 +332,7 @@ def respond_in_room(models: dict[str, LoadedModel], rooms: RoomStore, room: str,
         return "\n".join(f"- `use {k}`: {lm.label}{' (current)' if k == current else ''}"
                          for k, lm in models.items())
     key = rooms.get_model(room)
-    return respond(models.get(key, models["card"]), text)
+    reply = respond(models.get(key, models["card"]), text)
+    if "bitcoin" not in models:  # don't advertise a model this server couldn't load
+        reply = "\n".join(line for line in reply.split("\n") if not line.startswith("- `use card`"))
+    return reply

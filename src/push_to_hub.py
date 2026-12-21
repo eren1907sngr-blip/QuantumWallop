@@ -57,6 +57,22 @@ def _baseline_rows(baselines: dict[str, dict[str, float]] | None) -> str:
     return "\n".join(rows) + "\n"
 
 
+def _alert_rate_section(test: dict[str, Any], baselines: dict[str, Any] | None) -> str:
+    """Table: share of fraud caught when reviewing the riskiest X% of transactions."""
+    qnn = test.get("fraud_caught_at_alert_rate")
+    if not isinstance(qnn, dict) or not qnn:
+        return ""
+    rates = list(qnn)
+    rows = ["| HybridQNN (quantum) | " + " | ".join(_fmt(qnn[r]) for r in rates) + " |"]
+    for name, res in (baselines or {}).items():
+        caught = res.get("fraud_caught_at_alert_rate") if isinstance(res, dict) else None
+        if isinstance(caught, dict):
+            rows.append(f"| {name} (classical) | " + " | ".join(_fmt(caught.get(r, "-")) for r in rates) + " |")
+    header = "| Model | " + " | ".join(f"Top {r}" for r in rates) + " |"
+    return ("\nShare of all test-set fraud caught when a team reviews only the riskiest X% of transactions:\n\n"
+            + header + "\n|---|" + "---|" * len(rates) + "\n" + "\n".join(rows) + "\n")
+
+
 def render_model_card(repo_id: str, config: dict[str, Any], metrics: dict[str, Any],
                       baselines: dict[str, dict[str, float]] | None = None) -> str:
     """Build the Hugging Face model card (README.md) from training outputs."""
@@ -116,6 +132,7 @@ Classical models trained on exactly the same split, for an honest comparison:
 |---|---|---|
 | HybridQNN (quantum) | {_fmt(test.get('roc_auc', '-'))} | {_fmt(test.get('pr_auc', '-'))} |
 {baseline_rows}
+{_alert_rate_section(test, baselines)}
 ## Usage
 
 ```python

@@ -20,9 +20,10 @@ from sklearn.neural_network import MLPClassifier
 
 from .config import parse_config
 from .data import load_data
+from .metrics import fraud_caught_at_alert_rates
 
 
-def run_baselines(cfg: dict[str, dict[str, Any]]) -> dict[str, dict[str, float]]:
+def run_baselines(cfg: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """Fit each baseline on train, report metrics on test. Returns ``{name: metrics}``."""
     seed = int(cfg["train"]["seed"])
     data = load_data(cfg["data"], n_qubits=int(cfg["model"]["n_qubits"]), seed=seed)
@@ -41,12 +42,13 @@ def run_baselines(cfg: dict[str, dict[str, Any]]) -> dict[str, dict[str, float]]
     except ImportError:
         print("xgboost not installed; skipping (pip install xgboost)")
 
-    results: dict[str, dict[str, float]] = {}
+    results: dict[str, dict[str, Any]] = {}
     for name, model in models.items():
         model.fit(data.X_train, data.y_train)
         probs = model.predict_proba(data.X_test)[:, 1]
         results[name] = {"roc_auc": float(roc_auc_score(data.y_test, probs)),
-                         "pr_auc": float(average_precision_score(data.y_test, probs))}
+                         "pr_auc": float(average_precision_score(data.y_test, probs)),
+                         "fraud_caught_at_alert_rate": fraud_caught_at_alert_rates(data.y_test, probs)}
         print(f"{name:22s} ROC-AUC {results[name]['roc_auc']:.4f}  PR-AUC {results[name]['pr_auc']:.4f}")
     return results
 

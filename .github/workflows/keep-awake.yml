@@ -14,3 +14,5 @@ jobs:
     timeout-minutes: 5
     steps:
       - run: curl -fsS -o /dev/null -w "%{http_code}\n" --max-time 120 https://quantumwallop.onrender.com/ || true
+      - name: API health (shows the loaded models in the log)
+        run: curl -fsS --max-time 60 https://quantumwallop.onrender.com/api/health || true

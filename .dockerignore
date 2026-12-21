@@ -1,0 +1,9 @@
+.git
+.github
+outputs
+notebooks
+tests
+examples
+**/__pycache__
+*.pt
+.venv

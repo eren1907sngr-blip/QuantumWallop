@@ -138,16 +138,39 @@ The app has a **Score a CSV** tab: upload up to 5,000 transactions and download 
 `fraud_probability`, `risk` (high / elevated / low) and `top_drivers` columns. The same scoring is
 available over HTTP, served next to the UI (interactive docs at `/docs`):
 
-```bash
-curl https://quantumwallop.onrender.com/api/models                      # models + their input columns
-curl -X POST https://quantumwallop.onrender.com/api/score \
-  -H 'Content-Type: application/json' \
-  -d '{"model": "card", "transactions": [{"Time": 0, "V1": -1.36, "...": 0, "Amount": 149.62}]}'
+```python
+import requests
+
+URL = "https://quantumwallop.onrender.com"
+features = requests.get(f"{URL}/api/models").json()["models"]["card"]["features"]  # Time, V1..V28, Amount
+tx = dict.fromkeys(features, 0.0) | {"V14": -8.0, "Amount": 1.0}
+r = requests.post(f"{URL}/api/score", json={"model": "card", "transactions": [tx]})
+print(r.json()["results"][0])   # {"fraud_probability": ..., "risk": ..., "drivers": [...]}
 ```
 
 Transactions can be lists of raw values (in the order `/api/models` gives) or `{feature: value}` objects.
 Set `API_KEY` on the server to require an `X-API-Key` header. Run locally with `python app.py` or
 `uvicorn app:app`.
+
+### Run it on your own servers (Docker)
+
+For pilots where transaction data must stay in-house, the same server ships as a container image:
+
+```bash
+docker run -p 7860:7860 -e API_KEY=change-me ghcr.io/eren1907sngr-blip/quantumwallop:latest
+# air-gapped: mount your own checkpoint, nothing is downloaded
+docker run -p 7860:7860 -v $PWD/model.pt:/models/model.pt -e QW_CHECKPOINT=/models/model.pt \
+           -e HF_REPO_ID_BITCOIN=none ghcr.io/eren1907sngr-blip/quantumwallop:latest
+```
+
+The image is built and published by `.github/workflows/docker.yml` on every push to `main`.
+
+### Metrics a fraud team cares about
+
+Besides ROC-AUC and PR-AUC, training and `src.baselines` report **fraud caught at a fixed alert rate**:
+the share of all fraud found when analysts review only the riskiest 0.5%, 1% or 5% of transactions.
+It appears in `metrics.json`, the model card (next to the classical baselines), `/api/models` and
+the chat's `info`.
 
 ## GPU acceleration (same code, different target)
 
@@ -255,20 +278,24 @@ All defaults live in [`config.yaml`](config.yaml):
 ```
 src/
   config.py        config.yaml + CLI overrides
-  data.py          cloud loading, stratified split, scaling, PCA
+  data.py          cloud loading (OpenML, HF, Elliptic), stratified or temporal split, scaling, PCA
   model.py         HybridQNN (encoder → VQC → head)
-  train.py         training loop, ROC-AUC / PR-AUC, checkpoints
+  train.py         training loop, ROC-AUC / PR-AUC / fraud caught at alert rate, checkpoints
+  metrics.py       fraud caught when reviewing the riskiest 0.5% / 1% / 5%
+  baselines.py     classical baselines on the same splits
   push_to_hub.py   uploads weights, config and model card to Hugging Face
   benchmark.py     CPU vs GPU simulator benchmark
   cudaq_layer.py   native NVIDIA CUDA-Q circuit + PyTorch autograd
-  baselines.py     classical baselines on the same splits
-  app_core.py      chat logic + shared rooms for the web app
-app.py             Gradio chat UI (phone + laptop)
+  app_core.py      chat logic, model loading, shared rooms
+  scoring.py       batch scoring (probability, risk, drivers) for CSVs and the API
+  api.py           REST API (/api/score, /api/models, /api/health)
+app.py             web app: chat, CSV scoring, API (Gradio mounted on FastAPI)
+examples/cudaq_fraud_qnn.py   single-file pure CUDA-Q + PyTorch version
+Dockerfile         scoring server image (ghcr.io/eren1907sngr-blip/quantumwallop)
 scripts/deploy_space.py   deploy the app to a Hugging Face Space
 notebooks/
   colab_quickstart.ipynb
-tests/
-  test_forward.py  forward/backward smoke test through the quantum layer
+tests/             smoke tests (quantum layer, training, app, scoring, API); no network needed
 ```
 
 ## Pure CUDA-Q example

@@ -21,7 +21,7 @@ import gradio as gr
 import pandas as pd
 
 from src.api import build_api
-from src.app_core import RoomStore, load_models, respond_in_room
+from src.app_core import MAX_MESSAGE_CHARS, RoomStore, load_models, respond_in_room
 from src.scoring import MAX_ROWS, raw_feature_names, score_frame
 
 MODELS = load_models()
@@ -45,8 +45,9 @@ CSS = """
 
 def send(room: str, text: str):
     room = RoomStore.normalize(room)
-    if text and text.strip():
-        ROOMS.append(room, "user", text.strip())
+    text = (text or "").strip()[:MAX_MESSAGE_CHARS]
+    if text:
+        ROOMS.append(room, "user", text)
         ROOMS.append(room, "assistant", respond_in_room(MODELS, ROOMS, room, text))
     return ROOMS.get(room), ""
 
@@ -155,11 +156,11 @@ _ui = dict(css=CSS, theme=gr.themes.Soft(), pwa=True,  # pwa: "Add to Home Scree
            favicon_path=str(ASSETS / "favicon.png") if (ASSETS / "favicon.png").exists() else None)
 
 # REST API + UI on one server (uvicorn app:app). The UI keeps its optional login; the API uses API_KEY.
-app = gr.mount_gradio_app(build_api(MODELS), demo.queue(), path="/", auth=_auth, **_ui)
+app = gr.mount_gradio_app(build_api(MODELS), demo.queue(), path="/", auth=_auth, max_file_size="20mb", **_ui)
 
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 7860))
+    port = int(os.environ.get("PORT", "7860"))
     if os.environ.get("QW_SHARE") == "1":  # temporary public link (e.g. from Colab); UI only
         demo.launch(server_name="0.0.0.0", server_port=port, share=True, auth=_auth, **_ui)
     else:
