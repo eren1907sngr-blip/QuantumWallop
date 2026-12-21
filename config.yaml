@@ -22,6 +22,7 @@ model:
   entangler: strong       # strong | basic
   diff_method: auto       # auto = backprop on default.qubit, adjoint on lightning.*
   device: default.qubit   # default.qubit | lightning.qubit (fast CPU) | lightning.gpu (NVIDIA cuStateVec)
+  reupload: false         # true = data re-uploading (features re-encoded before every layer)
 
 train:
   epochs: 5

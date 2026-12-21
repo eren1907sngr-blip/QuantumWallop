@@ -197,3 +197,33 @@ def test_cudaq_example_gradients() -> None:
     d[1, 2] = eps
     num = (f(feats + d, weights) - f(feats - d, weights)) / (2 * eps)
     assert abs(float(num) - float(a.grad[1, 2])) < 1e-3
+
+
+def test_reupload_circuit() -> None:
+    """Data re-uploading builds, trains (gradients reach encoder + circuit) and differs from plain embedding."""
+    from src.model import HybridQNN, ModelConfig
+
+    torch.manual_seed(0)
+    x = torch.randn(5, 6)
+    m = HybridQNN(ModelConfig(in_features=6, n_qubits=3, n_layers=2, reupload=True))
+    m(x).sum().backward()
+    assert m.encoder.weight.grad.abs().sum() > 0 and m.qlayer.weights.grad.abs().sum() > 0
+    plain = HybridQNN(ModelConfig(in_features=6, n_qubits=3, n_layers=2))
+    plain.load_state_dict(m.state_dict())
+    assert not torch.allclose(plain(x), m(x))
+    # Old checkpoints (no "reupload" key) still load as the plain circuit.
+    cfg = m.cfg.to_dict()
+    cfg.pop("reupload")
+    assert ModelConfig(**cfg).reupload is False
+
+
+def test_train_passes_reupload(tmp_path) -> None:
+    from src.train import train
+
+    out = tmp_path / "ru"
+    train({"data": {"source": "synthetic", "max_samples": 300, "test_size": 0.25, "val_size": 0.25,
+                    "reduction": "none", "label_column": "Class"},
+           "model": {"n_qubits": 2, "n_layers": 2, "entangler": "strong", "diff_method": "auto",
+                     "device": "default.qubit", "reupload": True},
+           "train": {"epochs": 1, "batch_size": 64, "lr": 0.02, "seed": 0, "output_dir": str(out)}})
+    assert torch.load(out / "model.pt", weights_only=True)["config"]["reupload"] is True

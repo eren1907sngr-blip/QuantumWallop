@@ -286,6 +286,7 @@ All defaults live in [`config.yaml`](config.yaml):
 | `n_layers` | 2 | variational layers |
 | `device` | `default.qubit` | simulator: `default.qubit`, `lightning.qubit`, `lightning.gpu`, `cudaq.nvidia`, `cudaq.cpu` |
 | `entangler` | `strong` | `strong` (StronglyEntanglingLayers) or `basic` (BasicEntanglerLayers) |
+| `reupload` | `false` | `true` = data re-uploading: the features are re-encoded before every variational layer (PennyLane devices) |
 | `reduction` | `pca` | `pca`, or `none` to let the encoder learn the bottleneck |
 | `source` | `openml` | `openml`, `hf`, `elliptic` (Bitcoin), `synthetic` |
 | `split` | `stratified` | `stratified`, or `temporal` (test = rows with `time_step >= temporal_cutoff`) |

@@ -30,6 +30,7 @@ class ModelConfig:
     entangler: str = "strong"  # "strong" | "basic"
     diff_method: str = "auto"  # "auto" picks backprop on default.qubit, adjoint on lightning.*
     device: str = "default.qubit"  # default.qubit | lightning.qubit | lightning.gpu | cudaq.nvidia | cudaq.cpu
+    reupload: bool = False  # data re-uploading: re-encode the features before every variational layer
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -67,13 +68,17 @@ def make_device(device: str, n_qubits: int) -> qml.devices.Device:
 
 
 def build_qlayer(n_qubits: int, n_layers: int, entangler: str = "strong",
-                 diff_method: str = "auto", device: str = "default.qubit") -> nn.Module:
+                 diff_method: str = "auto", device: str = "default.qubit", reupload: bool = False) -> nn.Module:
     """Create the VQC as a ``TorchLayer`` returning ``n_qubits`` Pauli-Z expectations.
 
-    ``device="cudaq.nvidia"`` / ``"cudaq.cpu"`` returns the native NVIDIA CUDA-Q layer
-    (see ``src/cudaq_layer.py``) instead of a PennyLane one.
+    With ``reupload=True`` the features are embedded again before each variational layer
+    (data re-uploading), which makes the circuit a richer function of its inputs for the
+    same qubit count. ``device="cudaq.nvidia"`` / ``"cudaq.cpu"`` returns the native NVIDIA
+    CUDA-Q layer (see ``src/cudaq_layer.py``) instead of a PennyLane one.
     """
     if device.startswith("cudaq."):
+        if reupload:
+            raise ValueError("reupload is not implemented for the CUDA-Q layer yet; use a PennyLane device")
         from .cudaq_layer import CudaqLayer
 
         return CudaqLayer(n_qubits, n_layers, target="nvidia" if device == "cudaq.nvidia" else "qpp-cpu")
@@ -89,11 +94,14 @@ def build_qlayer(n_qubits: int, n_layers: int, entangler: str = "strong",
 
     @qml.qnode(dev, interface="torch", diff_method=diff_method)
     def circuit(inputs: torch.Tensor, weights: torch.Tensor) -> list:
-        qml.AngleEmbedding(inputs, wires=range(n_qubits), rotation="Y")
-        if entangler == "strong":
-            qml.StronglyEntanglingLayers(weights, wires=range(n_qubits))
+        layers = qml.StronglyEntanglingLayers if entangler == "strong" else qml.BasicEntanglerLayers
+        if reupload:
+            for layer in range(n_layers):
+                qml.AngleEmbedding(inputs, wires=range(n_qubits), rotation="Y")
+                layers(weights[layer:layer + 1], wires=range(n_qubits))
         else:
-            qml.BasicEntanglerLayers(weights, wires=range(n_qubits))
+            qml.AngleEmbedding(inputs, wires=range(n_qubits), rotation="Y")
+            layers(weights, wires=range(n_qubits))
         return [qml.expval(qml.PauliZ(w)) for w in range(n_qubits)]
 
     return qml.qnn.TorchLayer(circuit, {"weights": weight_shape})
@@ -107,7 +115,7 @@ class HybridQNN(nn.Module):
         self.cfg = cfg
         self.encoder = nn.Linear(cfg.in_features, cfg.n_qubits)
         self.qlayer = build_qlayer(cfg.n_qubits, cfg.n_layers, cfg.entangler,
-                                   cfg.diff_method, cfg.device)
+                                   cfg.diff_method, cfg.device, cfg.reupload)
         self.head = nn.Linear(cfg.n_qubits, 1)
 
     def encode(self, x: torch.Tensor) -> torch.Tensor:
