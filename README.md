@@ -19,18 +19,21 @@ Nothing has to be downloaded or stored on your own computer.
 
 ## Results at a glance
 
-Bitcoin transactions ([Elliptic dataset](#crypto-fraud-elliptic-bitcoin-transactions)), tested on later time steps
-the model never saw. 4 qubits, 2 layers, CPU simulation; QNN range over 3 seeds.
+Bitcoin transactions ([Elliptic dataset](#crypto-fraud-elliptic-bitcoin-transactions)): all 46,564 labelled
+transactions, trained on time steps 1 to 34 and tested on 35 to 49 (16,670 transactions the model never saw).
+QNN: 8 qubits, 4 layers, 15 epochs, `--lr 0.002 --pos_weight_exponent 0.5`, CPU simulation. Mean over seeds 42, 1, 2,
+range in brackets. The seed-42 model is on [Hugging Face](https://huggingface.co/EroSngr1907/QuantumWallop-Elliptic).
 
 | Model | Test ROC-AUC | Test PR-AUC |
 |---|---|---|
-| XGBoost | 0.949 | 0.822 |
-| **HybridQNN (4 qubits)** | **0.83 to 0.89** | **0.50 to 0.58** |
-| MLP (tiny) | 0.887 | 0.403 |
-| Logistic regression | 0.880 | 0.275 |
+| XGBoost | 0.944 (0.940 to 0.947) | 0.807 (0.804 to 0.811) |
+| **HybridQNN (8 qubits)** | **0.878 (0.866 to 0.897)** | **0.584 (0.474 to 0.676)** |
+| MLP (8 hidden) | 0.880 (0.873 to 0.887) | 0.359 (0.285 to 0.407) |
+| Logistic regression | 0.881 (0.876 to 0.888) | 0.295 (0.275 to 0.330) |
 
-The quantum model beats the simple classical models on PR-AUC (the metric that matters for rare fraud) but
-not XGBoost. We report that honestly; the next step is larger circuits on NVIDIA GPUs.
+On crypto fraud the quantum model beats a classical network of the same width and logistic regression by a wide
+margin on PR-AUC (the metric that matters for rare fraud), but not XGBoost. We report that honestly; the next step
+is larger circuits on NVIDIA GPUs.
 
 Credit-card transactions ([OpenML `creditcard`](https://www.openml.org/d/1597)), all 284,807 rows, all 29 features,
 stratified split (test = 42,722 rows, ~74 frauds). Mean over seeds 42, 1, 2 (each a different split), range in brackets.
@@ -173,17 +176,13 @@ python -m src.train     --source elliptic --split temporal --epochs 5
 python -m src.baselines --source elliptic --split temporal
 ```
 
-First results (temporal split, stratified 20,000-row subsample, all 165 features with `--reduction none`,
-4 qubits, 2 layers, 5 epochs on CPU `default.qubit`; QNN range over seeds 42, 1, 2):
+Results are in [Results at a glance](#results-at-a-glance). The tuned run:
 
-| Model | Test ROC-AUC | Test PR-AUC |
-|---|---|---|
-| XGBoost | 0.949 | 0.822 |
-| **HybridQNN (4 qubits)** | **0.83 to 0.89** | **0.50 to 0.58** |
-| MLP (tiny) | 0.887 | 0.403 |
-| Logistic regression | 0.880 | 0.275 |
+```bash
+python -m src.train --source elliptic --split temporal --reduction none --max_samples 0 \
+  --n_qubits 8 --n_layers 4 --epochs 15 --lr 0.002 --pos_weight_exponent 0.5
+```
 
-The hybrid model beats logistic regression and a small MLP on PR-AUC but is well behind XGBoost.
 With `--reduction pca` (4 PCA features for every model) all scores drop sharply (QNN PR-AUC 0.18, XGBoost 0.23).
 
 The Elliptic data is provided by Elliptic for research use; check its licence before any commercial use.
