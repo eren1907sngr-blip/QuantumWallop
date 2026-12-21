@@ -19,7 +19,7 @@ Part of the Atmaca brand; project page https://quantumwallop.atmaca.company.
 - `src/benchmark.py`: CPU vs GPU simulator timing (`--device` options).
 - `src/cudaq_layer.py`: native CUDA-Q kernel (`device: cudaq.nvidia|cudaq.cpu`), parameter-shift autograd.
 - `src/baselines.py`: logistic regression / MLP / XGBoost on the same splits; always report QNN results next to these.
-- `app.py` + `src/app_core.py`: Gradio chat UI; rooms are shared in memory so phone + laptop see one conversation (`gr.Timer` polling). Gradio 6 API (css/theme go to `launch()`).
+- `app.py` + `src/app_core.py`: Gradio chat UI; rooms are shared in memory so phone + laptop see one conversation (`gr.Timer` polling). Loads the card + Bitcoin models from HF (`use bitcoin`/`use card` per room); verdicts list top-3 gradient×input drivers. Gradio 6 API (css/theme go to `launch()`).
 - Hosting: Render free tier via `render.yaml` + `requirements-app.txt` (CPU torch). `scripts/deploy_space.py` targets HF Spaces, which now need HF PRO for Gradio.
 - `src/push_to_hub.py`: uploads weights, config, metrics, auto-generated model card.
 - `notebooks/colab_quickstart.ipynb`: end-to-end Colab run.

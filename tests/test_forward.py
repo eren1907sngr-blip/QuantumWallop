@@ -137,3 +137,30 @@ def test_model_card_with_baselines() -> None:
     assert "| xgboost (classical) | 0.9500 | 0.8200 |" in card
     assert "temporal split" in card and "financial advice" in card
     assert "run `python -m src.baselines`" in render_model_card("user/QuantumWallop", cfg, metrics)
+
+
+def test_app_explanations_and_model_switch(tmp_path) -> None:
+    """Chat replies name the main feature drivers, and a room can switch models."""
+    from src.app_core import RoomStore, _from_checkpoint, explain, respond_in_room
+    from src.train import train
+
+    out = tmp_path / "run"
+    train({"data": {"source": "synthetic", "max_samples": 400, "test_size": 0.25, "val_size": 0.25,
+                    "reduction": "none", "label_column": "Class"},
+           "model": {"n_qubits": 2, "n_layers": 1, "entangler": "basic", "diff_method": "auto",
+                     "device": "default.qubit"},
+           "train": {"epochs": 1, "batch_size": 64, "lr": 0.02, "seed": 0, "output_dir": str(out)}})
+    lm = _from_checkpoint(out / "model.pt", "test")
+    assert len(lm.feature_names) == lm.n_inputs
+    drivers = explain(lm, lm.examples["fraud"][:1])
+    assert len(drivers) == 3 and all(name in lm.feature_names for name, _, _ in drivers)
+
+    rooms = RoomStore()
+    models = {"card": lm}
+    assert "Main drivers" in respond_in_room(models, rooms, "r", "example fraud")
+    assert "isn't loaded" in respond_in_room(models, rooms, "r", "use bitcoin")
+    lm2 = _from_checkpoint(out / "model.pt", "test2")
+    lm2.label = "Bitcoin"
+    models["bitcoin"] = lm2
+    assert "Switched to **Bitcoin**" in respond_in_room(models, rooms, "r", "use btc")
+    assert rooms.get_model("r") == "bitcoin" and rooms.get_model("other") == "card"

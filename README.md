@@ -127,7 +127,10 @@ HF_TOKEN=... HF_SPACE_ID=you/QuantumWallop python scripts/deploy_space.py   # HF
 
 The app loads weights from `QW_CHECKPOINT` (default `outputs/model.pt`), else the Hub repo in `HF_REPO_ID`
 (default: the published [EroSngr1907/QuantumWallop](https://huggingface.co/EroSngr1907/QuantumWallop) model). If the
-Hub can't be reached, or `HF_REPO_ID=demo`, it trains a small demo model on synthetic data at startup. Open `…?room=eren` to jump straight into a room.
+Hub can't be reached, or `HF_REPO_ID=demo`, it trains a small demo model on synthetic data at startup.
+It also loads the Bitcoin model ([EroSngr1907/QuantumWallop-Elliptic](https://huggingface.co/EroSngr1907/QuantumWallop-Elliptic),
+override with `HF_REPO_ID_BITCOIN`, or `none` to skip). In chat, `use bitcoin` / `use card` switches the room's model,
+and every verdict lists the three features that pushed the score most (gradient × input). Open `…?room=eren` to jump straight into a room.
 
 ## GPU acceleration (same code, different target)
 
@@ -260,6 +263,22 @@ writes `outputs/baselines.json`. Quantum results in this repo are always reporte
 
 Fraud is heavily imbalanced, so accuracy is meaningless. We report **ROC-AUC** and **PR-AUC**
 (average precision); PR-AUC is the more honest number for rare-event detection.
+
+## Cite and support
+
+If QuantumWallop helps your work, a ⭐ on GitHub helps others find it. To cite it, use the
+**Cite this repository** button on GitHub (from [`CITATION.cff`](CITATION.cff)) or:
+
+```bibtex
+@software{senegor_quantumwallop_2026,
+  author = {Senegör, Eren},
+  title  = {QuantumWallop: hybrid quantum-classical neural networks for fraud detection},
+  year   = {2026},
+  url    = {https://github.com/eren1907sngr-blip/QuantumWallop}
+}
+```
+
+Questions, results on your own GPU, or ideas: [open an issue](https://github.com/eren1907sngr-blip/QuantumWallop/issues).
 
 ## Disclaimer
 

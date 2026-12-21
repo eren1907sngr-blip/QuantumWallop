@@ -22,6 +22,7 @@ import torch
 from .model import HybridQNN, ModelConfig
 
 HELP = """**Things you can say**
+- `use card` / `use bitcoin`: switch between the credit-card and the Bitcoin (Elliptic) model
 - `example fraud` / `example normal`: score a real held-out transaction
 - `random`: score a random transaction
 - a list of numbers, e.g. `0.3, -1.2, 0.8, 2.1`: score your own features
@@ -38,6 +39,7 @@ _Research demo only. Not financial advice._"""
 class Room:
     messages: list[dict[str, str]] = field(default_factory=list)
     updated: float = field(default_factory=time.time)
+    model: str = "card"
 
 
 class RoomStore:
@@ -64,6 +66,16 @@ class RoomStore:
             room.messages = room.messages[-self.max_messages:]
             room.updated = time.time()
 
+    def get_model(self, name: str) -> str:
+        """Key of the model this room is talking to (``card`` unless switched)."""
+        with self._lock:
+            room = self._rooms.get(self.normalize(name))
+            return room.model if room else "card"
+
+    def set_model(self, name: str, key: str) -> None:
+        with self._lock:
+            self._rooms.setdefault(self.normalize(name), Room()).model = key
+
     def clear(self, name: str) -> None:
         with self._lock:
             self._rooms.pop(self.normalize(name), None)
@@ -77,6 +89,8 @@ class LoadedModel:
     examples: dict[str, torch.Tensor]
     metrics: dict[str, Any]
     source: str
+    feature_names: list[str] = field(default_factory=list)
+    label: str = "Credit-card fraud"
 
     @property
     def n_inputs(self) -> int:
@@ -100,8 +114,20 @@ def _from_checkpoint(path: str | Path, source: str) -> LoadedModel:
         raise ValueError("checkpoint was trained with the CUDA-Q layer; retrain with a PennyLane device for the app")
     model.load_state_dict(state)
     model.eval()
-    return LoadedModel(model, ckpt.get("preprocessing", {}), ckpt.get("examples", {}),
-                       ckpt.get("metrics", {}), source)
+    prep = ckpt.get("preprocessing", {})
+    names = list(ckpt.get("feature_names") or default_feature_names(cfg["in_features"], "pca_components" in prep))
+    return LoadedModel(model, prep, ckpt.get("examples", {}), ckpt.get("metrics", {}), source, names)
+
+
+def default_feature_names(n: int, pca: bool = False) -> list[str]:
+    """Input names for checkpoints saved before names were stored, from the known dataset layouts."""
+    if pca:
+        return [f"PC{i + 1}" for i in range(n)]
+    if n == 30:  # OpenML creditcard: Time, V1..V28, Amount
+        return ["Time"] + [f"V{i}" for i in range(1, 29)] + ["Amount"]
+    if n == 165:  # Elliptic: 93 local + 72 aggregated features (time step dropped)
+        return [f"local_{i}" for i in range(93)] + [f"agg_{i}" for i in range(72)]
+    return [f"x{i + 1}" for i in range(n)]
 
 
 def _demo_model() -> LoadedModel:
@@ -124,6 +150,38 @@ def _demo_model() -> LoadedModel:
 DEFAULT_HF_REPO = "EroSngr1907/QuantumWallop"
 
 
+#: Published Bitcoin (Elliptic) model, used when ``HF_REPO_ID_BITCOIN`` is not set.
+DEFAULT_HF_REPO_BITCOIN = "EroSngr1907/QuantumWallop-Elliptic"
+
+MODEL_LABELS = {"card": "Credit-card fraud", "bitcoin": "Bitcoin illicit transactions (Elliptic)"}
+
+
+def _from_hub(repo: str) -> LoadedModel | None:
+    try:
+        from huggingface_hub import hf_hub_download
+
+        path = hf_hub_download(repo, "model.pt", token=os.environ.get("HF_TOKEN"))
+        return _from_checkpoint(path, f"Hugging Face model {repo}")
+    except Exception as exc:  # network / missing file / incompatible checkpoint
+        print(f"Could not load {repo} from the Hub ({exc}).")
+        return None
+
+
+def load_models() -> dict[str, LoadedModel]:
+    """Every model the app can switch between: ``card`` always, ``bitcoin`` when it loads.
+
+    ``HF_REPO_ID_BITCOIN=none`` turns the Bitcoin model off.
+    """
+    models = {"card": load_model()}
+    repo = os.environ.get("HF_REPO_ID_BITCOIN", "").strip() or DEFAULT_HF_REPO_BITCOIN
+    if repo.lower() not in {"demo", "none"}:
+        lm = _from_hub(repo)
+        if lm is not None:
+            lm.label = MODEL_LABELS["bitcoin"]
+            models["bitcoin"] = lm
+    return models
+
+
 def load_model() -> LoadedModel:
     """Load weights: ``QW_CHECKPOINT`` path, else the Hub repo, else a demo model.
 
@@ -135,13 +193,10 @@ def load_model() -> LoadedModel:
         return _from_checkpoint(local, f"local checkpoint {local}")
     repo = os.environ.get("HF_REPO_ID", "").strip() or DEFAULT_HF_REPO
     if repo.lower() not in {"demo", "none"}:
-        try:
-            from huggingface_hub import hf_hub_download
-
-            path = hf_hub_download(repo, "model.pt", token=os.environ.get("HF_TOKEN"))
-            return _from_checkpoint(path, f"Hugging Face model {repo}")
-        except Exception as exc:  # network / missing file: fall back to demo
-            print(f"Could not load {repo} from the Hub ({exc}); using demo model.")
+        lm = _from_hub(repo)
+        if lm is not None:
+            return lm
+        print("Using the demo model.")
     return _demo_model()
 
 
@@ -160,14 +215,33 @@ def preprocess(lm: LoadedModel, values: list[float]) -> torch.Tensor:
     return x.unsqueeze(0)
 
 
+def explain(lm: LoadedModel, x: torch.Tensor, top: int = 3) -> list[tuple[str, float, float]]:
+    """Features that pushed this score most: gradient x input on the fraud logit.
+
+    Returns ``(name, input value, contribution)`` for the ``top`` largest contributions;
+    a positive contribution raised the fraud score. Inputs are standardised, so a value
+    reads as "standard deviations from the average transaction".
+    """
+    x = x.detach().clone().requires_grad_(True)
+    logit = lm.model(x).sum()
+    (grad,) = torch.autograd.grad(logit, x)
+    contrib = (grad * x)[0].detach()
+    names = lm.feature_names or default_feature_names(x.shape[1])
+    order = torch.argsort(contrib.abs(), descending=True)[:top].tolist()
+    return [(names[i] if i < len(names) else f"x{i + 1}", float(x[0, i].detach()), float(contrib[i])) for i in order]
+
+
 def verdict(lm: LoadedModel, x: torch.Tensor, label: str = "") -> str:
     with torch.no_grad():
         q = lm.model.quantum_features(x)[0]
         p = float(torch.sigmoid(lm.model.head(q.unsqueeze(0))).squeeze())
+    unit = "" if "pca_components" in lm.prep else "σ"  # raw inputs are standardised
+    drivers = "; ".join(f"`{n}` = {v:+.1f}{unit} ({'↑' if c > 0 else '↓'} risk)" for n, v, c in explain(lm, x))
     level = "🚨 **High risk**" if p >= 0.7 else "⚠️ **Elevated risk**" if p >= 0.4 else "✅ **Low risk**"
     zs = ", ".join(f"{v:+.2f}" for v in q.tolist())
     head = f"{label}\n\n" if label else ""
     return (f"{head}{level}: fraud probability **{p:.1%}**\n\n"
+            f"Main drivers: {drivers}\n\n"
             f"Quantum readout ⟨Z⟩ per qubit: `{zs}`")
 
 
@@ -177,7 +251,7 @@ def info(lm: LoadedModel) -> str:
     def f(k: str) -> str:
         v = test.get(k)
         return f"{v:.4f}" if isinstance(v, float) else "n/a"
-    return (f"**QuantumWallop** · {c.n_qubits} qubits · {c.n_layers} layers · `{c.entangler}` entangler\n\n"
+    return (f"**QuantumWallop: {lm.label}** · {c.n_qubits} qubits · {c.n_layers} layers · `{c.entangler}` entangler\n\n"
             f"Simulator: `{c.device}` · Weights: {lm.source}\n\n"
             f"Test ROC-AUC {f('roc_auc')} · PR-AUC {f('pr_auc')}")
 
@@ -219,3 +293,24 @@ def respond(lm: LoadedModel, text: str) -> str:
         except ValueError as exc:
             return f"Couldn't score that: {exc}."
     return "I didn't catch that.\n\n" + HELP.format(n=lm.n_inputs)
+
+
+USE_RE = re.compile(r"^(?:use|switch(?: to)?|model)\s+(card|credit|creditcard|credit-card|bitcoin|btc|crypto|elliptic)\b")
+
+
+def respond_in_room(models: dict[str, LoadedModel], rooms: RoomStore, room: str, text: str) -> str:
+    """Reply in a room: handles model switching, then hands the message to that room's model."""
+    t = (text or "").strip().lower()
+    m = USE_RE.match(t)
+    if m:
+        key = "card" if m.group(1).startswith(("card", "credit")) else "bitcoin"
+        if key not in models:
+            return "The Bitcoin model isn't loaded on this server, so I'm staying on credit cards."
+        rooms.set_model(room, key)
+        return f"Switched to **{models[key].label}**.\n\n" + info(models[key])
+    if t in {"models", "use"}:
+        current = rooms.get_model(room)
+        return "\n".join(f"- `use {k}`: {lm.label}{' (current)' if k == current else ''}"
+                         for k, lm in models.items())
+    key = rooms.get_model(room)
+    return respond(models.get(key, models["card"]), text)
