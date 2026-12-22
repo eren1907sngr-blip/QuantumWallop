@@ -99,6 +99,7 @@ def train(cfg: dict[str, dict[str, Any]]) -> dict[str, Any]:
         in_features=data.n_features, n_qubits=int(mcfg["n_qubits"]),
         n_layers=int(mcfg["n_layers"]), entangler=mcfg["entangler"],
         diff_method=mcfg["diff_method"], device=mcfg.get("device", "default.qubit"),
+        reupload=bool(mcfg.get("reupload", False)),
     ))
     bs = int(tcfg["batch_size"])
     train_loader = make_loader(data.X_train, data.y_train, bs, shuffle=True)

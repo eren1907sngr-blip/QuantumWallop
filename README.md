@@ -274,6 +274,22 @@ python -m src.train --source elliptic --split temporal --reduction none --max_sa
 
 With `--reduction pca` (4 PCA features for every model) all scores drop sharply (QNN PR-AUC 0.18, XGBoost 0.23).
 
+### Data re-uploading (`--reupload true`)
+
+Re-encoding the features before every variational layer makes the circuit a richer function of its
+input. Same tuned settings, 3 seeds each (42 / 1 / 2), measured on GitHub Actions CPUs:
+
+| Dataset | Circuit | QNN PR-AUC (mean) | Fraud caught, top 1% (mean) |
+|---|---|---|---|
+| Elliptic Bitcoin | plain | 0.621 (0.590 / 0.596 / 0.676) | 13.9% (~90% of alerts are illicit) |
+| Elliptic Bitcoin | **re-uploading** | **0.657** (0.677 / 0.654 / 0.640) | **15.2%** of a 15.4% ceiling (~99% of alerts illicit) |
+| Credit card | plain | 0.783 (seeds range 0.771 to 0.802) | 89.2% |
+| Credit card | re-uploading | 0.769 (0.751 / 0.759 / 0.796) | 88.3% |
+
+On the Bitcoin data re-uploading closes most of the gap to XGBoost (top-1% catch 15.2% vs 15.4%). On
+the card data it does not help, so the plain circuit stays the default there. Classical baselines are
+unchanged (XGBoost card PR-AUC 0.84 to 0.89, top 1% 87.8% to 91.9%).
+
 The Elliptic data is provided by Elliptic for research use; check its licence before any commercial use.
 
 ## Configuration
@@ -286,6 +302,7 @@ All defaults live in [`config.yaml`](config.yaml):
 | `n_layers` | 2 | variational layers |
 | `device` | `default.qubit` | simulator: `default.qubit`, `lightning.qubit`, `lightning.gpu`, `cudaq.nvidia`, `cudaq.cpu` |
 | `entangler` | `strong` | `strong` (StronglyEntanglingLayers) or `basic` (BasicEntanglerLayers) |
+| `reupload` | `false` | `true` = data re-uploading: the features are re-encoded before every variational layer (PennyLane devices) |
 | `reduction` | `pca` | `pca`, or `none` to let the encoder learn the bottleneck |
 | `source` | `openml` | `openml`, `hf`, `elliptic` (Bitcoin), `synthetic` |
 | `split` | `stratified` | `stratified`, or `temporal` (test = rows with `time_step >= temporal_cutoff`) |
