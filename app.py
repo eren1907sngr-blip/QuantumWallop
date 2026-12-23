@@ -41,7 +41,12 @@ CSS = """
 #brand h2 {margin: 0;}
 .gradio-container {max-width: 860px !important; margin: auto;}
 #chat {height: 62vh !important;}
-@media (max-width: 640px) { #chat {height: 58vh !important;} .quick button {min-width: 0; font-size: 0.85rem;} }
+@media (max-width: 640px) {
+  #chat {height: 58vh !important;}
+  .quick button {min-width: 0; font-size: 0.85rem;}
+  .tab-container button {padding: 0 7px !important; font-size: 0.85rem !important;}
+  #brand .long {display: none;}
+}
 """
 
 
@@ -138,13 +143,13 @@ def on_load(request: gr.Request):
 
 with gr.Blocks(title="QuantumWallop") as demo:
     gr.HTML(f'''<div id="brand">{f'<img src="{LOGO_URI}" alt="QuantumWallop logo">' if LOGO_URI else ""}
-<div><h2>QuantumWallop</h2><div>Hybrid quantum-classical fraud detection · open this page on your
-phone and laptop with the same room to chat on both.</div></div></div>''')
+<div><h2>QuantumWallop</h2><div>Hybrid quantum-classical fraud detection<span class="long"> · open this
+page on your phone and laptop with the same room to chat on both</span>.</div></div></div>''')
     with gr.Tab("Chat"):
         with gr.Row():
-            room = gr.Textbox(value="main", label="Room (same name on every device)", scale=3)
-            clear_btn = gr.Button("Clear room", scale=1)
-        chat = gr.Chatbot(elem_id="chat", buttons=["copy"], label="QuantumWallop")
+            room = gr.Textbox(value="main", label="Room (same name on every device)", scale=3, min_width=150)
+            clear_btn = gr.Button("Clear room", scale=1, min_width=90)
+        chat = gr.Chatbot(elem_id="chat", buttons=["copy"], label="QuantumWallop", show_label=False)
         with gr.Row():
             msg = gr.Textbox(placeholder="Type a message, e.g. example fraud", show_label=False, scale=5,
                              autofocus=True)
@@ -153,7 +158,7 @@ phone and laptop with the same room to chat on both.</div></div></div>''')
             quick_btns = [gr.Button(t, size="sm") for t in
                           ("example fraud", "example normal", "random", "circuit", "info")
                           + (("use card", "use bitcoin") if "bitcoin" in MODELS else ())]
-    with gr.Tab("Score a CSV"):
+    with gr.Tab("Score CSV"):
         gr.Markdown(
             "Upload a CSV of transactions (up to " f"{MAX_ROWS:,}" " rows). Columns: the model's features by "
             "name (card model: " + ", ".join(raw_feature_names(MODELS["card"])[:3]) + ", ...), or just the "
@@ -168,7 +173,7 @@ phone and laptop with the same room to chat on both.</div></div></div>''')
         csv_out = gr.File(label="Download scored CSV")
         preview = gr.Dataframe(label="Highest-risk rows (top 50)", wrap=True)
         score_btn.click(score_file, [csv_in, model_pick], [preview, csv_out, summary])
-    with gr.Tab("Pilot report"):
+    with gr.Tab("Pilot"):
         gr.Markdown(
             "See what QuantumWallop would have caught on **your own** past transactions. Upload a CSV "
             f"(up to {MAX_PILOT_ROWS:,} rows) with numeric columns and a fraud label column (0/1). With a "

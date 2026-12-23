@@ -160,7 +160,7 @@ and every verdict lists the three features that pushed the score most (gradient 
 
 ### Batch scoring and REST API
 
-The app has a **Score a CSV** tab: upload up to 5,000 transactions and download them back with
+The app has a **Score CSV** tab: upload up to 5,000 transactions and download them back with
 `fraud_probability`, `risk` (high / elevated / low) and `top_drivers` columns. The same scoring is
 available over HTTP, served next to the UI (interactive docs at `/docs`):
 
@@ -180,7 +180,7 @@ Set `API_KEY` on the server to require an `X-API-Key` header. Run locally with `
 
 ### Pilot report (try it on your own history)
 
-The **Pilot report** tab answers a fraud team's first question before any integration: "what would this
+The **Pilot** tab answers a fraud team's first question before any integration: "what would this
 have caught on our data?" Upload past transactions (up to 50,000 rows) with numeric columns and a 0/1 fraud
 label. With a time column the models train on the earliest 70% and are tested on the latest 30%, as in
 production. The report shows how many known fraud cases land in the riskiest 1% and 5%, the share of
