@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import random
+import math
 import re
 import threading
 import time
@@ -307,6 +308,8 @@ def respond(lm: LoadedModel, text: str) -> str:
         return info(lm)
     nums = [float(n) for n in NUM_RE.findall(t)]
     if len(nums) >= 2:
+        if not all(math.isfinite(v) and abs(v) < 1e30 for v in nums):
+            return "Couldn't score that: every value must be an ordinary number (no inf / nan / 1e999)."
         try:
             return verdict(lm, preprocess(lm, nums), f"Your transaction ({len(nums)} values)")
         except ValueError as exc:

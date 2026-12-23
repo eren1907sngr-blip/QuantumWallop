@@ -55,3 +55,28 @@ def test_pilot_errors_are_explained(sample: pd.DataFrame) -> None:
     bad["is_fraud"] = bad["is_fraud"] * 2
     with pytest.raises(PilotError, match="0/1"):
         run_pilot(bad)
+
+
+def test_messy_uploads_are_cleaned(sample: pd.DataFrame) -> None:
+    df = sample.copy()
+    df.insert(0, "Unnamed: 0", range(len(df)))            # exported index: must not be a feature
+    df["feature_0"] = df["feature_0"].map(lambda v: f"${v:,.2f}")  # numbers stored as text
+    df.loc[3, "feature_0"] = "n/a"
+    df["feature_1"] = df["feature_1"].where(df.index % 9 != 0, np.inf)
+    df["huge"] = np.where(df.index % 2, 1e300, -1e300)
+    df["is_fraud"] = df["is_fraud"].astype(object)
+    df.loc[7, "is_fraud"] = None                          # unlabelled row is skipped
+    df = df.rename(columns={"is_fraud": " IS_FRAUD "})
+    r = run_pilot(df, epochs=1, ensemble=1)
+    assert "Unnamed: 0" in r.dropped_columns and "transaction_id" in r.dropped_columns
+    assert "feature_0" in r.features and "huge" in r.features
+    assert any("no label" in n for n in r.notes)
+
+
+def test_bad_auto_time_column_falls_back_to_random(sample: pd.DataFrame) -> None:
+    df = sample.copy()
+    df["timestamp"] = "unknown"
+    r = run_pilot(df, epochs=1, ensemble=1)
+    assert r.split.startswith("random") and any("isn't a date" in n for n in r.notes)
+    with pytest.raises(PilotError, match="neither numeric nor a date"):
+        run_pilot(df, time_column="timestamp", epochs=1, ensemble=1)

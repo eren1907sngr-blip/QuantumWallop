@@ -93,22 +93,33 @@ def rows_from_records(lm: LoadedModel, records: Sequence[dict[str, float]]) -> n
 def score_frame(lm: LoadedModel, df: pd.DataFrame) -> pd.DataFrame:
     """Score a table of transactions (e.g. an uploaded CSV) and append result columns.
 
-    Uses the model's named columns when all are present; otherwise the numeric columns,
-    minus an obvious label column, if their count matches the model.
+    Uses the model's named columns when all are present (case and spaces ignored); otherwise the
+    numeric columns, minus an obvious label column and row-ID columns, if their count matches the
+    model. Rows with missing or non-numeric values are kept but not scored (risk "not scored").
     """
     names = raw_feature_names(lm)
-    if all(n in df.columns for n in names):
-        rows = df[names].to_numpy(dtype=np.float32)
+    by_key = {str(c).strip().lower(): c for c in df.columns}
+    if all(n.strip().lower() in by_key for n in names):
+        cols = [by_key[n.strip().lower()] for n in names]
     else:
-        num = df.select_dtypes(include=[np.number])
-        num = num[[c for c in num.columns if str(c).strip().lower() not in LABEL_COLUMNS]]
-        if num.shape[1] != lm.n_raw:
+        from .pilot import _is_identifier
+
+        cols = [c for c in df.select_dtypes(include=[np.number]).columns
+                if str(c).strip().lower() not in LABEL_COLUMNS and not _is_identifier(str(c), df[c])]
+        if len(cols) != lm.n_raw:
             raise ValueError(f"this model needs {lm.n_raw} numeric feature columns "
-                             f"({', '.join(names[:4])}, ...); the file has {num.shape[1]}")
-        rows = num.to_numpy(dtype=np.float32)
-    results = score_rows(lm, rows)
+                             f"({', '.join(names[:4])}, ...); the file has {len(cols)}")
+    rows = df[cols].apply(pd.to_numeric, errors="coerce").to_numpy(dtype=np.float64)
+    ok = np.isfinite(rows).all(axis=1) & (np.abs(rows) < 1e30).all(axis=1)
+    if not ok.any():
+        raise ValueError("no row has a complete set of numeric values")
+    results = score_rows(lm, rows[ok])
     out = df.copy()
-    out["fraud_probability"] = [r["fraud_probability"] for r in results]
-    out["risk"] = [r["risk"] for r in results]
-    out["top_drivers"] = ["; ".join(f"{d['feature']} ({d['effect']})" for d in r["drivers"]) for r in results]
+    prob = np.full(len(df), np.nan)
+    prob[ok] = [r["fraud_probability"] for r in results]
+    risk = np.array(["not scored (missing values)"] * len(df), dtype=object)
+    risk[ok] = [r["risk"] for r in results]
+    drivers = np.array([""] * len(df), dtype=object)
+    drivers[ok] = ["; ".join(f"{d['feature']} ({d['effect']})" for d in r["drivers"]) for r in results]
+    out["fraud_probability"], out["risk"], out["top_drivers"] = prob, risk, drivers
     return out

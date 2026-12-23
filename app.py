@@ -82,23 +82,28 @@ def score_file(file, model_key: str):
     path = Path(tempfile.mkdtemp()) / "quantumwallop_scored.csv"
     out.to_csv(path, index=False)
     counts = out["risk"].value_counts()
-    summary = (f"Scored **{len(out)}** transactions with the {lm.label} model: "
+    skipped = int(out["fraud_probability"].isna().sum())
+    summary = (f"Scored **{len(out) - skipped}** transactions with the {lm.label} model: "
                f"🚨 {counts.get('high', 0)} high, ⚠️ {counts.get('elevated', 0)} elevated, "
-               f"✅ {counts.get('low', 0)} low risk. Research demo, not financial advice.")
+               f"✅ {counts.get('low', 0)} low risk."
+               + (f" {skipped} rows had missing values and were not scored." if skipped else "")
+               + " Research demo, not financial advice.")
     result_cols = ["fraud_probability", "risk", "top_drivers"]
     id_cols = [c for c in df.columns if not pd.api.types.is_numeric_dtype(df[c])][:2]
     preview = out.sort_values("fraud_probability", ascending=False).head(50)[id_cols + result_cols]
     return preview, str(path), summary
 
 
-def pilot_report(file, label_col: str, time_col: str):
+def pilot_report(file, label_col: str, time_col: str, progress=gr.Progress()):  # noqa: B008 (Gradio API)
     """Pilot tab: train on the prospect's earlier labelled rows, test on later ones, return the report."""
     if file is None:
         return "Upload a CSV first, or download the sample below and upload it.", None
     try:
         df = pd.read_csv(file if isinstance(file, str) else file.name, nrows=MAX_PILOT_ROWS + 1)
+        progress(0, desc="Reading file")
         result = run_pilot(df, label_column=(label_col or "").strip() or None,
-                           time_column=(time_col or "").strip() or None)
+                           time_column=(time_col or "").strip() or None,
+                           progress=lambda f, msg: progress(f, desc=msg))
     except PilotError as exc:
         return f"Can't run a pilot on this file: {exc}", None
     except Exception as exc:  # unreadable file
