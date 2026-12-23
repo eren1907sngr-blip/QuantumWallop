@@ -22,7 +22,9 @@ Nothing has to be downloaded or stored on your own computer.
 Bitcoin transactions ([Elliptic dataset](#crypto-fraud-elliptic-bitcoin-transactions)): all 46,564 labelled
 transactions, trained on time steps 1 to 34 and tested on 35 to 49 (16,670 transactions the model never saw).
 QNN: 8 qubits, 4 layers, 15 epochs, `--lr 0.002 --pos_weight_exponent 0.5`, CPU simulation. Mean over seeds 42, 1, 2,
-range in brackets. The seed-42 model is on [Hugging Face](https://huggingface.co/EroSngr1907/QuantumWallop-Elliptic).
+range in brackets. The model on [Hugging Face](https://huggingface.co/EroSngr1907/QuantumWallop-Elliptic) now uses the
+[data re-uploading](#data-re-uploading---reupload-true) circuit (seed 42): test PR-AUC 0.625, ROC-AUC 0.877, and it
+catches 14.2% of illicit transactions in its top 1% of alerts (~92% precision).
 
 | Model | Test ROC-AUC | Test PR-AUC |
 |---|---|---|
@@ -301,6 +303,10 @@ input. Same tuned settings, 3 seeds each (42 / 1 / 2), measured on GitHub Action
 On the Bitcoin data re-uploading closes most of the gap to XGBoost (top-1% catch 15.2% vs 15.4%). On
 the card data it does not help, so the plain circuit stays the default there. Classical baselines are
 unchanged (XGBoost card PR-AUC 0.84 to 0.89, top 1% 87.8% to 91.9%).
+
+Training is not bit-for-bit reproducible on CPU threads: the published seed-42 re-uploading model, trained again
+from `main`, scored PR-AUC 0.625 and top-1% 14.2% (the experiment run with the same seed gave 0.677 and 15.3%).
+Treat single runs as noisy and compare means.
 
 The Elliptic data is provided by Elliptic for research use; check its licence before any commercial use.
 
