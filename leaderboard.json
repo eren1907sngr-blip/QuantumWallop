@@ -1,0 +1,255 @@
+{
+  "updated_at": "2026-12-23T06:52:43Z",
+  "commit": "9b94477",
+  "seed": 42,
+  "datasets": {
+    "elliptic": {
+      "description": "Bitcoin transactions (Elliptic, 46,564 labelled)",
+      "split": "by time ('time_step'): train on the earliest 70%, test on the latest 30%",
+      "n_test": 13969,
+      "fraud_test": 879,
+      "alerts_1pct": 140,
+      "max_caught_1pct": 140,
+      "rows": [
+        {
+          "model": "Gradient boosting (classical)",
+          "quantum": false,
+          "caught_1pct": 140,
+          "recall_1pct": 0.15927189988623436,
+          "precision_1pct": 1.0,
+          "recall_5pct": 0.6712172923777019,
+          "pr_auc": 0.7530047444285184,
+          "roc_auc": 0.9259044107869645,
+          "seconds": 15.3,
+          "rank": 1
+        },
+        {
+          "model": "QuantumWallop QNN (4 qubits, ensemble of 5, quantum)",
+          "quantum": true,
+          "caught_1pct": 140,
+          "recall_1pct": 0.15927189988623436,
+          "precision_1pct": 1.0,
+          "recall_5pct": 0.5938566552901023,
+          "pr_auc": 0.6773829911971964,
+          "roc_auc": 0.8696301356409768,
+          "seconds": 14.6,
+          "rank": 2
+        },
+        {
+          "model": "XGBoost (classical)",
+          "quantum": false,
+          "caught_1pct": 139,
+          "recall_1pct": 0.15813424345847554,
+          "precision_1pct": 0.9928571428571429,
+          "recall_5pct": 0.6757679180887372,
+          "pr_auc": 0.7595272069898611,
+          "roc_auc": 0.9288743980372167,
+          "seconds": 2.2,
+          "rank": 3
+        },
+        {
+          "model": "QuantumWallop QNN (4 qubits, quantum)",
+          "quantum": true,
+          "caught_1pct": 118,
+          "recall_1pct": 0.1342434584755404,
+          "precision_1pct": 0.8428571428571429,
+          "recall_5pct": 0.5290102389078498,
+          "pr_auc": 0.5346380318622141,
+          "roc_auc": 0.8257601830679526,
+          "seconds": 2.7,
+          "rank": 4
+        },
+        {
+          "model": "Small neural network, 8 hidden (classical)",
+          "quantum": false,
+          "caught_1pct": 86,
+          "recall_1pct": 0.09783845278725825,
+          "precision_1pct": 0.6142857142857143,
+          "recall_5pct": 0.608646188850967,
+          "pr_auc": 0.5484819323455254,
+          "roc_auc": 0.8891352507493845,
+          "seconds": 10.6,
+          "rank": 5
+        },
+        {
+          "model": "Logistic regression (classical)",
+          "quantum": false,
+          "caught_1pct": 85,
+          "recall_1pct": 0.09670079635949944,
+          "precision_1pct": 0.6071428571428571,
+          "recall_5pct": 0.44141069397042093,
+          "pr_auc": 0.4411361357471773,
+          "roc_auc": 0.9037771236325745,
+          "seconds": 3.4,
+          "rank": 6
+        }
+      ]
+    },
+    "creditcard": {
+      "description": "Credit-card payments (European cardholders, 284,807)",
+      "split": "by time ('row_order'): train on the earliest 70%, test on the latest 30%",
+      "n_test": 85442,
+      "fraud_test": 108,
+      "alerts_1pct": 854,
+      "max_caught_1pct": 108,
+      "rows": [
+        {
+          "model": "Gradient boosting (classical)",
+          "quantum": false,
+          "caught_1pct": 95,
+          "recall_1pct": 0.8796296296296297,
+          "precision_1pct": 0.11124121779859485,
+          "recall_5pct": 0.8981481481481481,
+          "pr_auc": 0.7968149687391425,
+          "roc_auc": 0.9648225404489028,
+          "seconds": 11.2,
+          "rank": 1
+        },
+        {
+          "model": "Logistic regression (classical)",
+          "quantum": false,
+          "caught_1pct": 93,
+          "recall_1pct": 0.8611111111111112,
+          "precision_1pct": 0.10889929742388758,
+          "recall_5pct": 0.9074074074074074,
+          "pr_auc": 0.8068787875337444,
+          "roc_auc": 0.9789969088783161,
+          "seconds": 1.1,
+          "rank": 2
+        },
+        {
+          "model": "XGBoost (classical)",
+          "quantum": false,
+          "caught_1pct": 93,
+          "recall_1pct": 0.8611111111111112,
+          "precision_1pct": 0.10889929742388758,
+          "recall_5pct": 0.9074074074074074,
+          "pr_auc": 0.8045819335012052,
+          "roc_auc": 0.9855236591033577,
+          "seconds": 2.4,
+          "rank": 3
+        },
+        {
+          "model": "Small neural network, 8 hidden (classical)",
+          "quantum": false,
+          "caught_1pct": 93,
+          "recall_1pct": 0.8611111111111112,
+          "precision_1pct": 0.10889929742388758,
+          "recall_5pct": 0.9074074074074074,
+          "pr_auc": 0.7589296889309147,
+          "roc_auc": 0.9698078530636479,
+          "seconds": 3.6,
+          "rank": 4
+        },
+        {
+          "model": "QuantumWallop QNN (4 qubits, ensemble of 5, quantum)",
+          "quantum": true,
+          "caught_1pct": 93,
+          "recall_1pct": 0.8611111111111112,
+          "precision_1pct": 0.10889929742388758,
+          "recall_5pct": 0.8888888888888888,
+          "pr_auc": 0.6800821102734221,
+          "roc_auc": 0.9724199203304835,
+          "seconds": 15.5,
+          "rank": 5
+        },
+        {
+          "model": "QuantumWallop QNN (4 qubits, quantum)",
+          "quantum": true,
+          "caught_1pct": 91,
+          "recall_1pct": 0.8425925925925926,
+          "precision_1pct": 0.10655737704918032,
+          "recall_5pct": 0.8981481481481481,
+          "pr_auc": 0.7466462727896426,
+          "roc_auc": 0.9559779372383375,
+          "seconds": 3.0,
+          "rank": 6
+        }
+      ]
+    },
+    "synthetic": {
+      "description": "Synthetic sample (20,000 rows)",
+      "split": "by time ('timestamp'): train on the earliest 70%, test on the latest 30%",
+      "n_test": 6000,
+      "fraud_test": 150,
+      "alerts_1pct": 60,
+      "max_caught_1pct": 60,
+      "rows": [
+        {
+          "model": "QuantumWallop QNN (4 qubits, ensemble of 5, quantum)",
+          "quantum": true,
+          "caught_1pct": 59,
+          "recall_1pct": 0.3933333333333333,
+          "precision_1pct": 0.9833333333333333,
+          "recall_5pct": 0.8333333333333334,
+          "pr_auc": 0.8166757588641075,
+          "roc_auc": 0.8943612535612534,
+          "seconds": 12.8,
+          "rank": 1
+        },
+        {
+          "model": "Small neural network, 8 hidden (classical)",
+          "quantum": false,
+          "caught_1pct": 59,
+          "recall_1pct": 0.3933333333333333,
+          "precision_1pct": 0.9833333333333333,
+          "recall_5pct": 0.82,
+          "pr_auc": 0.8151110673790217,
+          "roc_auc": 0.8963954415954416,
+          "seconds": 0.9,
+          "rank": 2
+        },
+        {
+          "model": "Gradient boosting (classical)",
+          "quantum": false,
+          "caught_1pct": 59,
+          "recall_1pct": 0.3933333333333333,
+          "precision_1pct": 0.9833333333333333,
+          "recall_5pct": 0.8133333333333334,
+          "pr_auc": 0.8123807229667711,
+          "roc_auc": 0.9087373219373219,
+          "seconds": 1.0,
+          "rank": 3
+        },
+        {
+          "model": "XGBoost (classical)",
+          "quantum": false,
+          "caught_1pct": 59,
+          "recall_1pct": 0.3933333333333333,
+          "precision_1pct": 0.9833333333333333,
+          "recall_5pct": 0.8066666666666666,
+          "pr_auc": 0.8081950595621991,
+          "roc_auc": 0.9151692307692307,
+          "seconds": 0.2,
+          "rank": 4
+        },
+        {
+          "model": "QuantumWallop QNN (4 qubits, quantum)",
+          "quantum": true,
+          "caught_1pct": 59,
+          "recall_1pct": 0.3933333333333333,
+          "precision_1pct": 0.9833333333333333,
+          "recall_5pct": 0.8133333333333334,
+          "pr_auc": 0.803100842747298,
+          "roc_auc": 0.8983566951566951,
+          "seconds": 2.6,
+          "rank": 5
+        },
+        {
+          "model": "Logistic regression (classical)",
+          "quantum": false,
+          "caught_1pct": 59,
+          "recall_1pct": 0.3933333333333333,
+          "precision_1pct": 0.9833333333333333,
+          "recall_5pct": 0.78,
+          "pr_auc": 0.7449729517015233,
+          "roc_auc": 0.8952547008547008,
+          "seconds": 0.0,
+          "rank": 6
+        }
+      ]
+    }
+  },
+  "errors": {},
+  "disclaimer": "Research demo, not financial advice."
+}
