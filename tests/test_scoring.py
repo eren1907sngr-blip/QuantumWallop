@@ -111,3 +111,21 @@ def test_help_hides_missing_bitcoin_model(lm) -> None:
 
     assert "use bitcoin" not in respond_in_room({"card": lm}, RoomStore(), "r", "help")
     assert "use bitcoin" in respond_in_room({"card": lm, "bitcoin": lm}, RoomStore(), "r", "help")
+
+
+def test_score_frame_keeps_bad_rows_and_matches_names_loosely(lm) -> None:
+    names = raw_feature_names(lm)
+    df = pd.DataFrame(np.random.default_rng(0).normal(size=(6, len(names))), columns=[f" {n.upper()} " for n in names])
+    df.iloc[2, 0] = np.nan
+    out = score_frame(lm, df)
+    assert out["risk"].iloc[2].startswith("not scored") and np.isnan(out["fraud_probability"].iloc[2])
+    assert out["fraud_probability"].drop(index=2).notna().all()
+    num = pd.DataFrame(np.random.default_rng(1).normal(size=(4, len(names))))
+    num.insert(0, "Unnamed: 0", range(4))  # an exported index column is ignored in positional mode
+    assert len(score_frame(lm, num)) == 4
+
+
+def test_chat_rejects_non_finite_numbers(lm) -> None:
+    from src.app_core import respond
+
+    assert "ordinary number" in respond(lm, " ".join(["1e999"] * lm.n_raw))

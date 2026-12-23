@@ -7,17 +7,22 @@
 Part of the [Atmaca](https://atmaca.company) brand · Project page: https://quantumwallop.atmaca.company
 
 QuantumWallop is an open-source research project that pairs a small classical neural network with a
-**variational quantum circuit (VQC)** to flag fraudulent credit-card transactions. It is built to run
+**variational quantum circuit (VQC)** to flag fraudulent card payments and illicit Bitcoin transactions. It is built to run
 **100% in the cloud**: datasets stream from OpenML / Hugging Face, training runs on free
 Google Colab or GitHub Codespaces CPUs, and trained weights are published to the Hugging Face Hub.
 Nothing has to be downloaded or stored on your own computer.
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/eren1907sngr-blip/QuantumWallop/blob/main/notebooks/colab_quickstart.ipynb)
 
-**Try it:** chat demo at [quantumwallop.onrender.com](https://quantumwallop.onrender.com) (phone or laptop) ·
+**Try it:** [quantumwallop.onrender.com](https://quantumwallop.onrender.com) (phone or laptop): chat, score a CSV, run a
+[pilot report](#pilot-report-try-it-on-your-own-history) on your own history, or see the
+[live leaderboard](#live-leaderboard) ·
 **Questions or collaboration:** [open an issue](https://github.com/eren1907sngr-blip/QuantumWallop/issues) or visit [atmaca.company](https://atmaca.company)
 
 ## Results at a glance
+
+The [live leaderboard](https://github.com/eren1907sngr-blip/QuantumWallop/blob/leaderboard/LEADERBOARD.md) re-runs
+every model daily on one shared time split. The tables below are the tuned 8-qubit runs.
 
 Bitcoin transactions ([Elliptic dataset](#crypto-fraud-elliptic-bitcoin-transactions)): all 46,564 labelled
 transactions, trained on time steps 1 to 34 and tested on 35 to 49 (16,670 transactions the model never saw).

@@ -15,8 +15,10 @@ Research demo, not financial advice. Everything runs in memory; nothing is store
 
 from __future__ import annotations
 
+import re
 import time
 from dataclasses import dataclass, field
+from collections.abc import Callable
 from typing import Any
 
 import numpy as np
@@ -60,16 +62,36 @@ class PilotResult:
     split: str
     models: dict[str, dict[str, Any]] = field(default_factory=dict)
     seconds: float = 0.0
+    notes: list[str] = field(default_factory=list)
 
 
 def _find_column(columns: list[str], wanted: str | None, candidates: tuple[str, ...]) -> str | None:
     if wanted:
         for c in columns:
-            if c == wanted or c.lower() == wanted.strip().lower():
+            if c == wanted or c.strip().lower() == wanted.strip().lower():
                 return c
         raise PilotError(f"Column '{wanted}' not found. Columns: {', '.join(columns[:20])}")
-    lower = {c.lower(): c for c in columns}
+    lower = {c.strip().lower(): c for c in columns}
     return next((lower[c] for c in candidates if c in lower), None)
+
+
+_ID_NAME = re.compile(r"^(unnamed:\s*\d+|index|row|id|.*[_ ]id|.*id_?)$", re.IGNORECASE)
+
+
+def _is_identifier(name: str, s: pd.Series) -> bool:
+    """Row ids / exported index columns: they encode row order, not behaviour, and would leak time."""
+    return bool(_ID_NAME.match(name.strip())) and s.nunique(dropna=True) > 0.9 * len(s)
+
+
+def _coerce_numeric(s: pd.Series) -> pd.Series | None:
+    """Numbers stored as text ("1,250.00", "$30", a stray "n/a"): convert if at least 95% parse."""
+    if pd.api.types.is_bool_dtype(s):
+        return s.astype(float)
+    if pd.api.types.is_numeric_dtype(s):
+        return s.astype(float)
+    text = s.astype(str).str.strip().str.replace(r"[$€£₺,\s]", "", regex=True)
+    nums = pd.to_numeric(text.where(s.notna()), errors="coerce")
+    return nums if nums.notna().sum() >= 0.95 * s.notna().sum() and s.notna().any() else None
 
 
 def _to_binary(s: pd.Series) -> np.ndarray:
@@ -145,6 +167,7 @@ class PreparedSplit:
     dropped_columns: list[str]
     split: str
     n_rows: int
+    notes: list[str] = field(default_factory=list)
 
 
 def prepare_split(df: pd.DataFrame, label_column: str | None = None, time_column: str | None = None,
@@ -158,15 +181,37 @@ def prepare_split(df: pd.DataFrame, label_column: str | None = None, time_column
     if label is None:
         raise PilotError("No label column found. Name it is_fraud / fraud / label, or type its name.")
     tcol = _find_column([c for c in cols if c != label], time_column, TIME_CANDIDATES)
+    auto_time_note = None
+    if tcol and not time_column:  # auto-detected: fall back to a random split if it isn't a time
+        try:
+            _sort_key(df[tcol])
+        except PilotError:
+            auto_time_note = f"Column '{tcol}' isn't a date or number, so the split is random."
+            tcol = None
+    missing_label = df[label].isna() | (df[label].astype(str).str.strip() == "")
+    df = df.loc[~missing_label].reset_index(drop=True)
     y_all = _to_binary(df[label])
 
     feature_df = df.drop(columns=[label] + ([tcol] if tcol else []))
-    numeric = [c for c in feature_df.columns if pd.api.types.is_numeric_dtype(feature_df[c])]
-    dropped = [c for c in feature_df.columns if c not in numeric]
-    numeric = [c for c in numeric if feature_df[c].nunique(dropna=True) > 1]
+    numeric_cols: dict[str, pd.Series] = {}
+    dropped: list[str] = []
+    for c in feature_df.columns:
+        col = _coerce_numeric(feature_df[c])
+        if col is None or _is_identifier(c, feature_df[c]):
+            dropped.append(c)
+            continue
+        col = col.replace([np.inf, -np.inf], np.nan).clip(-1e12, 1e12)
+        if col.nunique(dropna=True) > 1:
+            numeric_cols[c] = col
+    numeric = list(numeric_cols)
     if not numeric:
         raise PilotError("No numeric feature columns found (amounts, counts, scores...).")
-    X_all = feature_df[numeric].to_numpy(dtype=float)
+    X_all = pd.DataFrame(numeric_cols).to_numpy(dtype=float)
+    notes = [auto_time_note] if auto_time_note else []
+    if missing_label.any():
+        notes.append(f"Skipped {int(missing_label.sum()):,} rows with no label.")
+    if y_all.mean() > 0.5:
+        notes.append(f"{y_all.mean():.0%} of rows are labelled fraud. Check that 1 means fraud.")
 
     if tcol:
         order = np.argsort(_sort_key(df[tcol]).to_numpy(), kind="stable")
@@ -190,12 +235,12 @@ def prepare_split(df: pd.DataFrame, label_column: str | None = None, time_column
     X_te = np.where(np.isnan(X_te), med, X_te)
     scaler = StandardScaler().fit(X_tr)
     return PreparedSplit(scaler.transform(X_tr), y_tr, np.clip(scaler.transform(X_te), -10, 10), y_te,
-                         numeric, dropped, split, len(df))
+                         numeric, dropped, split, len(df), notes)
 
 
 def qnn_scores(s: PreparedSplit, n_qubits: int = 4, n_layers: int = 2, epochs: int = 4,
                max_train_rows: int = 15_000, seed: int = 42, reupload: bool = True,
-               ensemble: int = 5) -> np.ndarray:
+               ensemble: int = 5, progress: Callable[[float, str], None] | None = None) -> np.ndarray:
     """Test-set fraud probabilities from an ensemble of independently trained QNNs.
 
     Members differ in initialisation, shuffling and negative subsample; their probabilities are
@@ -205,6 +250,8 @@ def qnn_scores(s: PreparedSplit, n_qubits: int = 4, n_layers: int = 2, epochs: i
     members = max(1, int(ensemble))
     X_te = torch.tensor(s.X_test, dtype=torch.float32)
     for i in range(members):
+        if progress:
+            progress(i / (members + 1), f"Training quantum model {i + 1} of {members}")
         rng = np.random.default_rng(seed + i)
         idx = np.arange(len(s.y_train))
         if len(idx) > max_train_rows:  # keep every fraud case, subsample the rest (speed on free CPUs)
@@ -225,7 +272,7 @@ def qnn_name(n_qubits: int = 4, ensemble: int = 5) -> str:
 def run_pilot(df: pd.DataFrame, label_column: str | None = None, time_column: str | None = None,
               test_share: float = 0.3, n_qubits: int = 4, n_layers: int = 2, epochs: int = 4,
               max_train_rows: int = 15_000, seed: int = 42, reupload: bool = True,
-              ensemble: int = 5) -> PilotResult:
+              ensemble: int = 5, progress: Callable[[float, str], None] | None = None) -> PilotResult:
     """Train on the earlier part of ``df``, test on the later part, compare QNN with classical models.
 
     With a time column the split is by time (no peeking into the future); without one it is a
@@ -238,8 +285,10 @@ def run_pilot(df: pd.DataFrame, label_column: str | None = None, time_column: st
     s = prepare_split(df, label_column, time_column, test_share, seed)
     result = PilotResult(n_rows=s.n_rows, n_train=len(s.y_train), n_test=len(s.y_test),
                          fraud_test=int(s.y_test.sum()), features=s.features,
-                         dropped_columns=s.dropped_columns, split=s.split)
-    q = qnn_scores(s, n_qubits, n_layers, epochs, max_train_rows, seed, reupload, ensemble)
+                         dropped_columns=s.dropped_columns, split=s.split, notes=list(s.notes))
+    q = qnn_scores(s, n_qubits, n_layers, epochs, max_train_rows, seed, reupload, ensemble, progress)
+    if progress:
+        progress(ensemble / (ensemble + 1), "Training classical models")
     result.models[qnn_name(n_qubits, max(1, int(ensemble)))] = _evaluate(s.y_test, q)
     for name, clf in classical_models(seed).items():
         clf.fit(s.X_train, s.y_train)
@@ -284,8 +333,10 @@ def report_markdown(r: PilotResult) -> str:
         "PR-AUC summarises ranking quality over all thresholds (1.0 = perfect; random = the fraud rate).",
     ]
     if r.dropped_columns:
-        lines += ["", f"Ignored non-numeric columns: {', '.join(r.dropped_columns[:10])}"
-                  + (" ..." if len(r.dropped_columns) > 10 else "") + ". Encode them as numbers to use them."]
+        lines += ["", f"Ignored columns (text or row IDs): {', '.join(r.dropped_columns[:10])}"
+                  + (" ..." if len(r.dropped_columns) > 10 else "") + ". Encode text as numbers to use it."]
+    for note in r.notes:
+        lines += ["", f"Note: {note}"]
     lines += ["", f"Run time {r.seconds:.0f} s on CPU simulation. Research demo, not financial advice; "
               "results on a small upload are noisy. Contact: https://github.com/eren1907sngr-blip/QuantumWallop"]
     return "\n".join(lines)
