@@ -1,6 +1,6 @@
 # QuantumWallop live leaderboard
 
-Updated **2026-12-23 15:51:36 UTC** from commit `53bcab5`. Every model trains on the earlier transactions and is tested on the later ones. Ranked by known fraud caught when reviewing the riskiest 1%, then PR-AUC.
+Updated **2026-12-23 19:45:45 UTC** from commit `8c0b73c`. Every model trains on the earlier transactions and is tested on the later ones. Ranked by known fraud caught when reviewing the riskiest 1%, then PR-AUC.
 
 ## Bitcoin transactions (Elliptic, 46,564 labelled)
 
@@ -13,7 +13,7 @@ Updated **2026-12-23 15:51:36 UTC** from commit `53bcab5`. Every model trains on
 | 3 | XGBoost (classical) | 139 (15.8%) | 99% | 67.6% | 0.760 |
 | 4 | **QuantumWallop QNN (4 qubits, quantum)** | 118 (13.4%) | 84% | 52.9% | 0.535 |
 | 5 | Small neural network, 8 hidden (classical) | 86 (9.8%) | 61% | 60.9% | 0.548 |
-| 6 | Logistic regression (classical) | 84 (9.6%) | 60% | 44.1% | 0.440 |
+| 6 | Logistic regression (classical) | 85 (9.7%) | 61% | 44.1% | 0.441 |
 
 ## Credit-card payments (European cardholders, 284,807)
 
