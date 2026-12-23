@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.pilot import CURVE_RATES, PilotError, alert_stats, report_markdown, run_pilot, sample_pilot_frame
+from src.pilot import CURVE_RATES, PilotError, alert_stats, report_markdown, run_pilot, sample_pilot_frame, value_caught
 from src.pilot_html import headline, report_html
 
 
@@ -104,3 +104,23 @@ def test_headline_says_when_a_classical_model_wins(sample: pd.DataFrame) -> None
     assert "the same as" in headline(r)
     qnn["caught"] = 8
     assert "more than" in headline(r)
+
+
+def test_value_caught_adds_only_fraud_in_the_top_rows() -> None:
+    y, amounts = np.array([1, 0, 1, 0]), np.array([100.0, 999.0, 50.0, 5.0])
+    assert value_caught(y, np.array([0.9, 0.8, 0.1, 0.0]), amounts, 0.5) == 100.0
+
+
+def test_report_shows_money_only_when_amounts_exist(sample: pd.DataFrame) -> None:
+    plain = run_pilot(sample, epochs=1, ensemble=1)
+    assert plain.fraud_value == 0 and "Fraud amount" not in report_html(plain)
+    df = sample.copy()
+    df["Amt"] = [f"${v:,.2f}" for v in np.linspace(-50, 5000, len(df))]  # text amounts, with refunds
+    r = run_pilot(df, epochs=1, ensemble=1)
+    test = df.sort_values("timestamp").iloc[r.n_train:]
+    expected = pd.to_numeric(test["Amt"].str.replace(r"[$,]", "", regex=True)).clip(0)[test["is_fraud"] == 1].sum()
+    assert r.amount_column == "Amt" and r.fraud_value == pytest.approx(expected)
+    assert all(0 <= m["1%"]["value"] <= m["5%"]["value"] <= r.fraud_value for m in r.models.values())
+    assert "Fraud amount" in report_html(r) and "in known fraud" in report_markdown(r)
+    with pytest.raises(PilotError, match="not numeric"):
+        run_pilot(df, amount_column="transaction_id", epochs=1, ensemble=1)

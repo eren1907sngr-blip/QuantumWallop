@@ -38,6 +38,8 @@ from .model import HybridQNN, ModelConfig
 LABEL_CANDIDATES = ("is_fraud", "isfraud", "fraud", "class", "label", "target", "y", "illicit")
 #: Column names tried when the caller does not name a time column.
 TIME_CANDIDATES = ("timestamp", "time", "date", "datetime", "created_at", "time_step", "step")
+#: Column names tried when the caller does not name the transaction amount column.
+AMOUNT_CANDIDATES = ("amount", "transaction_amount", "transactionamt", "amt", "amount_usd", "usd_amount", "total_amount")
 MAX_PILOT_ROWS = 50_000
 MIN_FRAUD_PER_SPLIT = 5
 PILOT_RATES = (0.01, 0.05)
@@ -64,6 +66,8 @@ class PilotResult:
     split: str
     models: dict[str, dict[str, Any]] = field(default_factory=dict)
     curves: dict[str, list[float]] = field(default_factory=dict)  # recall at each CURVE_RATES share
+    amount_column: str | None = None
+    fraud_value: float = 0.0  # total amount of the known fraud in the test part; 0 = no amounts to report
     seconds: float = 0.0
     notes: list[str] = field(default_factory=list)
 
@@ -137,6 +141,13 @@ def _evaluate(y: np.ndarray, scores: np.ndarray) -> dict[str, Any]:
     return out
 
 
+def value_caught(y: np.ndarray, scores: np.ndarray, amounts: np.ndarray, rate: float) -> float:
+    """Total amount of the known fraud inside the riskiest ``rate`` share of rows."""
+    k = max(1, int(round(rate * len(y))))
+    top = np.argsort(-scores, kind="stable")[:k]
+    return float((amounts[top] * y[top]).sum())
+
+
 def _catch_curve(y: np.ndarray, scores: np.ndarray) -> list[float]:
     """Share of known fraud caught at each review share in ``CURVE_RATES``."""
     return [alert_stats(y, scores, rate)["recall"] for rate in CURVE_RATES]
@@ -176,10 +187,13 @@ class PreparedSplit:
     split: str
     n_rows: int
     notes: list[str] = field(default_factory=list)
+    amount_column: str | None = None
+    amount_test: np.ndarray | None = None  # unscaled amounts of the test rows
 
 
 def prepare_split(df: pd.DataFrame, label_column: str | None = None, time_column: str | None = None,
-                  test_share: float = 0.3, seed: int = 42, max_rows: int | None = MAX_PILOT_ROWS) -> PreparedSplit:
+                  test_share: float = 0.3, seed: int = 42, max_rows: int | None = MAX_PILOT_ROWS,
+                  amount_column: str | None = None) -> PreparedSplit:
     """Find label/time columns, split by time (or stratified), impute medians and scale on train only."""
     if max_rows and len(df) > max_rows:
         raise PilotError(f"Please upload at most {max_rows:,} rows.")
@@ -189,6 +203,7 @@ def prepare_split(df: pd.DataFrame, label_column: str | None = None, time_column
     if label is None:
         raise PilotError("No label column found. Name it is_fraud / fraud / label, or type its name.")
     tcol = _find_column([c for c in cols if c != label], time_column, TIME_CANDIDATES)
+    acol = _find_column([c for c in cols if c not in (label, tcol)], amount_column, AMOUNT_CANDIDATES)
     auto_time_note = None
     if tcol and not time_column:  # auto-detected: fall back to a random split if it isn't a time
         try:
@@ -221,6 +236,14 @@ def prepare_split(df: pd.DataFrame, label_column: str | None = None, time_column
     if y_all.mean() > 0.5:
         notes.append(f"{y_all.mean():.0%} of rows are labelled fraud. Check that 1 means fraud.")
 
+    amounts = None
+    if acol:
+        parsed = _coerce_numeric(df[acol])
+        if parsed is not None:  # refunds and blanks count as nothing lost
+            amounts = parsed.replace([np.inf, -np.inf], np.nan).fillna(0.0).clip(0, 1e12).to_numpy()
+        elif amount_column:
+            raise PilotError(f"Amount column '{acol}' is not numeric.")
+
     if tcol:
         order = np.argsort(_sort_key(df[tcol]).to_numpy(), kind="stable")
         cut = int(round(len(order) * (1 - test_share)))
@@ -243,7 +266,8 @@ def prepare_split(df: pd.DataFrame, label_column: str | None = None, time_column
     X_te = np.where(np.isnan(X_te), med, X_te)
     scaler = StandardScaler().fit(X_tr)
     return PreparedSplit(scaler.transform(X_tr), y_tr, np.clip(scaler.transform(X_te), -10, 10), y_te,
-                         numeric, dropped, split, len(df), notes)
+                         numeric, dropped, split, len(df), notes, acol if amounts is not None else None,
+                         amounts[te] if amounts is not None else None)
 
 
 def qnn_scores(s: PreparedSplit, n_qubits: int = 4, n_layers: int = 2, epochs: int = 4,
@@ -280,7 +304,8 @@ def qnn_name(n_qubits: int = 4, ensemble: int = 5) -> str:
 def run_pilot(df: pd.DataFrame, label_column: str | None = None, time_column: str | None = None,
               test_share: float = 0.3, n_qubits: int = 4, n_layers: int = 2, epochs: int = 4,
               max_train_rows: int = 15_000, seed: int = 42, reupload: bool = True,
-              ensemble: int = 5, progress: Callable[[float, str], None] | None = None) -> PilotResult:
+              ensemble: int = 5, progress: Callable[[float, str], None] | None = None,
+              amount_column: str | None = None) -> PilotResult:
     """Train on the earlier part of ``df``, test on the later part, compare QNN with classical models.
 
     With a time column the split is by time (no peeking into the future); without one it is a
@@ -288,23 +313,30 @@ def run_pilot(df: pd.DataFrame, label_column: str | None = None, time_column: st
     data re-uploading by default: on Elliptic it beat the plain circuit (PR-AUC 0.63 vs 0.52 here).
     ``ensemble`` QNNs are trained and averaged (default 5): chosen on a validation period of Elliptic,
     where the average lifted PR-AUC from 0.68 (single QNN) to 0.92.
+    With an amount column (named, or found as "amount", "amt"...) the report also adds up the money.
     """
     t0 = time.time()
-    s = prepare_split(df, label_column, time_column, test_share, seed)
+    s = prepare_split(df, label_column, time_column, test_share, seed, amount_column=amount_column)
     result = PilotResult(n_rows=s.n_rows, n_train=len(s.y_train), n_test=len(s.y_test),
                          fraud_test=int(s.y_test.sum()), features=s.features,
                          dropped_columns=s.dropped_columns, split=s.split, notes=list(s.notes))
     q = qnn_scores(s, n_qubits, n_layers, epochs, max_train_rows, seed, reupload, ensemble, progress)
+    if s.amount_test is not None:
+        result.amount_column, result.fraud_value = s.amount_column, float((s.amount_test * s.y_test).sum())
+
+    def add(name: str, scores: np.ndarray) -> None:
+        result.models[name] = _evaluate(s.y_test, scores)
+        result.curves[name] = _catch_curve(s.y_test, scores)
+        if s.amount_test is not None:
+            for rate in PILOT_RATES:
+                result.models[name][rate_label(rate)]["value"] = value_caught(s.y_test, scores, s.amount_test, rate)
+
     if progress:
         progress(ensemble / (ensemble + 1), "Training classical models")
-    qnn = qnn_name(n_qubits, max(1, int(ensemble)))
-    result.models[qnn] = _evaluate(s.y_test, q)
-    result.curves[qnn] = _catch_curve(s.y_test, q)
+    add(qnn_name(n_qubits, max(1, int(ensemble))), q)
     for name, clf in classical_models(seed).items():
         clf.fit(s.X_train, s.y_train)
-        p = clf.predict_proba(s.X_test)[:, 1]
-        result.models[name] = _evaluate(s.y_test, p)
-        result.curves[name] = _catch_curve(s.y_test, p)
+        add(name, clf.predict_proba(s.X_test)[:, 1])
     result.seconds = round(time.time() - t0, 1)
     return result
 
@@ -316,6 +348,15 @@ def classical_models(seed: int = 42) -> dict[str, Any]:
             max_iter=300, learning_rate=0.1, class_weight="balanced", random_state=seed),
         "Logistic regression (classical)": LogisticRegression(class_weight="balanced", max_iter=2000),
     }
+
+
+def value_sentence(r: PilotResult) -> str | None:
+    """The money behind the quantum model's top-1% catch, or None when the data has no amounts."""
+    if r.fraud_value <= 0:
+        return None
+    caught, *others = [m["1%"]["value"] for m in r.models.values()]
+    return (f"By amount ('{r.amount_column}'), those cases add up to {caught:,.0f} of {r.fraud_value:,.0f} "
+            f"in known fraud ({caught / r.fraud_value:.0%}); best classical model: {max(others) / r.fraud_value:.0%}.")
 
 
 def report_markdown(r: PilotResult) -> str:
@@ -337,6 +378,9 @@ def report_markdown(r: PilotResult) -> str:
         a1, a5 = m["1%"], m["5%"]
         lines.append(f"| {name} | {a1['caught']} of {r.fraud_test} ({a1['recall']:.1%}) | {a1['precision']:.0%} "
                      f"| {a5['recall']:.1%} | {m['pr_auc']:.3f} |")
+    if value := value_sentence(r):
+        lines += ["", f"{value} Share of the fraud amount caught in the top 1%: "
+                  + ", ".join(f"{n} {m['1%']['value'] / r.fraud_value:.0%}" for n, m in r.models.items()) + "."]
     best_possible = min(1.0, k1 / r.fraud_test)
     lines += [
         "",
@@ -354,13 +398,18 @@ def report_markdown(r: PilotResult) -> str:
     return "\n".join(lines)
 
 
-def sample_pilot_frame(n_rows: int = 6000, seed: int = 7) -> pd.DataFrame:
-    """Synthetic labelled history with a timestamp, for trying the pilot without real data."""
+def sample_pilot_frame(n_rows: int = 6000, seed: int = 7, amounts: bool = False) -> pd.DataFrame:
+    """Synthetic labelled history with a timestamp, for trying the pilot without real data.
+
+    ``amounts`` adds random amounts unrelated to fraud (off by default: the leaderboard uses this frame).
+    """
     from .data import _load_synthetic
 
     X, y = _load_synthetic(n_samples=n_rows, n_features=12, seed=seed)
     df = X.rename(columns=lambda c: f"feature_{c[1:]}")
     df.insert(0, "transaction_id", [f"tx{i:06d}" for i in range(n_rows)])
     df.insert(1, "timestamp", pd.date_range("2026-01-01", periods=n_rows, freq="7min").astype(str))
+    if amounts:
+        df["amount"] = np.random.default_rng(seed).lognormal(4.0, 1.0, n_rows).round(2)
     df["is_fraud"] = y.to_numpy()
     return df

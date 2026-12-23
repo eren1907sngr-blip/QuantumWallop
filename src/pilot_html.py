@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import date
 from html import escape
 
-from .pilot import CURVE_RATES, PilotResult
+from .pilot import CURVE_RATES, PilotResult, value_sentence
 
 REPO_URL = "https://github.com/eren1907sngr-blip/QuantumWallop"
 _W, _H, _LEFT, _RIGHT, _TOP, _BOTTOM = 640, 340, 64, 22, 14, 60
@@ -127,8 +127,11 @@ def headline(r: PilotResult) -> str:
 
 def report_body(r: PilotResult, extra: str = "") -> str:
     """The report itself, for the app or the page. ``extra`` is trusted HTML placed under the headline."""
+    money = r.fraud_value > 0
+    value_head = "<th>Fraud amount<br>caught (top 1%)</th>" if money else ""
+    value_cells = {n: f"<td>{m['1%']['value'] / r.fraud_value:.0%}</td>" if money else "" for n, m in r.models.items()}
     rows = "".join(
-        f"<tr><td>{escape(name)}</td><td>{m['1%']['caught']} of {r.fraud_test}</td><td>{m['1%']['precision']:.0%}</td>"
+        f"<tr><td>{escape(name)}</td><td>{m['1%']['caught']} of {r.fraud_test}</td>{value_cells[name]}<td>{m['1%']['precision']:.0%}</td>"
         f"<td>{m['5%']['recall']:.1%}</td><td>{m['pr_auc']:.3f}</td></tr>" for name, m in r.models.items())
     facts = [f"Split: {r.split}.",
              f"Trained on {r.n_train:,} transactions, tested on {r.n_test:,} the models had not seen.",
@@ -138,15 +141,17 @@ def report_body(r: PilotResult, extra: str = "") -> str:
         more = " ..." if len(r.dropped_columns) > 10 else ""
         facts.append(f"Ignored columns (text or row IDs): {', '.join(r.dropped_columns[:10])}{more}.")
     facts += r.notes
+    value = value_sentence(r)
     items = "".join(f"<li>{escape(f)}</li>" for f in facts)
     return f"""<div class="qwr">
 <h1>QuantumWallop pilot report</h1>
 <div class="sub">{date.today():%B %d, %Y}</div>
 <p class="lead">{escape(headline(r))}</p>
+{f'<p>{escape(value)}</p>' if value else ""}
 {extra}
 {chart_html(r)}
 <h2>Results by model</h2>
-<div class="scroll"><table><thead><tr><th>Model</th><th>Fraud caught<br>(top 1%)</th><th>Alerts that<br>were fraud</th>
+<div class="scroll"><table><thead><tr><th>Model</th><th>Fraud caught<br>(top 1%)</th>{value_head}<th>Alerts that<br>were fraud</th>
 <th>Fraud caught<br>(top 5%)</th><th>PR-AUC</th></tr></thead><tbody>{rows}</tbody></table></div>
 <p class="small">PR-AUC summarises ranking quality over all thresholds: 1.0 is perfect, random equals the fraud rate.
 The dashed line in the chart is the most any model could catch at that review size.</p>

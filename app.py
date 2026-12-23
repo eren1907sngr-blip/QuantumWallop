@@ -114,7 +114,7 @@ def _pilot_outputs(result: PilotResult):
     return "", report_body(result), [str(page), str(text)]
 
 
-def pilot_report(file, label_col: str, time_col: str, progress=gr.Progress()):  # noqa: B008 (Gradio API)
+def pilot_report(file, label_col: str, time_col: str, amount_col: str, progress=gr.Progress()):  # noqa: B008 (Gradio API)
     """Pilot tab: train on the prospect's earlier labelled rows, test on later ones; message, report, files."""
     if file is None:
         return "Upload a CSV first, or press **Try it on sample data**.", "", None
@@ -123,6 +123,7 @@ def pilot_report(file, label_col: str, time_col: str, progress=gr.Progress()):  
         progress(0, desc="Reading file")
         result = run_pilot(df, label_column=(label_col or "").strip() or None,
                            time_column=(time_col or "").strip() or None,
+                           amount_column=(amount_col or "").strip() or None,
                            progress=lambda f, msg: progress(f, desc=msg))
     except PilotError as exc:
         return f"Can't run a pilot on this file: {exc}", "", None
@@ -134,7 +135,7 @@ def pilot_report(file, label_col: str, time_col: str, progress=gr.Progress()):  
 @lru_cache(maxsize=1)
 def _sample_result() -> PilotResult:
     """The sample pilot never changes, so it is trained once per server start."""
-    result = run_pilot(sample_pilot_frame())
+    result = run_pilot(sample_pilot_frame(amounts=True))
     result.notes.append("This is synthetic sample data, not real transactions.")
     return result
 
@@ -148,7 +149,7 @@ def pilot_try_sample(progress=gr.Progress()):  # noqa: B008 (Gradio API)
 def pilot_sample():
     """A synthetic labelled history to try the pilot tab without real data."""
     path = Path(tempfile.mkdtemp()) / "quantumwallop_pilot_sample.csv"
-    sample_pilot_frame().to_csv(path, index=False)
+    sample_pilot_frame(amounts=True).to_csv(path, index=False)
     return gr.update(value=str(path), visible=True)
 
 
@@ -205,12 +206,14 @@ page on your phone and laptop with the same room to chat on both</span>.</div></
             f"(up to {MAX_PILOT_ROWS:,} rows) with numeric columns and a fraud label column (0/1). With a "
             "time column, models train on the earlier rows and are tested on the later ones, the way it "
             "would work in production. You get how many known fraud cases land in the riskiest 1% of "
-            "alerts, next to classical models on the same split. Runs in memory; nothing is stored.")
+            "alerts, next to classical models on the same split. With an amount column you also see how much "
+            "money those cases add up to. Runs in memory; nothing is stored.")
         with gr.Row():
             pilot_in = gr.File(label="Labelled transactions CSV", file_types=[".csv"], scale=3)
             with gr.Column(scale=2):
                 pilot_label = gr.Textbox(label="Label column (blank = auto: is_fraud, fraud, label...)")
                 pilot_time = gr.Textbox(label="Time column (blank = auto: timestamp, date, time...)")
+                pilot_amount = gr.Textbox(label="Amount column (blank = auto: amount, amt...)")
         with gr.Row():
             pilot_btn = gr.Button("Run pilot", variant="primary")
             try_btn = gr.Button("Try it on sample data")
@@ -219,7 +222,7 @@ page on your phone and laptop with the same room to chat on both</span>.</div></
         pilot_md = gr.Markdown()
         pilot_html_out = gr.HTML(apply_default_css=False)
         pilot_out = gr.File(label="Download the report (web page to share or print, and Markdown)", file_count="multiple")
-        pilot_btn.click(pilot_report, [pilot_in, pilot_label, pilot_time], [pilot_md, pilot_html_out, pilot_out])
+        pilot_btn.click(pilot_report, [pilot_in, pilot_label, pilot_time, pilot_amount], [pilot_md, pilot_html_out, pilot_out])
         try_btn.click(pilot_try_sample, None, [pilot_md, pilot_html_out, pilot_out])
         sample_btn.click(pilot_sample, None, sample_out)
     with gr.Tab("Leaderboard") as lb_tab:
