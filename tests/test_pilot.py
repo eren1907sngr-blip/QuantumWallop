@@ -22,7 +22,7 @@ def test_alert_stats_counts_top_share() -> None:
 
 
 def test_run_pilot_time_split_and_report(sample: pd.DataFrame) -> None:
-    r = run_pilot(sample, epochs=1)
+    r = run_pilot(sample, epochs=1, ensemble=2)
     assert "timestamp" in r.split
     assert r.n_train + r.n_test == len(sample)
     assert "transaction_id" in r.dropped_columns and "is_fraud" not in r.features
@@ -37,7 +37,7 @@ def test_run_pilot_time_split_and_report(sample: pd.DataFrame) -> None:
 def test_run_pilot_random_split_and_text_labels(sample: pd.DataFrame) -> None:
     df = sample.drop(columns=["timestamp"]).rename(columns={"is_fraud": "Outcome"})
     df["Outcome"] = np.where(df["Outcome"] == 1, "fraud", "legit")
-    r = run_pilot(df, label_column="outcome", epochs=1)
+    r = run_pilot(df, label_column="outcome", epochs=1, ensemble=1)
     assert r.split.startswith("random")
 
 
