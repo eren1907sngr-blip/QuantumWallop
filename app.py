@@ -15,6 +15,7 @@ from __future__ import annotations
 import base64
 import os
 import tempfile
+from functools import lru_cache
 from pathlib import Path
 
 import gradio as gr
@@ -23,7 +24,8 @@ import pandas as pd
 from src.api import build_api
 from src.app_core import MAX_MESSAGE_CHARS, RoomStore, load_models, respond_in_room
 from src.leaderboard import fetch_leaderboard, leaderboard_markdown
-from src.pilot import MAX_PILOT_ROWS, PilotError, report_markdown, run_pilot, sample_pilot_frame
+from src.pilot import MAX_PILOT_ROWS, PilotError, PilotResult, report_markdown, run_pilot, sample_pilot_frame
+from src.pilot_html import REPORT_CSS, report_body, report_html
 from src.scoring import MAX_ROWS, raw_feature_names, score_frame
 
 MODELS = load_models()
@@ -47,7 +49,11 @@ CSS = """
   .tab-container button {padding: 0 7px !important; font-size: 0.85rem !important;}
   #brand .long {display: none;}
 }
-"""
+
+.prose table {display: block; overflow-x: auto; contain: inline-size;}  /* wide tables scroll, not the page */
+.qwr table {display: table !important; contain: none !important;}
+.prose th, .prose td {overflow-wrap: normal; word-break: normal;}
+""" + REPORT_CSS
 
 
 def send(room: str, text: str):
@@ -99,10 +105,19 @@ def score_file(file, model_key: str):
     return preview, str(path), summary
 
 
+def _pilot_outputs(result: PilotResult):
+    """Status message (none), report and the two downloadable report files for the Pilot tab."""
+    folder = Path(tempfile.mkdtemp())
+    page, text = folder / "quantumwallop_pilot_report.html", folder / "quantumwallop_pilot_report.md"
+    page.write_text(report_html(result), encoding="utf-8")
+    text.write_text(report_markdown(result), encoding="utf-8")
+    return "", report_body(result), [str(page), str(text)]
+
+
 def pilot_report(file, label_col: str, time_col: str, progress=gr.Progress()):  # noqa: B008 (Gradio API)
-    """Pilot tab: train on the prospect's earlier labelled rows, test on later ones, return the report."""
+    """Pilot tab: train on the prospect's earlier labelled rows, test on later ones; message, report, files."""
     if file is None:
-        return "Upload a CSV first, or download the sample below and upload it.", None
+        return "Upload a CSV first, or press **Try it on sample data**.", "", None
     try:
         df = pd.read_csv(file if isinstance(file, str) else file.name, nrows=MAX_PILOT_ROWS + 1)
         progress(0, desc="Reading file")
@@ -110,13 +125,24 @@ def pilot_report(file, label_col: str, time_col: str, progress=gr.Progress()):  
                            time_column=(time_col or "").strip() or None,
                            progress=lambda f, msg: progress(f, desc=msg))
     except PilotError as exc:
-        return f"Can't run a pilot on this file: {exc}", None
+        return f"Can't run a pilot on this file: {exc}", "", None
     except Exception as exc:  # unreadable file
-        return f"Couldn't read this file: {exc}", None
-    report = report_markdown(result)
-    path = Path(tempfile.mkdtemp()) / "quantumwallop_pilot_report.md"
-    path.write_text(report, encoding="utf-8")
-    return report, str(path)
+        return f"Couldn't read this file: {exc}", "", None
+    return _pilot_outputs(result)
+
+
+@lru_cache(maxsize=1)
+def _sample_result() -> PilotResult:
+    """The sample pilot never changes, so it is trained once per server start."""
+    result = run_pilot(sample_pilot_frame())
+    result.notes.append("This is synthetic sample data, not real transactions.")
+    return result
+
+
+def pilot_try_sample(progress=gr.Progress()):  # noqa: B008 (Gradio API)
+    """Pilot tab: one-click pilot on the synthetic sample, so visitors see a report without a file."""
+    progress(0, desc="Training on the sample data")
+    return _pilot_outputs(_sample_result())
 
 
 def pilot_sample():
@@ -187,11 +213,14 @@ page on your phone and laptop with the same room to chat on both</span>.</div></
                 pilot_time = gr.Textbox(label="Time column (blank = auto: timestamp, date, time...)")
         with gr.Row():
             pilot_btn = gr.Button("Run pilot", variant="primary")
-            sample_btn = gr.Button("Get a sample CSV")
+            try_btn = gr.Button("Try it on sample data")
+            sample_btn = gr.Button("Download the sample CSV")
         sample_out = gr.File(label="Sample labelled history (synthetic)", visible=False)
         pilot_md = gr.Markdown()
-        pilot_out = gr.File(label="Download report (Markdown)")
-        pilot_btn.click(pilot_report, [pilot_in, pilot_label, pilot_time], [pilot_md, pilot_out])
+        pilot_html_out = gr.HTML(apply_default_css=False)
+        pilot_out = gr.File(label="Download the report (web page to share or print, and Markdown)", file_count="multiple")
+        pilot_btn.click(pilot_report, [pilot_in, pilot_label, pilot_time], [pilot_md, pilot_html_out, pilot_out])
+        try_btn.click(pilot_try_sample, None, [pilot_md, pilot_html_out, pilot_out])
         sample_btn.click(pilot_sample, None, sample_out)
     with gr.Tab("Leaderboard") as lb_tab:
         gr.Markdown("Every model, including the classical ones, re-trained and re-tested automatically every "

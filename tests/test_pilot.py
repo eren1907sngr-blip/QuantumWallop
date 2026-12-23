@@ -6,7 +6,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.pilot import PilotError, alert_stats, report_markdown, run_pilot, sample_pilot_frame
+from src.pilot import CURVE_RATES, PilotError, alert_stats, report_markdown, run_pilot, sample_pilot_frame
+from src.pilot_html import headline, report_html
 
 
 @pytest.fixture(scope="module")
@@ -80,3 +81,26 @@ def test_bad_auto_time_column_falls_back_to_random(sample: pd.DataFrame) -> None
     assert r.split.startswith("random") and any("isn't a date" in n for n in r.notes)
     with pytest.raises(PilotError, match="neither numeric nor a date"):
         run_pilot(df, time_column="timestamp", epochs=1, ensemble=1)
+
+
+def test_html_report_has_chart_and_escapes_column_names(sample: pd.DataFrame) -> None:
+    df = sample.rename(columns={"transaction_id": "<script>alert(1)</script>"})
+    r = run_pilot(df, epochs=1, ensemble=1)
+    assert set(r.curves) == set(r.models)
+    for name, curve in r.curves.items():
+        assert len(curve) == len(CURVE_RATES) and curve == sorted(curve)  # reviewing more never catches less
+        assert curve[CURVE_RATES.index(0.01)] == r.models[name]["1%"]["recall"]
+    page = report_html(r)
+    assert "<svg" in page and "not financial advice" in page
+    assert "<script" not in page and "&lt;script&gt;" in page
+
+
+def test_headline_says_when_a_classical_model_wins(sample: pd.DataFrame) -> None:
+    r = run_pilot(sample, epochs=1, ensemble=1)
+    qnn, boosting, logistic = (m["1%"] for m in r.models.values())
+    qnn["caught"], boosting["caught"], logistic["caught"] = 3, 7, 5
+    assert "fewer than the best classical model (Gradient boosting: 7)" in headline(r)
+    qnn["caught"] = 7
+    assert "the same as" in headline(r)
+    qnn["caught"] = 8
+    assert "more than" in headline(r)
