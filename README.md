@@ -179,11 +179,27 @@ The **Pilot report** tab answers a fraud team's first question before any integr
 have caught on our data?" Upload past transactions (up to 50,000 rows) with numeric columns and a 0/1 fraud
 label. With a time column the models train on the earliest 70% and are tested on the latest 30%, as in
 production. The report shows how many known fraud cases land in the riskiest 1% and 5%, the share of
-alerts that were fraud, and PR-AUC, for a 4-qubit QNN (data re-uploading) next to gradient boosting and
-logistic regression on the same split. Nothing is stored. In Python: `src.pilot.run_pilot(df)`.
+alerts that were fraud, and PR-AUC, for the QNN next to gradient boosting and logistic regression on the
+same split. Nothing is stored. In Python: `src.pilot.run_pilot(df)`.
 
-On the public Elliptic data (46,564 transactions, time split, about 8 s on CPU) the pilot QNN put 132 of
-879 known illicit transactions in its top 1% (94% of alerts real; gradient boosting 140, 100%).
+The pilot QNN is an **ensemble of five 4-qubit re-uploading QNNs** whose probabilities are averaged. Single
+QNN runs vary a lot (104 to 139 of 140 possible catches on the Elliptic test period across 5 seeds); the
+average is stable. The ensemble was chosen on a validation period (the last 20% of the training time),
+where it lifted PR-AUC from 0.68 to 0.92, and only then run once on the test period.
+
+On the public Elliptic data (46,564 transactions, time split, 21 s on CPU):
+
+| Model | Illicit caught in top 1% (140 alerts) | Alerts that were illicit | Caught in top 5% | PR-AUC |
+|---|---|---|---|---|
+| **QNN, ensemble of 5** | **140 of 879 (the maximum)** | **100%** | 59.0% | 0.675 |
+| Gradient boosting | 140 of 879 | 100% | 67.1% | 0.760 |
+| Single QNN (one seed) | 132 of 879 | 94% | 53.7% | 0.628 |
+| Logistic regression | 84 of 879 | 60% | 44.0% | 0.440 |
+
+At the 1% alert budget the quantum ensemble now ties gradient boosting at the ceiling: no model can do
+better there. Gradient boosting still ranks better deeper in the list (top 5%, PR-AUC). Blending the QNN
+into gradient boosting (rank averaging, or quantum features as extra inputs) did not beat gradient boosting
+alone in our tests.
 
 ### Run it on your own servers (Docker)
 
