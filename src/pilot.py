@@ -41,6 +41,8 @@ TIME_CANDIDATES = ("timestamp", "time", "date", "datetime", "created_at", "time_
 MAX_PILOT_ROWS = 50_000
 MIN_FRAUD_PER_SPLIT = 5
 PILOT_RATES = (0.01, 0.05)
+#: Review shares plotted in the report's "fraud caught" chart.
+CURVE_RATES = (0.005, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.10, 0.12, 0.15, 0.20)
 _TRUE = {"1", "true", "yes", "y", "fraud", "illicit", "t"}
 _FALSE = {"0", "false", "no", "n", "legit", "licit", "normal", "f"}
 
@@ -61,6 +63,7 @@ class PilotResult:
     dropped_columns: list[str]
     split: str
     models: dict[str, dict[str, Any]] = field(default_factory=dict)
+    curves: dict[str, list[float]] = field(default_factory=dict)  # recall at each CURVE_RATES share
     seconds: float = 0.0
     notes: list[str] = field(default_factory=list)
 
@@ -132,6 +135,11 @@ def _evaluate(y: np.ndarray, scores: np.ndarray) -> dict[str, Any]:
     for rate in PILOT_RATES:
         out[rate_label(rate)] = alert_stats(y, scores, rate)
     return out
+
+
+def _catch_curve(y: np.ndarray, scores: np.ndarray) -> list[float]:
+    """Share of known fraud caught at each review share in ``CURVE_RATES``."""
+    return [alert_stats(y, scores, rate)["recall"] for rate in CURVE_RATES]
 
 
 def _train_qnn(X: np.ndarray, y: np.ndarray, n_qubits: int, n_layers: int, epochs: int,
@@ -289,10 +297,14 @@ def run_pilot(df: pd.DataFrame, label_column: str | None = None, time_column: st
     q = qnn_scores(s, n_qubits, n_layers, epochs, max_train_rows, seed, reupload, ensemble, progress)
     if progress:
         progress(ensemble / (ensemble + 1), "Training classical models")
-    result.models[qnn_name(n_qubits, max(1, int(ensemble)))] = _evaluate(s.y_test, q)
+    qnn = qnn_name(n_qubits, max(1, int(ensemble)))
+    result.models[qnn] = _evaluate(s.y_test, q)
+    result.curves[qnn] = _catch_curve(s.y_test, q)
     for name, clf in classical_models(seed).items():
         clf.fit(s.X_train, s.y_train)
-        result.models[name] = _evaluate(s.y_test, clf.predict_proba(s.X_test)[:, 1])
+        p = clf.predict_proba(s.X_test)[:, 1]
+        result.models[name] = _evaluate(s.y_test, p)
+        result.curves[name] = _catch_curve(s.y_test, p)
     result.seconds = round(time.time() - t0, 1)
     return result
 

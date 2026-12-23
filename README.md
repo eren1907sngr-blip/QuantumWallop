@@ -185,7 +185,10 @@ have caught on our data?" Upload past transactions (up to 50,000 rows) with nume
 label. With a time column the models train on the earliest 70% and are tested on the latest 30%, as in
 production. The report shows how many known fraud cases land in the riskiest 1% and 5%, the share of
 alerts that were fraud, and PR-AUC, for the QNN next to gradient boosting and logistic regression on the
-same split. Nothing is stored. In Python: `src.pilot.run_pilot(df)`.
+same split. Nothing is stored. A chart shows how much fraud each model catches as the team
+reviews more transactions, and the report downloads as a single web page you can forward or print to PDF.
+No data at hand? **Try it on sample data** runs a pilot on a synthetic sample in one click.
+In Python: `src.pilot.run_pilot(df)`, then `src.pilot_html.report_html(result)`.
 
 The pilot QNN is an **ensemble of five 4-qubit re-uploading QNNs** whose probabilities are averaged. Single
 QNN runs vary a lot (104 to 139 of 140 possible catches on the Elliptic test period across 5 seeds); the
@@ -373,6 +376,8 @@ src/
   cudaq_layer.py   native NVIDIA CUDA-Q circuit + PyTorch autograd
   app_core.py      chat logic, model loading, shared rooms
   scoring.py       batch scoring (probability, risk, drivers) for CSVs and the API
+  pilot.py         pilot report on your own labelled history
+  pilot_html.py    the report as a shareable page with a chart
   api.py           REST API (/api/score, /api/models, /api/health)
 app.py             web app: chat, CSV scoring, API (Gradio mounted on FastAPI)
 examples/cudaq_fraud_qnn.py   single-file pure CUDA-Q + PyTorch version
