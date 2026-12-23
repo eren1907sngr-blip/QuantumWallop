@@ -201,6 +201,16 @@ better there. Gradient boosting still ranks better deeper in the list (top 5%, P
 into gradient boosting (rank averaging, or quantum features as extra inputs) did not beat gradient boosting
 alone in our tests.
 
+### Live leaderboard
+
+Every model, quantum and classical, is re-trained and re-tested on the same time split **every day and
+after every code change** by the [Leaderboard workflow](.github/workflows/leaderboard.yml): Bitcoin
+(Elliptic), credit card and a synthetic sample. The ranking (fraud caught in the riskiest 1%, then PR-AUC)
+is published to the [`leaderboard` branch](https://github.com/eren1907sngr-blip/QuantumWallop/tree/leaderboard)
+(`LEADERBOARD.md`, `leaderboard.json`, and `history.jsonl` with one line per run). The app's
+**Leaderboard** tab and `GET /api/leaderboard` read it from there, so they update without a redeploy.
+Run it yourself: `python -m src.leaderboard --datasets elliptic synthetic`.
+
 ### Run it on your own servers (Docker)
 
 For pilots where transaction data must stay in-house, the same server ships as a container image:

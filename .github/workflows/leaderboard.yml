@@ -1,0 +1,54 @@
+# Live leaderboard: re-run every model (quantum and classical) on the same time split and publish the
+# ranking to the `leaderboard` branch. The app's Leaderboard tab and GET /api/leaderboard read it from
+# there, so results update without a redeploy. Pull requests run the benchmark but publish nothing.
+name: Leaderboard
+
+on:
+  schedule:
+    - cron: "0 3 * * *"   # daily, 03:00 UTC
+  push:
+    branches: [main]
+    paths: ["src/**", "requirements.txt", ".github/workflows/leaderboard.yml"]
+  pull_request:
+    paths: ["src/pilot.py", "src/leaderboard.py", ".github/workflows/leaderboard.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: leaderboard-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch
+      - run: pip install -r requirements.txt xgboost
+      - name: Run benchmark
+        run: python -m src.leaderboard --datasets elliptic creditcard synthetic --out-dir out
+      - name: Job summary
+        run: cat out/LEADERBOARD.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish to the leaderboard branch
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch --depth=50 origin leaderboard; then
+            git worktree add pub FETCH_HEAD
+            git -C pub checkout -B leaderboard
+          else
+            git worktree add --orphan -b leaderboard pub
+          fi
+          cp out/leaderboard.json out/LEADERBOARD.md pub/
+          cat out/history.jsonl >> pub/history.jsonl
+          cd pub
+          git add leaderboard.json LEADERBOARD.md history.jsonl
+          git commit -m "Leaderboard update $(date -u +%Y-%m-%dT%H:%MZ) from ${GITHUB_SHA::7}"
+          git push origin leaderboard

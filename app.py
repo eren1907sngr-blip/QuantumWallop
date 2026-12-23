@@ -22,6 +22,7 @@ import pandas as pd
 
 from src.api import build_api
 from src.app_core import MAX_MESSAGE_CHARS, RoomStore, load_models, respond_in_room
+from src.leaderboard import fetch_leaderboard, leaderboard_markdown
 from src.pilot import MAX_PILOT_ROWS, PilotError, report_markdown, run_pilot, sample_pilot_frame
 from src.scoring import MAX_ROWS, raw_feature_names, score_frame
 
@@ -115,6 +116,14 @@ def pilot_sample():
     return gr.update(value=str(path), visible=True)
 
 
+def leaderboard_view(force: bool = False) -> str:
+    """Leaderboard tab: the latest results published by the scheduled GitHub Action."""
+    data = fetch_leaderboard(ttl=0 if force else 600)
+    if data is None:
+        return "Couldn't load the leaderboard right now. Try again in a minute."
+    return leaderboard_markdown(data).replace("# QuantumWallop live leaderboard\n\n", "", 1)
+
+
 def on_load(request: gr.Request):
     room = RoomStore.normalize(request.query_params.get("room", "main")) if request else "main"
     if not ROOMS.get(room):
@@ -174,6 +183,14 @@ phone and laptop with the same room to chat on both.</div></div></div>''')
         pilot_out = gr.File(label="Download report (Markdown)")
         pilot_btn.click(pilot_report, [pilot_in, pilot_label, pilot_time], [pilot_md, pilot_out])
         sample_btn.click(pilot_sample, None, sample_out)
+    with gr.Tab("Leaderboard") as lb_tab:
+        gr.Markdown("Every model, including the classical ones, re-trained and re-tested automatically every "
+                    "day and after every code change. Same data split for all. Source: "
+                    "[leaderboard branch](https://github.com/eren1907sngr-blip/QuantumWallop/tree/leaderboard).")
+        lb_md = gr.Markdown("Loading...")
+        lb_btn = gr.Button("Refresh", size="sm")
+        lb_tab.select(leaderboard_view, None, lb_md)
+        lb_btn.click(lambda: leaderboard_view(force=True), None, lb_md)
     with gr.Tab("API"):
         gr.Markdown(
             "Score transactions from your own systems over HTTP. Interactive docs: [/docs](/docs).\n\n"

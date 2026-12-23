@@ -133,21 +133,25 @@ def _train_qnn(X: np.ndarray, y: np.ndarray, n_qubits: int, n_layers: int, epoch
     return model
 
 
-def run_pilot(df: pd.DataFrame, label_column: str | None = None, time_column: str | None = None,
-              test_share: float = 0.3, n_qubits: int = 4, n_layers: int = 2, epochs: int = 4,
-              max_train_rows: int = 15_000, seed: int = 42, reupload: bool = True,
-              ensemble: int = 5) -> PilotResult:
-    """Train on the earlier part of ``df``, test on the later part, compare QNN with classical models.
+@dataclass
+class PreparedSplit:
+    """Scaled train/test arrays plus what the report needs to describe them."""
 
-    With a time column the split is by time (no peeking into the future); without one it is a
-    stratified random split. Non-numeric columns other than the label are ignored. The QNN uses
-    data re-uploading by default: on Elliptic it beat the plain circuit (PR-AUC 0.63 vs 0.52 here).
-    ``ensemble`` QNNs are trained and averaged (default 5): chosen on a validation period of Elliptic,
-    where the average lifted PR-AUC from 0.68 (single QNN) to 0.92.
-    """
-    t0 = time.time()
-    if len(df) > MAX_PILOT_ROWS:
-        raise PilotError(f"Please upload at most {MAX_PILOT_ROWS:,} rows.")
+    X_train: np.ndarray
+    y_train: np.ndarray
+    X_test: np.ndarray
+    y_test: np.ndarray
+    features: list[str]
+    dropped_columns: list[str]
+    split: str
+    n_rows: int
+
+
+def prepare_split(df: pd.DataFrame, label_column: str | None = None, time_column: str | None = None,
+                  test_share: float = 0.3, seed: int = 42, max_rows: int | None = MAX_PILOT_ROWS) -> PreparedSplit:
+    """Find label/time columns, split by time (or stratified), impute medians and scale on train only."""
+    if max_rows and len(df) > max_rows:
+        raise PilotError(f"Please upload at most {max_rows:,} rows.")
     cols = [str(c) for c in df.columns]
     df = df.set_axis(cols, axis=1)
     label = _find_column(cols, label_column, LABEL_CANDIDATES)
@@ -185,37 +189,72 @@ def run_pilot(df: pd.DataFrame, label_column: str | None = None, time_column: st
     X_tr = np.where(np.isnan(X_tr), med, X_tr)
     X_te = np.where(np.isnan(X_te), med, X_te)
     scaler = StandardScaler().fit(X_tr)
-    X_tr, X_te = scaler.transform(X_tr), np.clip(scaler.transform(X_te), -10, 10)
+    return PreparedSplit(scaler.transform(X_tr), y_tr, np.clip(scaler.transform(X_te), -10, 10), y_te,
+                         numeric, dropped, split, len(df))
 
-    result = PilotResult(n_rows=len(df), n_train=len(tr), n_test=len(te), fraud_test=int(y_te.sum()),
-                         features=numeric, dropped_columns=dropped, split=split)
-    # Ensemble of independently trained QNNs (different initialisation, shuffling and negative
-    # subsample); average their probabilities. Single QNN runs vary a lot; the average is stable.
-    q_scores = np.zeros(len(te))
+
+def qnn_scores(s: PreparedSplit, n_qubits: int = 4, n_layers: int = 2, epochs: int = 4,
+               max_train_rows: int = 15_000, seed: int = 42, reupload: bool = True,
+               ensemble: int = 5) -> np.ndarray:
+    """Test-set fraud probabilities from an ensemble of independently trained QNNs.
+
+    Members differ in initialisation, shuffling and negative subsample; their probabilities are
+    averaged. Single QNN runs vary a lot; the average is stable.
+    """
+    q = np.zeros(len(s.y_test))
     members = max(1, int(ensemble))
+    X_te = torch.tensor(s.X_test, dtype=torch.float32)
     for i in range(members):
         rng = np.random.default_rng(seed + i)
-        idx = np.arange(len(y_tr))
+        idx = np.arange(len(s.y_train))
         if len(idx) > max_train_rows:  # keep every fraud case, subsample the rest (speed on free CPUs)
-            pos = idx[y_tr == 1]
-            neg = rng.choice(idx[y_tr == 0], size=max(max_train_rows - len(pos), 1), replace=False)
+            pos = idx[s.y_train == 1]
+            neg = rng.choice(idx[s.y_train == 0], size=max(max_train_rows - len(pos), 1), replace=False)
             idx = np.concatenate([pos, neg])
-        qnn = _train_qnn(X_tr[idx], y_tr[idx], n_qubits, n_layers, epochs, seed + i, reupload)
+        qnn = _train_qnn(s.X_train[idx], s.y_train[idx], n_qubits, n_layers, epochs, seed + i, reupload)
         with torch.no_grad():
-            q_scores += qnn.predict_proba(torch.tensor(X_te, dtype=torch.float32)).numpy().ravel() / members
-    name = f"QuantumWallop QNN ({n_qubits} qubits" + (f", ensemble of {members}" if members > 1 else "") + ", quantum)"
-    result.models[name] = _evaluate(y_te, q_scores)
+            q += qnn.predict_proba(X_te).numpy().ravel() / members
+    return q
 
-    classical: dict[str, Any] = {
+
+def qnn_name(n_qubits: int = 4, ensemble: int = 5) -> str:
+    """Display name of the pilot QNN."""
+    return f"QuantumWallop QNN ({n_qubits} qubits" + (f", ensemble of {ensemble}" if ensemble > 1 else "") + ", quantum)"
+
+
+def run_pilot(df: pd.DataFrame, label_column: str | None = None, time_column: str | None = None,
+              test_share: float = 0.3, n_qubits: int = 4, n_layers: int = 2, epochs: int = 4,
+              max_train_rows: int = 15_000, seed: int = 42, reupload: bool = True,
+              ensemble: int = 5) -> PilotResult:
+    """Train on the earlier part of ``df``, test on the later part, compare QNN with classical models.
+
+    With a time column the split is by time (no peeking into the future); without one it is a
+    stratified random split. Non-numeric columns other than the label are ignored. The QNN uses
+    data re-uploading by default: on Elliptic it beat the plain circuit (PR-AUC 0.63 vs 0.52 here).
+    ``ensemble`` QNNs are trained and averaged (default 5): chosen on a validation period of Elliptic,
+    where the average lifted PR-AUC from 0.68 (single QNN) to 0.92.
+    """
+    t0 = time.time()
+    s = prepare_split(df, label_column, time_column, test_share, seed)
+    result = PilotResult(n_rows=s.n_rows, n_train=len(s.y_train), n_test=len(s.y_test),
+                         fraud_test=int(s.y_test.sum()), features=s.features,
+                         dropped_columns=s.dropped_columns, split=s.split)
+    q = qnn_scores(s, n_qubits, n_layers, epochs, max_train_rows, seed, reupload, ensemble)
+    result.models[qnn_name(n_qubits, max(1, int(ensemble)))] = _evaluate(s.y_test, q)
+    for name, clf in classical_models(seed).items():
+        clf.fit(s.X_train, s.y_train)
+        result.models[name] = _evaluate(s.y_test, clf.predict_proba(s.X_test)[:, 1])
+    result.seconds = round(time.time() - t0, 1)
+    return result
+
+
+def classical_models(seed: int = 42) -> dict[str, Any]:
+    """The classical models every pilot is compared with."""
+    return {
         "Gradient boosting (classical)": HistGradientBoostingClassifier(
             max_iter=300, learning_rate=0.1, class_weight="balanced", random_state=seed),
         "Logistic regression (classical)": LogisticRegression(class_weight="balanced", max_iter=2000),
     }
-    for name, clf in classical.items():
-        clf.fit(X_tr, y_tr)
-        result.models[name] = _evaluate(y_te, clf.predict_proba(X_te)[:, 1])
-    result.seconds = round(time.time() - t0, 1)
-    return result
 
 
 def report_markdown(r: PilotResult) -> str:
