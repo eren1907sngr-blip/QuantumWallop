@@ -3,6 +3,7 @@
     GET  /api/health          liveness + loaded models
     GET  /api/models          models, their input features and test metrics
     POST /api/score           {"model": "card", "transactions": [[...], ...] or [{"V1": ..}, ...]}
+    GET  /api/leaderboard     latest live leaderboard (every model, same time split)
 
 Set ``API_KEY`` to require an ``X-API-Key`` header on ``/api/score``.
 Research demo, not financial advice.
@@ -19,6 +20,7 @@ from fastapi import APIRouter, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from .app_core import LoadedModel
+from .leaderboard import fetch_leaderboard
 from .scoring import MAX_ROWS, raw_feature_names, rows_from_records, score_rows
 
 DISCLAIMER = "Research demo, not financial advice."
@@ -66,6 +68,13 @@ def build_router(models: dict[str, LoadedModel]) -> APIRouter:
                         "test_metrics": _json_safe({k: v for k, v in test.items()
                                                     if k in ("roc_auc", "pr_auc", "fraud_caught_at_alert_rate")})}
         return {"models": out, "disclaimer": DISCLAIMER}
+
+    @router.get("/leaderboard")
+    def leaderboard() -> dict[str, Any]:
+        data = fetch_leaderboard()
+        if data is None:
+            raise HTTPException(status_code=503, detail="leaderboard not published yet or unreachable")
+        return _json_safe(data)
 
     @router.post("/score")
     def score(req: ScoreRequest, x_api_key: str | None = Header(default=None)) -> dict[str, Any]:
