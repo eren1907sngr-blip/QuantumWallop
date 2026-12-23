@@ -1,0 +1,57 @@
+"""Pilot report: train on a prospect's earlier rows, test on later rows (offline, synthetic data)."""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from src.pilot import PilotError, alert_stats, report_markdown, run_pilot, sample_pilot_frame
+
+
+@pytest.fixture(scope="module")
+def sample() -> pd.DataFrame:
+    return sample_pilot_frame(n_rows=2500)
+
+
+def test_alert_stats_counts_top_share() -> None:
+    y = np.array([1, 0, 1, 0, 0, 0, 0, 0, 0, 0])
+    s = np.array([0.9, 0.8, 0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+    st = alert_stats(y, s, 0.2)  # top 2 rows
+    assert st == {"alerts": 2, "caught": 1, "recall": 0.5, "precision": 0.5}
+
+
+def test_run_pilot_time_split_and_report(sample: pd.DataFrame) -> None:
+    r = run_pilot(sample, epochs=1)
+    assert "timestamp" in r.split
+    assert r.n_train + r.n_test == len(sample)
+    assert "transaction_id" in r.dropped_columns and "is_fraud" not in r.features
+    assert len(r.models) == 3
+    for m in r.models.values():
+        assert 0.0 <= m["pr_auc"] <= 1.0
+        assert m["1%"]["alerts"] == round(0.01 * r.n_test)
+    md = report_markdown(r)
+    assert "riskiest 1%" in md and "not financial advice" in md
+
+
+def test_run_pilot_random_split_and_text_labels(sample: pd.DataFrame) -> None:
+    df = sample.drop(columns=["timestamp"]).rename(columns={"is_fraud": "Outcome"})
+    df["Outcome"] = np.where(df["Outcome"] == 1, "fraud", "legit")
+    r = run_pilot(df, label_column="outcome", epochs=1)
+    assert r.split.startswith("random")
+
+
+def test_pilot_errors_are_explained(sample: pd.DataFrame) -> None:
+    with pytest.raises(PilotError, match="label"):
+        run_pilot(sample.drop(columns=["is_fraud"]))
+    with pytest.raises(PilotError, match="not found"):
+        run_pilot(sample, label_column="nope")
+    few = sample.copy()
+    few["is_fraud"] = 0
+    few.loc[:3, "is_fraud"] = 1
+    with pytest.raises(PilotError, match="fraud cases"):
+        run_pilot(few)
+    bad = sample.copy()
+    bad["is_fraud"] = bad["is_fraud"] * 2
+    with pytest.raises(PilotError, match="0/1"):
+        run_pilot(bad)

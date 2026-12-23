@@ -173,6 +173,18 @@ Transactions can be lists of raw values (in the order `/api/models` gives) or `{
 Set `API_KEY` on the server to require an `X-API-Key` header. Run locally with `python app.py` or
 `uvicorn app:app`.
 
+### Pilot report (try it on your own history)
+
+The **Pilot report** tab answers a fraud team's first question before any integration: "what would this
+have caught on our data?" Upload past transactions (up to 50,000 rows) with numeric columns and a 0/1 fraud
+label. With a time column the models train on the earliest 70% and are tested on the latest 30%, as in
+production. The report shows how many known fraud cases land in the riskiest 1% and 5%, the share of
+alerts that were fraud, and PR-AUC, for a 4-qubit QNN (data re-uploading) next to gradient boosting and
+logistic regression on the same split. Nothing is stored. In Python: `src.pilot.run_pilot(df)`.
+
+On the public Elliptic data (46,564 transactions, time split, about 8 s on CPU) the pilot QNN put 132 of
+879 known illicit transactions in its top 1% (94% of alerts real; gradient boosting 140, 100%).
+
 ### Run it on your own servers (Docker)
 
 For pilots where transaction data must stay in-house, the same server ships as a container image:
