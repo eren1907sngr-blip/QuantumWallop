@@ -22,6 +22,7 @@ import pandas as pd
 
 from src.api import build_api
 from src.app_core import MAX_MESSAGE_CHARS, RoomStore, load_models, respond_in_room
+from src.pilot import MAX_PILOT_ROWS, PilotError, report_markdown, run_pilot, sample_pilot_frame
 from src.scoring import MAX_ROWS, raw_feature_names, score_frame
 
 MODELS = load_models()
@@ -89,6 +90,31 @@ def score_file(file, model_key: str):
     return preview, str(path), summary
 
 
+def pilot_report(file, label_col: str, time_col: str):
+    """Pilot tab: train on the prospect's earlier labelled rows, test on later ones, return the report."""
+    if file is None:
+        return "Upload a CSV first, or download the sample below and upload it.", None
+    try:
+        df = pd.read_csv(file if isinstance(file, str) else file.name, nrows=MAX_PILOT_ROWS + 1)
+        result = run_pilot(df, label_column=(label_col or "").strip() or None,
+                           time_column=(time_col or "").strip() or None)
+    except PilotError as exc:
+        return f"Can't run a pilot on this file: {exc}", None
+    except Exception as exc:  # unreadable file
+        return f"Couldn't read this file: {exc}", None
+    report = report_markdown(result)
+    path = Path(tempfile.mkdtemp()) / "quantumwallop_pilot_report.md"
+    path.write_text(report, encoding="utf-8")
+    return report, str(path)
+
+
+def pilot_sample():
+    """A synthetic labelled history to try the pilot tab without real data."""
+    path = Path(tempfile.mkdtemp()) / "quantumwallop_pilot_sample.csv"
+    sample_pilot_frame().to_csv(path, index=False)
+    return gr.update(value=str(path), visible=True)
+
+
 def on_load(request: gr.Request):
     room = RoomStore.normalize(request.query_params.get("room", "main")) if request else "main"
     if not ROOMS.get(room):
@@ -128,6 +154,26 @@ phone and laptop with the same room to chat on both.</div></div></div>''')
         csv_out = gr.File(label="Download scored CSV")
         preview = gr.Dataframe(label="Highest-risk rows (top 50)", wrap=True)
         score_btn.click(score_file, [csv_in, model_pick], [preview, csv_out, summary])
+    with gr.Tab("Pilot report"):
+        gr.Markdown(
+            "See what QuantumWallop would have caught on **your own** past transactions. Upload a CSV "
+            f"(up to {MAX_PILOT_ROWS:,} rows) with numeric columns and a fraud label column (0/1). With a "
+            "time column, models train on the earlier rows and are tested on the later ones, the way it "
+            "would work in production. You get how many known fraud cases land in the riskiest 1% of "
+            "alerts, next to classical models on the same split. Runs in memory; nothing is stored.")
+        with gr.Row():
+            pilot_in = gr.File(label="Labelled transactions CSV", file_types=[".csv"], scale=3)
+            with gr.Column(scale=2):
+                pilot_label = gr.Textbox(label="Label column (blank = auto: is_fraud, fraud, label...)")
+                pilot_time = gr.Textbox(label="Time column (blank = auto: timestamp, date, time...)")
+        with gr.Row():
+            pilot_btn = gr.Button("Run pilot", variant="primary")
+            sample_btn = gr.Button("Get a sample CSV")
+        sample_out = gr.File(label="Sample labelled history (synthetic)", visible=False)
+        pilot_md = gr.Markdown()
+        pilot_out = gr.File(label="Download report (Markdown)")
+        pilot_btn.click(pilot_report, [pilot_in, pilot_label, pilot_time], [pilot_md, pilot_out])
+        sample_btn.click(pilot_sample, None, sample_out)
     with gr.Tab("API"):
         gr.Markdown(
             "Score transactions from your own systems over HTTP. Interactive docs: [/docs](/docs).\n\n"

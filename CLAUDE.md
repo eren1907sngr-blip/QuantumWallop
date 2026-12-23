@@ -21,6 +21,7 @@ Part of the Atmaca brand; project page https://quantumwallop.atmaca.company.
 - `src/baselines.py`: logistic regression / MLP / XGBoost on the same splits; always report QNN results next to these.
 - `app.py` + `src/app_core.py`: Gradio chat UI; rooms are shared in memory so phone + laptop see one conversation (`gr.Timer` polling). Loads the card + Bitcoin models from HF (`use bitcoin`/`use card` per room); verdicts list top-3 gradient×input drivers. Gradio 6 API (css/theme go to `launch()`).
 - `src/scoring.py` (batch scoring: probability, risk, drivers; CSV frames) + `src/api.py` (FastAPI `/api/score`, `/api/models`, `/api/health`; optional `API_KEY`). `app.py` mounts Gradio on the FastAPI app (`uvicorn app:app`).
+- `src/pilot.py`: pilot report on a prospect's own labelled CSV (train earlier rows, test later; QNN vs gradient boosting / LR; top-1% catch + precision). App tab "Pilot report".
 - `src/metrics.py`: fraud caught at 0.5/1/5% alert rate (test metrics, baselines, model card, API).
 - `Dockerfile` + `.github/workflows/docker.yml`: scoring-server image at ghcr.io/eren1907sngr-blip/quantumwallop (on-prem pilots).
 - Hosting: Render free tier via `render.yaml` + `requirements-app.txt` (CPU torch). `scripts/deploy_space.py` targets HF Spaces, which now need HF PRO for Gradio.
