@@ -63,7 +63,12 @@ def _load_creditcard() -> tuple[pd.DataFrame, str, str | None]:
     X, y = _load_openml(1597, "Class")
     df = X.copy()
     df["Class"] = y.to_numpy()
-    return df, "Class", "Time"
+    if "Time" in df.columns:
+        return df, "Class", "Time"
+    # The OpenML copy drops the Time column but keeps the original chronological row order
+    # (two days of transactions), so row order is the time axis.
+    df["row_order"] = np.arange(len(df))
+    return df, "Class", "row_order"
 
 
 #: name -> (description, loader returning (frame, label column, time column))
