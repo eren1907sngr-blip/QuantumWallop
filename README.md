@@ -188,8 +188,7 @@ alerts that were fraud, and PR-AUC, for the QNN next to gradient boosting and lo
 same split. Nothing is stored. A chart shows how much fraud each model catches as the team
 reviews more transactions, and the report downloads as a single web page you can forward or print to PDF.
 With an amount column it also adds up the money: how much of the total
-fraud amount sits in the riskiest 1%. It also shows the result of reviewing by **expected loss** (fraud
-probability times amount) instead of by risk alone, for every model. No data at hand? **Try it on sample data** runs a pilot on a synthetic sample in one click.
+fraud amount sits in the riskiest 1%. No data at hand? **Try it on sample data** runs a pilot on a synthetic sample in one click.
 In Python: `src.pilot.run_pilot(df)`, then `src.pilot_html.report_html(result)`.
 
 The pilot QNN is an **ensemble of five 4-qubit re-uploading QNNs** whose probabilities are averaged. Single
@@ -215,7 +214,8 @@ alone in our tests.
 
 Every model, quantum and classical, is re-trained and re-tested on the same time split **every day and
 after every code change** by the [Leaderboard workflow](.github/workflows/leaderboard.yml): Bitcoin
-(Elliptic), credit card and a synthetic sample. The ranking (fraud caught in the riskiest 1%, then PR-AUC)
+(Elliptic), credit card and a synthetic sample. The ranking (fraud caught in the riskiest 1%, then PR-AUC;
+with the share of the fraud amount where the data has amounts)
 is published to the [`leaderboard` branch](https://github.com/eren1907sngr-blip/QuantumWallop/tree/leaderboard)
 (`LEADERBOARD.md`, `leaderboard.json`, and `history.jsonl` with one line per run). The app's
 **Leaderboard** tab and `GET /api/leaderboard` read it from there, so they update without a redeploy.
