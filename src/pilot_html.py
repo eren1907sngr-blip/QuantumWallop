@@ -128,10 +128,19 @@ def headline(r: PilotResult) -> str:
 def report_body(r: PilotResult, extra: str = "") -> str:
     """The report itself, for the app or the page. ``extra`` is trusted HTML placed under the headline."""
     money = r.fraud_value > 0
-    value_head = "<th>Fraud amount<br>caught (top 1%)</th>" if money else ""
-    value_cells = {n: f"<td>{m['1%']['value'] / r.fraud_value:.0%}</td>" if money else "" for n, m in r.models.items()}
+    value_table = ""
+    if money:
+        cells = "".join(
+            f"<tr><td>{escape(n)}</td><td>{m['1%']['value'] / r.fraud_value:.0%}</td>"
+            f"<td>{m['1%']['value_by_loss'] / r.fraud_value:.0%}</td><td>{m['1%']['caught_by_loss']} of {r.fraud_test}</td></tr>"
+            for n, m in r.models.items())
+        value_table = f"""<h2>Fraud amount caught in the top 1%</h2>
+<div class="scroll"><table><thead><tr><th>Model</th><th>Riskiest<br>first</th><th>Highest expected<br>loss first</th>
+<th>Cases caught<br>that way</th></tr></thead><tbody>{cells}</tbody></table></div>
+<p class="small">Expected loss is the fraud probability times the amount. Reviewing in that order protects more money
+when amounts vary a lot, usually at the cost of missing small cases.</p>"""
     rows = "".join(
-        f"<tr><td>{escape(name)}</td><td>{m['1%']['caught']} of {r.fraud_test}</td>{value_cells[name]}<td>{m['1%']['precision']:.0%}</td>"
+        f"<tr><td>{escape(name)}</td><td>{m['1%']['caught']} of {r.fraud_test}</td><td>{m['1%']['precision']:.0%}</td>"
         f"<td>{m['5%']['recall']:.1%}</td><td>{m['pr_auc']:.3f}</td></tr>" for name, m in r.models.items())
     facts = [f"Split: {r.split}.",
              f"Trained on {r.n_train:,} transactions, tested on {r.n_test:,} the models had not seen.",
@@ -151,10 +160,11 @@ def report_body(r: PilotResult, extra: str = "") -> str:
 {extra}
 {chart_html(r)}
 <h2>Results by model</h2>
-<div class="scroll"><table><thead><tr><th>Model</th><th>Fraud caught<br>(top 1%)</th>{value_head}<th>Alerts that<br>were fraud</th>
+<div class="scroll"><table><thead><tr><th>Model</th><th>Fraud caught<br>(top 1%)</th><th>Alerts that<br>were fraud</th>
 <th>Fraud caught<br>(top 5%)</th><th>PR-AUC</th></tr></thead><tbody>{rows}</tbody></table></div>
 <p class="small">PR-AUC summarises ranking quality over all thresholds: 1.0 is perfect, random equals the fraud rate.
 The dashed line in the chart is the most any model could catch at that review size.</p>
+{value_table}
 <h2>How this was tested</h2>
 <ul>{items}</ul>
 <p class="small">Research demo, not financial advice. The quantum circuit runs on a classical simulator, and results on a

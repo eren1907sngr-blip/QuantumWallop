@@ -68,3 +68,12 @@ def test_benchmark_dataset_small(monkeypatch) -> None:
     d = benchmark_dataset("synthetic")
     assert d["n_test"] == 450 and d["rows"][0]["rank"] == 1
     assert any(r["quantum"] for r in d["rows"]) and any(not r["quantum"] for r in d["rows"])
+
+
+def test_benchmark_reports_amounts_when_present(monkeypatch) -> None:
+    monkeypatch.setitem(lbmod.DATASETS, "synthetic", (
+        "tiny", lambda: (sample_pilot_frame(n_rows=1500, amounts=True), "is_fraud", "timestamp")))
+    monkeypatch.setattr(lbmod, "qnn_scores", lambda s, **kw: np.random.default_rng(0).random(len(s.y_test)))
+    d = benchmark_dataset("synthetic")
+    assert all(0 <= r["amount_by_loss_1pct"] <= 1 for r in d["rows"])
+    assert "Expected loss first" in leaderboard_markdown({"updated_at": "2026-12-23T03:00:00Z", "datasets": {"s": d}})

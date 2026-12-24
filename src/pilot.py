@@ -148,6 +148,32 @@ def value_caught(y: np.ndarray, scores: np.ndarray, amounts: np.ndarray, rate: f
     return float((amounts[top] * y[top]).sum())
 
 
+def balance_weight(y: np.ndarray) -> float:
+    """Legitimate cases per fraud case: how much class-balanced training inflates the fraud odds."""
+    pos = max(1, int(y.sum()))
+    return max(1.0, (len(y) - pos) / pos)
+
+
+def expected_loss(scores: np.ndarray, amounts: np.ndarray, odds_weight: float = 1.0) -> np.ndarray:
+    """Fraud probability times amount, for reviewing the costliest risks first.
+
+    Models trained with extra weight on fraud report odds that are too high by about ``odds_weight``.
+    That does not change a ranking by risk, but it does once risk is multiplied by the amount, so the
+    odds are divided by it first.
+    """
+    p = np.clip(scores, 1e-9, 1 - 1e-9)
+    odds = p / (1 - p) / odds_weight
+    return odds / (1 + odds) * amounts
+
+
+def money_stats(y: np.ndarray, scores: np.ndarray, amounts: np.ndarray, odds_weight: float,
+                rate: float) -> dict[str, float]:
+    """Fraud amount in the top ``rate`` share, reviewing by risk or by expected loss; cases for the latter."""
+    by_loss = expected_loss(scores, amounts, odds_weight)
+    return {"value": value_caught(y, scores, amounts, rate), "value_by_loss": value_caught(y, by_loss, amounts, rate),
+            "caught_by_loss": int(alert_stats(y, by_loss, rate)["caught"])}
+
+
 def _catch_curve(y: np.ndarray, scores: np.ndarray) -> list[float]:
     """Share of known fraud caught at each review share in ``CURVE_RATES``."""
     return [alert_stats(y, scores, rate)["recall"] for rate in CURVE_RATES]
@@ -296,6 +322,13 @@ def qnn_scores(s: PreparedSplit, n_qubits: int = 4, n_layers: int = 2, epochs: i
     return q
 
 
+def qnn_odds_weight(y_train: np.ndarray, max_train_rows: int = 15_000) -> float:
+    """How much ``qnn_scores`` inflates fraud odds: square-root class weight, then dropped legitimate rows."""
+    pos, neg = max(1, int(y_train.sum())), int((y_train == 0).sum())
+    kept = max(max_train_rows - pos, 1) if len(y_train) > max_train_rows else neg
+    return max(1.0, (kept / pos) ** 0.5 * neg / max(1, kept))
+
+
 def qnn_name(n_qubits: int = 4, ensemble: int = 5) -> str:
     """Display name of the pilot QNN."""
     return f"QuantumWallop QNN ({n_qubits} qubits" + (f", ensemble of {ensemble}" if ensemble > 1 else "") + ", quantum)"
@@ -324,19 +357,20 @@ def run_pilot(df: pd.DataFrame, label_column: str | None = None, time_column: st
     if s.amount_test is not None:
         result.amount_column, result.fraud_value = s.amount_column, float((s.amount_test * s.y_test).sum())
 
-    def add(name: str, scores: np.ndarray) -> None:
+    def add(name: str, scores: np.ndarray, odds_weight: float) -> None:
         result.models[name] = _evaluate(s.y_test, scores)
         result.curves[name] = _catch_curve(s.y_test, scores)
         if s.amount_test is not None:
             for rate in PILOT_RATES:
-                result.models[name][rate_label(rate)]["value"] = value_caught(s.y_test, scores, s.amount_test, rate)
+                result.models[name][rate_label(rate)].update(
+                    money_stats(s.y_test, scores, s.amount_test, odds_weight, rate))
 
     if progress:
         progress(ensemble / (ensemble + 1), "Training classical models")
-    add(qnn_name(n_qubits, max(1, int(ensemble))), q)
+    add(qnn_name(n_qubits, max(1, int(ensemble))), q, qnn_odds_weight(s.y_train, max_train_rows))
     for name, clf in classical_models(seed).items():
         clf.fit(s.X_train, s.y_train)
-        add(name, clf.predict_proba(s.X_test)[:, 1])
+        add(name, clf.predict_proba(s.X_test)[:, 1], balance_weight(s.y_train))
     result.seconds = round(time.time() - t0, 1)
     return result
 
@@ -355,8 +389,11 @@ def value_sentence(r: PilotResult) -> str | None:
     if r.fraud_value <= 0:
         return None
     caught, *others = [m["1%"]["value"] for m in r.models.values()]
+    by_loss, *others_by_loss = [m["1%"]["value_by_loss"] for m in r.models.values()]
     return (f"By amount ('{r.amount_column}'), those cases add up to {caught:,.0f} of {r.fraud_value:,.0f} "
-            f"in known fraud ({caught / r.fraud_value:.0%}); best classical model: {max(others) / r.fraud_value:.0%}.")
+            f"in known fraud ({caught / r.fraud_value:.0%}); best classical model: {max(others) / r.fraud_value:.0%}. "
+            f"Reviewing by expected loss (risk x amount) instead: {by_loss / r.fraud_value:.0%}; "
+            f"best classical model: {max(others_by_loss) / r.fraud_value:.0%}.")
 
 
 def report_markdown(r: PilotResult) -> str:
@@ -379,8 +416,10 @@ def report_markdown(r: PilotResult) -> str:
         lines.append(f"| {name} | {a1['caught']} of {r.fraud_test} ({a1['recall']:.1%}) | {a1['precision']:.0%} "
                      f"| {a5['recall']:.1%} | {m['pr_auc']:.3f} |")
     if value := value_sentence(r):
-        lines += ["", f"{value} Share of the fraud amount caught in the top 1%: "
-                  + ", ".join(f"{n} {m['1%']['value'] / r.fraud_value:.0%}" for n, m in r.models.items()) + "."]
+        lines += ["", value, "", "| Model | Fraud amount caught, by risk | Fraud amount caught, by expected loss |",
+                  "|---|---|---|"]
+        lines += [f"| {n} | {m['1%']['value'] / r.fraud_value:.0%} | {m['1%']['value_by_loss'] / r.fraud_value:.0%} "
+                  f"({m['1%']['caught_by_loss']} cases) |" for n, m in r.models.items()]
     best_possible = min(1.0, k1 / r.fraud_test)
     lines += [
         "",

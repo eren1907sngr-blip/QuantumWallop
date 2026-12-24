@@ -32,9 +32,12 @@ from .pilot import (
     PILOT_RATES,
     PreparedSplit,
     _evaluate,
+    balance_weight,
     classical_models,
+    money_stats,
     prepare_split,
     qnn_name,
+    qnn_odds_weight,
     qnn_scores,
     sample_pilot_frame,
 )
@@ -123,15 +126,23 @@ def benchmark_dataset(name: str, seed: int = 42) -> dict[str, Any]:
     desc, loader = DATASETS[name]
     df, label, tcol = loader()
     s = prepare_split(df, label, tcol, seed=seed, max_rows=None)
+    total = float((s.amount_test * s.y_test).sum()) if s.amount_test is not None else 0.0
     rows = []
     for model, (quantum, fn) in _models(seed).items():
         t0 = time.time()
-        m = _evaluate(s.y_test, fn(s))
+        scores = fn(s)
+        m = _evaluate(s.y_test, scores)
         a1, a5 = m[rate_label(PILOT_RATES[0])], m[rate_label(PILOT_RATES[1])]
         rows.append({"model": model, "quantum": quantum, "caught_1pct": a1["caught"],
                      "recall_1pct": a1["recall"], "precision_1pct": a1["precision"],
                      "recall_5pct": a5["recall"], "pr_auc": m["pr_auc"], "roc_auc": m["roc_auc"],
                      "seconds": round(time.time() - t0, 1)})
+        if s.amount_test is not None and total > 0:
+            weight = qnn_odds_weight(s.y_train) if quantum else (
+                1.0 if model.startswith("Small neural network") else balance_weight(s.y_train))
+            money = money_stats(s.y_test, scores, s.amount_test, weight, PILOT_RATES[0])
+            rows[-1].update(amount_1pct=money["value"] / total, amount_by_loss_1pct=money["value_by_loss"] / total,
+                            caught_by_loss_1pct=money["caught_by_loss"])
         print(f"[{name}] {model}: top1% {a1['caught']} PR-AUC {m['pr_auc']:.3f}", flush=True)
     alerts = max(1, int(round(0.01 * len(s.y_test))))
     return {"description": desc, "split": s.split, "n_test": len(s.y_test),
@@ -172,6 +183,15 @@ def leaderboard_markdown(lb: dict[str, Any]) -> str:
             name = f"**{r['model']}**" if r["quantum"] else r["model"]
             lines.append(f"| {r['rank']} | {name} | {r['caught_1pct']:,} ({r['recall_1pct']:.1%}) | "
                          f"{r['precision_1pct']:.0%} | {r['recall_5pct']:.1%} | {r['pr_auc']:.3f} |")
+        paid = [r for r in d["rows"] if "amount_1pct" in r]
+        if paid:
+            lines += ["", "Share of the fraud **amount** in the top 1%, reviewing the riskiest first or the highest "
+                      "expected loss (risk x amount) first:", "",
+                      "| Model | Riskiest first | Expected loss first | Cases caught that way |", "|---|---|---|---|"]
+            for r in sorted(paid, key=lambda r: -r["amount_by_loss_1pct"]):
+                name = f"**{r['model']}**" if r["quantum"] else r["model"]
+                lines.append(f"| {name} | {r['amount_1pct']:.1%} | {r['amount_by_loss_1pct']:.1%} "
+                             f"| {r['caught_by_loss_1pct']:,} |")
     for n, err in lb.get("errors", {}).items():
         lines += ["", f"_{n}: not updated this run ({err[:120]})._"]
     lines += ["", f"<sub>{lb.get('disclaimer', DISCLAIMER)} Quantum models in bold.</sub>"]

@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.pilot import CURVE_RATES, PilotError, alert_stats, report_markdown, run_pilot, sample_pilot_frame, value_caught
+from src.pilot import CURVE_RATES, PilotError, alert_stats, expected_loss, qnn_odds_weight, report_markdown, run_pilot, sample_pilot_frame, value_caught
 from src.pilot_html import headline, report_html
 
 
@@ -124,3 +124,15 @@ def test_report_shows_money_only_when_amounts_exist(sample: pd.DataFrame) -> Non
     assert "Fraud amount" in report_html(r) and "in known fraud" in report_markdown(r)
     with pytest.raises(PilotError, match="not numeric"):
         run_pilot(df, amount_column="transaction_id", epochs=1, ensemble=1)
+
+
+def test_expected_loss_undoes_class_weighting() -> None:
+    true_p = np.array([0.01, 0.2])
+    odds = true_p / (1 - true_p) * 50  # what a model trained with 50x fraud weight reports
+    np.testing.assert_allclose(expected_loss(odds / (1 + odds), np.array([1000.0, 10.0]), 50), [10.0, 2.0])
+
+
+def test_qnn_odds_weight_counts_class_weight_and_dropped_rows() -> None:
+    y = np.array([1] * 100 + [0] * 900)
+    assert qnn_odds_weight(y) == pytest.approx(3.0)                         # sqrt(900 / 100)
+    assert qnn_odds_weight(y, max_train_rows=500) == pytest.approx(4.5)     # sqrt(400 / 100) * 900 / 400
