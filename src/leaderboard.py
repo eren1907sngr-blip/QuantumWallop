@@ -37,6 +37,7 @@ from .pilot import (
     qnn_name,
     qnn_scores,
     sample_pilot_frame,
+    value_caught,
 )
 
 DEFAULT_URL = ("https://raw.githubusercontent.com/eren1907sngr-blip/QuantumWallop/"
@@ -123,15 +124,19 @@ def benchmark_dataset(name: str, seed: int = 42) -> dict[str, Any]:
     desc, loader = DATASETS[name]
     df, label, tcol = loader()
     s = prepare_split(df, label, tcol, seed=seed, max_rows=None)
+    total = float((s.amount_test * s.y_test).sum()) if s.amount_test is not None else 0.0
     rows = []
     for model, (quantum, fn) in _models(seed).items():
         t0 = time.time()
-        m = _evaluate(s.y_test, fn(s))
+        scores = fn(s)
+        m = _evaluate(s.y_test, scores)
         a1, a5 = m[rate_label(PILOT_RATES[0])], m[rate_label(PILOT_RATES[1])]
         rows.append({"model": model, "quantum": quantum, "caught_1pct": a1["caught"],
                      "recall_1pct": a1["recall"], "precision_1pct": a1["precision"],
                      "recall_5pct": a5["recall"], "pr_auc": m["pr_auc"], "roc_auc": m["roc_auc"],
                      "seconds": round(time.time() - t0, 1)})
+        if total > 0:
+            rows[-1]["amount_1pct"] = value_caught(s.y_test, scores, s.amount_test, PILOT_RATES[0]) / total
         print(f"[{name}] {model}: top1% {a1['caught']} PR-AUC {m['pr_auc']:.3f}", flush=True)
     alerts = max(1, int(round(0.01 * len(s.y_test))))
     return {"description": desc, "split": s.split, "n_test": len(s.y_test),
@@ -163,14 +168,17 @@ def leaderboard_markdown(lb: dict[str, Any]) -> str:
              + ". Every model trains on the earlier transactions and is tested on the later ones. "
              "Ranked by known fraud caught when reviewing the riskiest 1%, then PR-AUC."]
     for d in lb["datasets"].values():
+        paid = all("amount_1pct" in r for r in d["rows"])  # only datasets with transaction amounts
         lines += ["", f"## {d['description']}", "",
                   f"{d['n_test']:,} test transactions, {d['fraud_test']:,} known fraud. Top 1% = "
                   f"{d['alerts_1pct']:,} alerts; the most any model can catch there is {d['max_caught_1pct']:,}.", "",
-                  "| Rank | Model | Fraud caught (top 1%) | Alerts that were fraud | Caught in top 5% | PR-AUC |",
-                  "|---|---|---|---|---|---|"]
+                  f"| Rank | Model | Fraud caught (top 1%) |{' Fraud amount caught (top 1%) |' if paid else ''}"
+                  " Alerts that were fraud | Caught in top 5% | PR-AUC |",
+                  "|---|---|---|---|---|---|" + ("---|" if paid else "")]
         for r in d["rows"]:
             name = f"**{r['model']}**" if r["quantum"] else r["model"]
             lines.append(f"| {r['rank']} | {name} | {r['caught_1pct']:,} ({r['recall_1pct']:.1%}) | "
+                         + (f"{r['amount_1pct']:.1%} | " if paid else "") +
                          f"{r['precision_1pct']:.0%} | {r['recall_5pct']:.1%} | {r['pr_auc']:.3f} |")
     for n, err in lb.get("errors", {}).items():
         lines += ["", f"_{n}: not updated this run ({err[:120]})._"]

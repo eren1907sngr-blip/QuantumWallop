@@ -214,7 +214,8 @@ alone in our tests.
 
 Every model, quantum and classical, is re-trained and re-tested on the same time split **every day and
 after every code change** by the [Leaderboard workflow](.github/workflows/leaderboard.yml): Bitcoin
-(Elliptic), credit card and a synthetic sample. The ranking (fraud caught in the riskiest 1%, then PR-AUC)
+(Elliptic), credit card and a synthetic sample. The ranking (fraud caught in the riskiest 1%, then PR-AUC;
+with the share of the fraud amount where the data has amounts)
 is published to the [`leaderboard` branch](https://github.com/eren1907sngr-blip/QuantumWallop/tree/leaderboard)
 (`LEADERBOARD.md`, `leaderboard.json`, and `history.jsonl` with one line per run). The app's
 **Leaderboard** tab and `GET /api/leaderboard` read it from there, so they update without a redeploy.
