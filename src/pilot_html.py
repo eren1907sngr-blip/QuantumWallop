@@ -138,7 +138,7 @@ def report_body(r: PilotResult, extra: str = "") -> str:
 <div class="scroll"><table><thead><tr><th>Model</th><th>Riskiest<br>first</th><th>Highest expected<br>loss first</th>
 <th>Cases caught<br>that way</th></tr></thead><tbody>{cells}</tbody></table></div>
 <p class="small">Expected loss is the fraud probability times the amount. Reviewing in that order protects more money
-when amounts vary a lot, usually at the cost of missing small cases.</p>"""
+when amounts vary a lot, but it can miss smaller cases.</p>"""
     rows = "".join(
         f"<tr><td>{escape(name)}</td><td>{m['1%']['caught']} of {r.fraud_test}</td><td>{m['1%']['precision']:.0%}</td>"
         f"<td>{m['5%']['recall']:.1%}</td><td>{m['pr_auc']:.3f}</td></tr>" for name, m in r.models.items())

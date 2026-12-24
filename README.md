@@ -188,7 +188,8 @@ alerts that were fraud, and PR-AUC, for the QNN next to gradient boosting and lo
 same split. Nothing is stored. A chart shows how much fraud each model catches as the team
 reviews more transactions, and the report downloads as a single web page you can forward or print to PDF.
 With an amount column it also adds up the money: how much of the total
-fraud amount sits in the riskiest 1%. No data at hand? **Try it on sample data** runs a pilot on a synthetic sample in one click.
+fraud amount sits in the riskiest 1%. It also shows the result of reviewing by **expected loss** (fraud
+probability times amount) instead of by risk alone, for every model. No data at hand? **Try it on sample data** runs a pilot on a synthetic sample in one click.
 In Python: `src.pilot.run_pilot(df)`, then `src.pilot_html.report_html(result)`.
 
 The pilot QNN is an **ensemble of five 4-qubit re-uploading QNNs** whose probabilities are averaged. Single
