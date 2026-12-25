@@ -23,7 +23,7 @@ import pandas as pd
 
 from src.api import build_api, mount_mascot_chat
 from src.app_core import MAX_MESSAGE_CHARS, RoomStore, load_models, respond_in_room
-from src.leaderboard import fetch_leaderboard, leaderboard_markdown
+from src.leaderboard import dataset_report, fetch_leaderboard, leaderboard_markdown
 from src.pilot import MAX_PILOT_ROWS, PilotError, PilotResult, report_markdown, run_pilot, sample_pilot_frame
 from src.pilot_html import REPORT_CSS, report_body, report_html
 from src.scoring import MAX_ROWS, raw_feature_names, score_frame
@@ -146,6 +146,14 @@ def pilot_try_sample(progress=gr.Progress()):  # noqa: B008 (Gradio API)
     return _pilot_outputs(_sample_result())
 
 
+def pilot_real_data(name: str):
+    """Pilot tab: the report on a public real dataset, re-run daily with the leaderboard (nothing trains here)."""
+    result = dataset_report(fetch_leaderboard(), name)
+    if result is None:
+        return "This report isn't available right now. Try again in a few minutes.", "", None
+    return _pilot_outputs(result)
+
+
 def pilot_sample():
     """A synthetic labelled history to try the pilot tab without real data."""
     path = Path(tempfile.mkdtemp()) / "quantumwallop_pilot_sample.csv"
@@ -216,6 +224,10 @@ page on your phone and laptop with the same room to chat on both</span>.</div></
                 pilot_amount = gr.Textbox(label="Amount column (blank = auto: amount, amt...)")
         with gr.Row():
             pilot_btn = gr.Button("Run pilot", variant="primary")
+        gr.Markdown("No file at hand? See a finished report on real public data, or run the synthetic sample:")
+        with gr.Row():
+            btc_btn = gr.Button("Real Bitcoin data")
+            card_btn = gr.Button("Real card payments")
             try_btn = gr.Button("Try it on sample data")
             sample_btn = gr.Button("Download the sample CSV")
         sample_out = gr.File(label="Sample labelled history (synthetic)", visible=False)
@@ -223,6 +235,8 @@ page on your phone and laptop with the same room to chat on both</span>.</div></
         pilot_html_out = gr.HTML(apply_default_css=False)
         pilot_out = gr.File(label="Download the report (web page to share or print, and Markdown)", file_count="multiple")
         pilot_btn.click(pilot_report, [pilot_in, pilot_label, pilot_time, pilot_amount], [pilot_md, pilot_html_out, pilot_out])
+        btc_btn.click(lambda: pilot_real_data("elliptic"), None, [pilot_md, pilot_html_out, pilot_out])
+        card_btn.click(lambda: pilot_real_data("creditcard"), None, [pilot_md, pilot_html_out, pilot_out])
         try_btn.click(pilot_try_sample, None, [pilot_md, pilot_html_out, pilot_out])
         sample_btn.click(pilot_sample, None, sample_out)
     with gr.Tab("Leaderboard") as lb_tab:

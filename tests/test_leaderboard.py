@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 import src.leaderboard as lbmod
 from src.leaderboard import benchmark_dataset, history_line, leaderboard_markdown, rank_rows
 from src.pilot import sample_pilot_frame
+from src.pilot_html import report_html
 
 
 def _row(model: str, caught: int, pr: float, quantum: bool = False) -> dict:
@@ -77,6 +78,14 @@ def test_benchmark_reports_fraud_amount_when_present(monkeypatch) -> None:
     monkeypatch.setattr(lbmod, "qnn_scores", lambda s, **kw: np.random.default_rng(0).random(len(s.y_test)))
     d = benchmark_dataset("synthetic")
     assert all(0 <= r["amount_1pct"] <= 1 for r in d["rows"])
+    lb = json.loads(json.dumps({"updated_at": "2026-12-23T03:00:00Z", "datasets": {"s": d}}))
+    lb["datasets"]["s"]["report"]["field_from_a_newer_version"] = 1
+    report = lbmod.dataset_report(lb, "s")
+    for r in d["rows"]:  # the report and the ranking must never disagree
+        if r["model"] in report.models:
+            assert report.models[r["model"]]["1%"]["caught"] == r["caught_1pct"]
+    assert lbmod.COMBINED_NAME in report.models and "Models last re-trained 2026-12-23" in report_html(report)
+    assert lbmod.dataset_report(None, "s") is None and lbmod.dataset_report({"datasets": {"s": {}}}, "s") is None
     table = [ln for ln in leaderboard_markdown({"updated_at": "2026-12-23T03:00:00Z", "datasets": {"s": d}}).split("\n")
              if ln.startswith("|")]
     assert "Fraud amount caught" in table[0] and len({ln.count("|") for ln in table}) == 1
