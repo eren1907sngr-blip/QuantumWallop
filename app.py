@@ -12,6 +12,11 @@ On Hugging Face Spaces this file is the entry point (see scripts/deploy_space.py
 
 from __future__ import annotations
 
+# ruff: noqa: E402  (the thread limit has to be set before the other imports)
+from src.cpu_limit import limit_threads
+
+limit_threads()  # must run before PyTorch and scikit-learn load
+
 import base64
 import os
 import tempfile

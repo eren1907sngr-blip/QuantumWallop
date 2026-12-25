@@ -136,7 +136,8 @@ weights + model card (with the baseline table) to the Hub. Needs the `HF_TOKEN` 
 
 One click hosts the app for free on [Render](https://render.com) (`render.yaml`); it redeploys on every push.
 Free instances sleep when idle and take about a minute to wake up; the `Keep chat app awake` workflow
-(`.github/workflows/keep-awake.yml`) pings the app every 10 minutes so visitors don't wait.
+(`.github/workflows/keep-awake.yml`) asks GitHub to ping the app every 10 minutes, but GitHub often runs it only every
+few hours, so the first visitor may still wait.
 
 
 `app.py` is a mobile-friendly chat UI (Gradio). Open it on several devices with the same **room** name and
