@@ -1,0 +1,22 @@
+.mascot {
+  --w: calc(64px * var(--scale));
+  --h: calc(60px * var(--scale));
+  width: var(--w);
+  height: var(--h);
+  flex: none;
+  background: url("./sprites.png") 0 calc(var(--row) * -1 * var(--h)) / calc(48 * var(--w)) calc(6 * var(--h)) no-repeat;
+  image-rendering: pixelated;
+  animation: mascot-loop 3.84s steps(48) infinite;
+}
+
+@keyframes mascot-loop {
+  to {
+    background-position-x: calc(-48 * var(--w));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot {
+    animation: none;
+  }
+}

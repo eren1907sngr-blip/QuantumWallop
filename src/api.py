@@ -3,9 +3,10 @@
     GET  /api/health          liveness + loaded models
     GET  /api/models          models, their input features and test metrics
     POST /api/score           {"model": "card", "transactions": [[...], ...] or [{"V1": ..}, ...]}
+    POST /api/chat            {"message": "example fraud", "model": "card"} -> the chat's reply + risk level
     GET  /api/leaderboard     latest live leaderboard (every model, same time split)
 
-Set ``API_KEY`` to require an ``X-API-Key`` header on ``/api/score``.
+Set ``API_KEY`` to require an ``X-API-Key`` header on ``/api/score`` and ``/api/chat``.
 Research demo, not financial advice.
 """
 
@@ -19,7 +20,7 @@ from typing import Any, Union
 from fastapi import APIRouter, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
-from .app_core import LoadedModel
+from .app_core import MAX_MESSAGE_CHARS, RISK_HEADLINES, LoadedModel, RoomStore, respond_in_room
 from .leaderboard import fetch_leaderboard
 from .scoring import MAX_ROWS, raw_feature_names, rows_from_records, score_rows
 
@@ -33,6 +34,13 @@ class ScoreRequest(BaseModel):
     transactions: list[Union[list[float], dict[str, float]]] = Field(
         ..., min_length=1, max_length=MAX_ROWS)
     top_drivers: int = Field(3, ge=0, le=10)
+
+
+class ChatRequest(BaseModel):
+    """One chat message. The server keeps no history: send back the ``model`` of the last reply."""
+
+    message: str = Field(..., max_length=MAX_MESSAGE_CHARS)
+    model: str = Field("card", description="Model answering this message, e.g. 'card' or 'bitcoin'")
 
 
 def _json_safe(value: Any) -> Any:
@@ -94,6 +102,17 @@ def build_router(models: dict[str, LoadedModel]) -> APIRouter:
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         return {"model": req.model, "results": results, "disclaimer": DISCLAIMER}
+
+    @router.post("/chat")
+    def chat(req: ChatRequest, x_api_key: str | None = Header(default=None)) -> dict[str, Any]:
+        check_key(x_api_key)
+        if req.model not in models:
+            raise HTTPException(status_code=404, detail=f"unknown model {req.model!r}; try {list(models)}")
+        rooms = RoomStore()  # one-message room: gives the chat's model switching without shared state
+        rooms.set_model("api", req.model)
+        reply = respond_in_room(models, rooms, "api", req.message)
+        risk = next((level for level, headline in RISK_HEADLINES.items() if headline in reply), None)
+        return {"reply": reply, "risk": risk, "model": rooms.get_model("api"), "disclaimer": DISCLAIMER}
 
     return router
 
