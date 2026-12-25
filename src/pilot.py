@@ -332,31 +332,29 @@ def run_pilot(df: pd.DataFrame, label_column: str | None = None, time_column: st
     """
     t0 = time.time()
     s = prepare_split(df, label_column, time_column, test_share, seed, amount_column=amount_column)
-    result = PilotResult(n_rows=s.n_rows, n_train=len(s.y_train), n_test=len(s.y_test),
-                         fraud_test=int(s.y_test.sum()), features=s.features,
-                         dropped_columns=s.dropped_columns, split=s.split, notes=list(s.notes))
-    q = qnn_scores(s, n_qubits, n_layers, epochs, max_train_rows, seed, reupload, ensemble, progress)
-    if s.amount_test is not None:
-        result.amount_column, result.fraud_value = s.amount_column, float((s.amount_test * s.y_test).sum())
-
-    def add(name: str, scores: np.ndarray) -> None:
-        result.models[name] = _evaluate(s.y_test, scores)
-        result.curves[name] = _catch_curve(s.y_test, scores)
-        if s.amount_test is not None:
-            for rate in PILOT_RATES:
-                result.models[name][rate_label(rate)]["value"] = value_caught(s.y_test, scores, s.amount_test, rate)
-
+    scores = {qnn_name(n_qubits, max(1, int(ensemble))):
+              qnn_scores(s, n_qubits, n_layers, epochs, max_train_rows, seed, reupload, ensemble, progress)}
     if progress:
         progress(ensemble / (ensemble + 1), "Training classical models")
-    add(qnn_name(n_qubits, max(1, int(ensemble))), q)
     for name, clf in classical_models(seed).items():
-        clf.fit(s.X_train, s.y_train)
-        p = clf.predict_proba(s.X_test)[:, 1]
-        add(name, p)
-        if name == BOOSTING_NAME:
-            boosting = p
-    add(COMBINED_NAME, combine_scores(q, boosting))
-    result.seconds = round(time.time() - t0, 1)
+        scores[name] = clf.fit(s.X_train, s.y_train).predict_proba(s.X_test)[:, 1]
+    return build_result(s, scores, seconds=time.time() - t0)
+
+
+def build_result(s: PreparedSplit, scores: dict[str, np.ndarray], seconds: float = 0.0) -> PilotResult:
+    """Evaluate test scores (quantum model first, then the classical ones) and add the combined list."""
+    result = PilotResult(n_rows=s.n_rows, n_train=len(s.y_train), n_test=len(s.y_test),
+                         fraud_test=int(s.y_test.sum()), features=s.features, seconds=round(seconds, 1),
+                         dropped_columns=s.dropped_columns, split=s.split, notes=list(s.notes))
+    if s.amount_test is not None:
+        result.amount_column, result.fraud_value = s.amount_column, float((s.amount_test * s.y_test).sum())
+    combined = combine_scores(next(iter(scores.values())), scores[BOOSTING_NAME])
+    for name, p in {**scores, COMBINED_NAME: combined}.items():
+        result.models[name] = _evaluate(s.y_test, p)
+        result.curves[name] = _catch_curve(s.y_test, p)
+        if s.amount_test is not None:
+            for rate in PILOT_RATES:
+                result.models[name][rate_label(rate)]["value"] = value_caught(s.y_test, p, s.amount_test, rate)
     return result
 
 

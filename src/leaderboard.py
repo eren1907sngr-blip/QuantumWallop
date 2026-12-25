@@ -18,6 +18,7 @@ import json
 import os
 import time
 import urllib.request
+from dataclasses import asdict, fields
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -32,8 +33,10 @@ from .pilot import (
     BOOSTING_NAME,
     COMBINED_NAME,
     PILOT_RATES,
+    PilotResult,
     PreparedSplit,
     _evaluate,
+    build_result,
     classical_models,
     combine_scores,
     prepare_split,
@@ -145,7 +148,9 @@ def benchmark_dataset(name: str, seed: int = 42) -> dict[str, Any]:
             rows[-1]["amount_1pct"] = value_caught(s.y_test, scores, s.amount_test, PILOT_RATES[0]) / total
         print(f"[{name}] {model}: top1% {a1['caught']} PR-AUC {m['pr_auc']:.3f}", flush=True)
     alerts = max(1, int(round(0.01 * len(s.y_test))))
-    return {"description": desc, "split": s.split, "n_test": len(s.y_test),
+    shown = [qnn_name(4, 5), *classical_models(seed)]  # the models a pilot report compares
+    report = build_result(s, {m: done[m] for m in shown}, sum(r["seconds"] for r in rows if r["model"] in shown))
+    return {"description": desc, "report": asdict(report), "split": s.split, "n_test": len(s.y_test),
             "fraud_test": int(s.y_test.sum()), "alerts_1pct": alerts,
             "max_caught_1pct": int(min(alerts, s.y_test.sum())), "rows": rank_rows(rows)}
 
@@ -190,6 +195,17 @@ def leaderboard_markdown(lb: dict[str, Any]) -> str:
         lines += ["", f"_{n}: not updated this run ({err[:120]})._"]
     lines += ["", f"<sub>{lb.get('disclaimer', DISCLAIMER)} Models with a quantum part in bold.</sub>"]
     return "\n".join(lines)
+
+
+def dataset_report(lb: dict[str, Any] | None, name: str) -> PilotResult | None:
+    """The pilot report published with a leaderboard dataset; None if that run has none."""
+    d = ((lb or {}).get("datasets") or {}).get(name) or {}
+    if not d.get("report"):
+        return None
+    known = {f.name for f in fields(PilotResult)}  # a newer run may add fields this server doesn't know
+    result = PilotResult(**{k: v for k, v in d["report"].items() if k in known})
+    result.notes = [*result.notes, f"Public dataset: {d['description']}. Models last re-trained {lb['updated_at'][:10]}."]
+    return result
 
 
 def history_line(lb: dict[str, Any]) -> str:
