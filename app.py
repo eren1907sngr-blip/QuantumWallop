@@ -26,6 +26,7 @@ from src.app_core import MAX_MESSAGE_CHARS, RoomStore, load_models, respond_in_r
 from src.leaderboard import dataset_report, fetch_leaderboard, leaderboard_markdown
 from src.pilot import MAX_PILOT_ROWS, PilotError, PilotResult, report_markdown, run_pilot, sample_pilot_frame
 from src.pilot_html import REPORT_CSS, report_body, report_html
+from src.ranking import RANK_COLUMNS, Ranking, rank_new
 from src.scoring import MAX_ROWS, raw_feature_names, score_frame
 
 MODELS = load_models()
@@ -51,6 +52,7 @@ CSS = """
 }
 
 .prose table {display: block; overflow-x: auto; contain: inline-size;}  /* wide tables scroll, not the page */
+.wide {contain: inline-size;}  /* same for data previews: they may not widen the page on phones */
 .qwr table {display: table !important; contain: none !important;}
 .prose th, .prose td {overflow-wrap: normal; word-break: normal;}
 """ + REPORT_CSS
@@ -78,18 +80,23 @@ def clear(room: str):
     return []
 
 
+def _show(value):
+    """Fill an output that stays hidden until there is something to show."""
+    return gr.update(value=value, visible=value is not None)
+
+
 def score_file(file, model_key: str):
     """Batch tab: score an uploaded CSV and return a preview, a downloadable CSV and a summary."""
     if file is None:
-        return None, None, "Upload a CSV first."
+        return _show(None), _show(None), "Upload a CSV first."
     lm = MODELS.get(model_key, MODELS["card"])
     try:
         df = pd.read_csv(file if isinstance(file, str) else file.name, nrows=MAX_ROWS + 1)
         if len(df) > MAX_ROWS:
-            return None, None, f"Please upload at most {MAX_ROWS} rows."
+            return _show(None), _show(None), f"Please upload at most {MAX_ROWS} rows."
         out = score_frame(lm, df)
     except Exception as exc:  # bad file / wrong columns: show the reason in the UI
-        return None, None, f"Couldn't score this file: {exc}"
+        return _show(None), _show(None), f"Couldn't score this file: {exc}"
     path = Path(tempfile.mkdtemp()) / "quantumwallop_scored.csv"
     out.to_csv(path, index=False)
     counts = out["risk"].value_counts()
@@ -102,7 +109,49 @@ def score_file(file, model_key: str):
     result_cols = ["fraud_probability", "risk", "top_drivers"]
     id_cols = [c for c in df.columns if not pd.api.types.is_numeric_dtype(df[c])][:2]
     preview = out.sort_values("fraud_probability", ascending=False).head(50)[id_cols + result_cols]
-    return preview, str(path), summary
+    return _show(preview), _show(str(path)), summary
+
+
+def _rank_outputs(r: Ranking):
+    """Preview, downloadable CSV and summary for a ranked upload."""
+    path = Path(tempfile.mkdtemp()) / "quantumwallop_review_list.csv"
+    r.table.to_csv(path, index=False)
+    top = max(1, round(0.01 * len(r.table)))
+    summary = (f"Ranked **{len(r.table):,}** new transactions, riskiest first, after training on {r.n_history:,} past ones "
+               f"({r.fraud_history:,} fraud). Reviewing 1% means the first {top:,}. {' '.join(r.notes)}\n\n"
+               "The scores only compare rows of this file; they are not fraud probabilities. "
+               "Research demo, not financial advice.")
+    others = [c for c in r.table.columns if c not in RANK_COLUMNS][:5]
+    preview = r.table.head(50)[[*RANK_COLUMNS, *others]].round(3).rename(columns=lambda c: str(c).removesuffix("_score"))
+    return _show(preview.rename(columns={"review_rank": "rank"})), _show(str(path)), summary
+
+
+def rank_files(history, new, label_col: str, time_col: str, progress=gr.Progress()):  # noqa: B008 (Gradio API)
+    """Score CSV tab: train on the visitor's labelled history, then rank their new transactions."""
+    if history is None or new is None:
+        return _show(None), _show(None), "Upload both files first: past transactions with labels, and the new ones."
+    try:
+        past, fresh = (pd.read_csv(f if isinstance(f, str) else f.name, nrows=n + 1)
+                       for f, n in ((history, MAX_PILOT_ROWS), (new, MAX_ROWS)))
+        ranked = rank_new(past, fresh, (label_col or "").strip() or None, (time_col or "").strip() or None,
+                          progress=lambda f, msg: progress(f, desc=msg))
+    except Exception as exc:  # bad file / wrong columns: show the reason in the UI
+        return _show(None), _show(None), f"Couldn't rank these files: {exc}"
+    return _rank_outputs(ranked)
+
+
+@lru_cache(maxsize=1)
+def _sample_ranking() -> Ranking:
+    df = sample_pilot_frame(amounts=True)
+    ranked = rank_new(df.iloc[:5000], df.iloc[5000:].drop(columns="is_fraud"))
+    ranked.notes.append("This is synthetic sample data, not real transactions.")
+    return ranked
+
+
+def rank_sample(progress=gr.Progress()):  # noqa: B008 (Gradio API)
+    """Score CSV tab: the ranking on synthetic data (trained once per server start)."""
+    progress(0, desc="Training on the sample data")
+    return _rank_outputs(_sample_ranking())
 
 
 def _pilot_outputs(result: PilotResult):
@@ -205,9 +254,28 @@ page on your phone and laptop with the same room to chat on both</span>.</div></
                                      label="Model", scale=2)
         score_btn = gr.Button("Score file", variant="primary")
         summary = gr.Markdown()
-        csv_out = gr.File(label="Download scored CSV")
-        preview = gr.Dataframe(label="Highest-risk rows (top 50)", wrap=True)
+        csv_out = gr.File(label="Download scored CSV", visible=False)
+        preview = gr.Dataframe(label="Highest-risk rows (top 50)", wrap=True, visible=False, elem_classes="wide")
         score_btn.click(score_file, [csv_in, model_pick], [preview, csv_out, summary])
+        gr.Markdown(
+            "### Your own columns\n"
+            "The models above only know their own columns. To rank transactions from **your** system, add past ones "
+            f"with a fraud label (0/1, up to {MAX_PILOT_ROWS:,} rows). A quantum model and gradient boosting train on "
+            "them and put your new transactions in one review list, riskiest first. Runs in memory; nothing is stored.")
+        with gr.Row():
+            hist_in = gr.File(label="Past transactions with labels (CSV)", file_types=[".csv"])
+            new_in = gr.File(label="New transactions, same columns (CSV)", file_types=[".csv"])
+        with gr.Row():
+            rank_label = gr.Textbox(label="Label column (blank = auto: is_fraud, fraud, label...)")
+            rank_time = gr.Textbox(label="Time column (blank = auto: timestamp, date, time...)")
+        with gr.Row():
+            rank_btn = gr.Button("Rank new transactions", variant="primary")
+            rank_try_btn = gr.Button("Try it on sample data")
+        rank_md = gr.Markdown()
+        rank_out = gr.File(label="Download the review list (CSV)", visible=False)
+        rank_preview = gr.Dataframe(label="First 50 to review", wrap=True, visible=False, elem_classes="wide")
+        rank_btn.click(rank_files, [hist_in, new_in, rank_label, rank_time], [rank_preview, rank_out, rank_md])
+        rank_try_btn.click(rank_sample, None, [rank_preview, rank_out, rank_md])
     with gr.Tab("Pilot"):
         gr.Markdown(
             "See what QuantumWallop would have caught on **your own** past transactions. Upload a CSV "
@@ -253,7 +321,9 @@ page on your phone and laptop with the same room to chat on both</span>.</div></
             "```bash\ncurl -X POST $URL/api/score -H 'Content-Type: application/json' \\\n"
             "  -d '{\"model\": \"card\", \"transactions\": [[0.0, -1.36, ...]]}'\n```\n\n"
             "Each result has `fraud_probability`, `risk` (high / elevated / low) and `drivers`. "
-            "`GET /api/models` lists the models and their input columns.")
+            "`GET /api/models` lists the models and their input columns.\n\n"
+            "`POST /api/rank` trains on your own labelled `history` and returns the review order of new "
+            "`transactions`, for data with any numeric columns.")
     gr.Markdown("<sub>Research demo, not financial advice · "
                 "[GitHub](https://github.com/eren1907sngr-blip/QuantumWallop) · "
                 "[Contact / feedback](https://github.com/eren1907sngr-blip/QuantumWallop/issues) · "

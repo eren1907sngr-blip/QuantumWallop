@@ -3,10 +3,11 @@
     GET  /api/health          liveness + loaded models
     GET  /api/models          models, their input features and test metrics
     POST /api/score           {"model": "card", "transactions": [[...], ...] or [{"V1": ..}, ...]}
+    POST /api/rank            {"history": [{..., "is_fraud": 0}, ...], "transactions": [{...}]} -> review order
     POST /api/chat            {"message": "example fraud", "model": "card"} -> the chat's reply + risk level
     GET  /api/leaderboard     latest live leaderboard (every model, same time split)
 
-Set ``API_KEY`` to require an ``X-API-Key`` header on ``/api/score`` and ``/api/chat``.
+Set ``API_KEY`` to require an ``X-API-Key`` header on the POST routes.
 Research demo, not financial advice.
 """
 
@@ -15,9 +16,11 @@ from __future__ import annotations
 import math
 import os
 import secrets
+import threading
 from pathlib import Path
 from typing import Any, Union
 
+import pandas as pd
 from fastapi import APIRouter, FastAPI, Header, HTTPException
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -25,6 +28,8 @@ from pydantic import BaseModel, Field
 
 from .app_core import MAX_MESSAGE_CHARS, RISK_HEADLINES, LoadedModel, RoomStore, respond_in_room
 from .leaderboard import fetch_leaderboard
+from .pilot import MAX_PILOT_ROWS, PilotError
+from .ranking import RANK_COLUMNS, rank_new
 from .scoring import MAX_ROWS, raw_feature_names, rows_from_records, score_rows
 
 DISCLAIMER = "Research demo, not financial advice."
@@ -37,6 +42,15 @@ class ScoreRequest(BaseModel):
     transactions: list[Union[list[float], dict[str, float]]] = Field(
         ..., min_length=1, max_length=MAX_ROWS)
     top_drivers: int = Field(3, ge=0, le=10)
+
+
+class RankRequest(BaseModel):
+    """Your labelled past transactions and the new ones to rank, as {column: value} objects."""
+
+    history: list[dict[str, Any]] = Field(..., min_length=1, max_length=MAX_PILOT_ROWS)
+    transactions: list[dict[str, Any]] = Field(..., min_length=1, max_length=MAX_ROWS)
+    label_column: str | None = Field(None, description="Fraud label in the history; blank = is_fraud, fraud, label...")
+    time_column: str | None = Field(None, description="Left out of the features; blank = timestamp, date, time...")
 
 
 class ChatRequest(BaseModel):
@@ -58,6 +72,7 @@ def _json_safe(value: Any) -> Any:
 def build_router(models: dict[str, LoadedModel]) -> APIRouter:
     """Routes bound to the loaded models."""
     router = APIRouter(prefix="/api", tags=["scoring"])
+    training = threading.Lock()  # one training at a time: small servers have one slow CPU
 
     def check_key(key: str | None) -> None:
         expected = os.environ.get("API_KEY")
@@ -105,6 +120,24 @@ def build_router(models: dict[str, LoadedModel]) -> APIRouter:
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         return {"model": req.model, "results": results, "disclaimer": DISCLAIMER}
+
+    @router.post("/rank")
+    def rank(req: RankRequest, x_api_key: str | None = Header(default=None)) -> dict[str, Any]:
+        """Train on ``history`` (takes seconds to minutes), then rank ``transactions``; results keep the input order."""
+        check_key(x_api_key)
+        if not training.acquire(blocking=False):
+            raise HTTPException(status_code=503, detail="already training for another request; try again in a minute",
+                                headers={"Retry-After": "60"})
+        try:
+            ranked = rank_new(pd.DataFrame(req.history), pd.DataFrame(req.transactions),
+                              req.label_column, req.time_column)
+        except PilotError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        finally:
+            training.release()
+        return {"results": ranked.table.sort_index()[list(RANK_COLUMNS)].to_dict("records"),
+                "trained_on": {"rows": ranked.n_history, "fraud": ranked.fraud_history, "features": ranked.features},
+                "notes": ranked.notes, "disclaimer": DISCLAIMER}
 
     @router.post("/chat")
     def chat(req: ChatRequest, x_api_key: str | None = Header(default=None)) -> dict[str, Any]:

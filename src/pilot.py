@@ -76,7 +76,7 @@ class PilotResult:
     notes: list[str] = field(default_factory=list)
 
 
-def _find_column(columns: list[str], wanted: str | None, candidates: tuple[str, ...]) -> str | None:
+def find_column(columns: list[str], wanted: str | None, candidates: tuple[str, ...]) -> str | None:
     if wanted:
         for c in columns:
             if c == wanted or c.strip().lower() == wanted.strip().lower():
@@ -94,15 +94,15 @@ def _is_identifier(name: str, s: pd.Series) -> bool:
     return bool(_ID_NAME.match(name.strip())) and s.nunique(dropna=True) > 0.9 * len(s)
 
 
-def _coerce_numeric(s: pd.Series) -> pd.Series | None:
-    """Numbers stored as text ("1,250.00", "$30", a stray "n/a"): convert if at least 95% parse."""
+def coerce_numeric(s: pd.Series, min_share: float = 0.95) -> pd.Series | None:
+    """Numbers stored as text ("1,250.00", "$30", a stray "n/a"): convert if at least ``min_share`` parse."""
     if pd.api.types.is_bool_dtype(s):
         return s.astype(float)
     if pd.api.types.is_numeric_dtype(s):
         return s.astype(float)
     text = s.astype(str).str.strip().str.replace(r"[$€£₺,\s]", "", regex=True)
     nums = pd.to_numeric(text.where(s.notna()), errors="coerce")
-    return nums if nums.notna().sum() >= 0.95 * s.notna().sum() and s.notna().any() else None
+    return nums if nums.notna().sum() >= min_share * s.notna().sum() and s.notna().any() else None
 
 
 def _to_binary(s: pd.Series) -> np.ndarray:
@@ -195,6 +195,43 @@ class PreparedSplit:
     amount_test: np.ndarray | None = None  # unscaled amounts of the test rows
 
 
+def labelled_rows(df: pd.DataFrame, label: str) -> tuple[pd.DataFrame, np.ndarray, list[str]]:
+    """Rows that have a label, their 0/1 labels, and notes on anything the reader should know."""
+    missing = df[label].isna() | (df[label].astype(str).str.strip() == "")
+    df = df.loc[~missing].reset_index(drop=True)
+    y = _to_binary(df[label])
+    notes = [f"Skipped {int(missing.sum()):,} rows with no label."] if missing.any() else []
+    if len(y) and y.mean() > 0.5:
+        notes.append(f"{y.mean():.0%} of rows are labelled fraud. Check that 1 means fraud.")
+    return df, y, notes
+
+
+def numeric_features(df: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
+    """Usable numeric columns, and the names of the text / row-id columns left out."""
+    numeric: dict[str, pd.Series] = {}
+    dropped: list[str] = []
+    for c in df.columns:
+        col = coerce_numeric(df[c])
+        if col is None or _is_identifier(c, df[c]):
+            dropped.append(c)
+            continue
+        col = col.replace([np.inf, -np.inf], np.nan).clip(-1e12, 1e12)
+        if col.nunique(dropna=True) > 1:
+            numeric[c] = col
+    if not numeric:
+        raise PilotError("No numeric feature columns found (amounts, counts, scores...).")
+    return pd.DataFrame(numeric), dropped
+
+
+def impute_and_scale(X_train: np.ndarray, X_test: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Fill blanks with training medians and standard-scale, both learned on the training rows only."""
+    med = np.nanmedian(X_train, axis=0)
+    med = np.where(np.isnan(med), 0.0, med)
+    X_train, X_test = (np.where(np.isnan(x), med, x) for x in (X_train, X_test))
+    scaler = StandardScaler().fit(X_train)
+    return scaler.transform(X_train), np.clip(scaler.transform(X_test), -10, 10)
+
+
 def prepare_split(df: pd.DataFrame, label_column: str | None = None, time_column: str | None = None,
                   test_share: float = 0.3, seed: int = 42, max_rows: int | None = MAX_PILOT_ROWS,
                   amount_column: str | None = None) -> PreparedSplit:
@@ -203,11 +240,11 @@ def prepare_split(df: pd.DataFrame, label_column: str | None = None, time_column
         raise PilotError(f"Please upload at most {max_rows:,} rows.")
     cols = [str(c) for c in df.columns]
     df = df.set_axis(cols, axis=1)
-    label = _find_column(cols, label_column, LABEL_CANDIDATES)
+    label = find_column(cols, label_column, LABEL_CANDIDATES)
     if label is None:
         raise PilotError("No label column found. Name it is_fraud / fraud / label, or type its name.")
-    tcol = _find_column([c for c in cols if c != label], time_column, TIME_CANDIDATES)
-    acol = _find_column([c for c in cols if c not in (label, tcol)], amount_column, AMOUNT_CANDIDATES)
+    tcol = find_column([c for c in cols if c != label], time_column, TIME_CANDIDATES)
+    acol = find_column([c for c in cols if c not in (label, tcol)], amount_column, AMOUNT_CANDIDATES)
     auto_time_note = None
     if tcol and not time_column:  # auto-detected: fall back to a random split if it isn't a time
         try:
@@ -215,34 +252,14 @@ def prepare_split(df: pd.DataFrame, label_column: str | None = None, time_column
         except PilotError:
             auto_time_note = f"Column '{tcol}' isn't a date or number, so the split is random."
             tcol = None
-    missing_label = df[label].isna() | (df[label].astype(str).str.strip() == "")
-    df = df.loc[~missing_label].reset_index(drop=True)
-    y_all = _to_binary(df[label])
-
-    feature_df = df.drop(columns=[label] + ([tcol] if tcol else []))
-    numeric_cols: dict[str, pd.Series] = {}
-    dropped: list[str] = []
-    for c in feature_df.columns:
-        col = _coerce_numeric(feature_df[c])
-        if col is None or _is_identifier(c, feature_df[c]):
-            dropped.append(c)
-            continue
-        col = col.replace([np.inf, -np.inf], np.nan).clip(-1e12, 1e12)
-        if col.nunique(dropna=True) > 1:
-            numeric_cols[c] = col
-    numeric = list(numeric_cols)
-    if not numeric:
-        raise PilotError("No numeric feature columns found (amounts, counts, scores...).")
-    X_all = pd.DataFrame(numeric_cols).to_numpy(dtype=float)
-    notes = [auto_time_note] if auto_time_note else []
-    if missing_label.any():
-        notes.append(f"Skipped {int(missing_label.sum()):,} rows with no label.")
-    if y_all.mean() > 0.5:
-        notes.append(f"{y_all.mean():.0%} of rows are labelled fraud. Check that 1 means fraud.")
+    df, y_all, label_notes = labelled_rows(df, label)
+    feats, dropped = numeric_features(df.drop(columns=[label] + ([tcol] if tcol else [])))
+    numeric, X_all = list(feats.columns), feats.to_numpy(dtype=float)
+    notes = ([auto_time_note] if auto_time_note else []) + label_notes
 
     amounts = None
     if acol:
-        parsed = _coerce_numeric(df[acol])
+        parsed = coerce_numeric(df[acol])
         if parsed is not None:  # refunds and blanks count as nothing lost
             amounts = parsed.replace([np.inf, -np.inf], np.nan).fillna(0.0).clip(0, 1e12).to_numpy()
         elif amount_column:
@@ -263,13 +280,8 @@ def prepare_split(df: pd.DataFrame, label_column: str | None = None, time_column
         raise PilotError(f"Need at least {MIN_FRAUD_PER_SPLIT} fraud cases in both the earlier and later part "
                          f"(found {int(y_tr.sum())} and {int(y_te.sum())}).")
 
-    X_tr, X_te = X_all[tr], X_all[te]
-    med = np.nanmedian(X_tr, axis=0)
-    med = np.where(np.isnan(med), 0.0, med)
-    X_tr = np.where(np.isnan(X_tr), med, X_tr)
-    X_te = np.where(np.isnan(X_te), med, X_te)
-    scaler = StandardScaler().fit(X_tr)
-    return PreparedSplit(scaler.transform(X_tr), y_tr, np.clip(scaler.transform(X_te), -10, 10), y_te,
+    X_tr, X_te = impute_and_scale(X_all[tr], X_all[te])
+    return PreparedSplit(X_tr, y_tr, X_te, y_te,
                          numeric, dropped, split, len(df), notes, acol if amounts is not None else None,
                          amounts[te] if amounts is not None else None)
 
