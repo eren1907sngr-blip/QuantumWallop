@@ -21,7 +21,7 @@ from pathlib import Path
 import gradio as gr
 import pandas as pd
 
-from src.api import build_api, mount_mascot_chat
+from src.api import build_api, mount_mascot_chat, mount_mascot_pet, serve_touch_icon
 from src.app_core import MAX_MESSAGE_CHARS, RoomStore, load_models, respond_in_room
 from src.leaderboard import dataset_report, fetch_leaderboard, leaderboard_markdown
 from src.pilot import MAX_PILOT_ROWS, PilotError, PilotResult, report_markdown, run_pilot, sample_pilot_frame
@@ -347,6 +347,8 @@ _ui = dict(css=CSS, theme=gr.themes.Soft(), pwa=True,  # pwa: "Add to Home Scree
 # REST API + UI on one server (uvicorn app:app). The UI keeps its optional login; the API uses API_KEY.
 _api = build_api(MODELS)
 mount_mascot_chat(_api, ASSETS / "mascot-chat")  # before Gradio, which takes every other path
+mount_mascot_pet(_api, ASSETS / "mascot-pet")
+serve_touch_icon(_api, _logo)
 app = gr.mount_gradio_app(_api, demo.queue(), path="/", auth=_auth, max_file_size="20mb", **_ui)
 
 
