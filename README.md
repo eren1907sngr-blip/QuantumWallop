@@ -422,7 +422,7 @@ PyTorch (no PennyLane, no downloads), with batched parameter-shift gradients thr
 
 [`examples/assistant-ui-mascot`](examples/assistant-ui-mascot) is a chat built on
 [assistant-ui](https://github.com/assistant-ui/assistant-ui). The mascot scans while the model works, raises an alarm
-on high risk and celebrates on low risk.
+on high risk and celebrates on low risk. Try it at https://quantumwallop.onrender.com/mascot/.
 
 ## Classical baselines
 
