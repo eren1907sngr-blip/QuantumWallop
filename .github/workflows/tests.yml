@@ -30,4 +30,6 @@ jobs:
         with:
           node-version: "22"
       - run: npm ci
-      - run: npm run build
+      - run: npm run build:server
+      - name: The committed build in assets/mascot-chat is up to date
+        run: test -z "$(git status --porcelain ../../assets/mascot-chat)"

@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from src.api import build_api
+from src.api import build_api, mount_mascot_chat
 from src.app_core import _from_checkpoint
 from src.scoring import raw_feature_names, risk_level, score_frame, score_rows
 
@@ -141,3 +143,15 @@ def test_chat_api(lm, monkeypatch) -> None:
     assert client.post("/api/chat", json={"message": "hi", "model": "nope"}).status_code == 404
     monkeypatch.setenv("API_KEY", "s3cret")
     assert client.post("/api/chat", json={"message": "hi"}).status_code == 401
+
+
+def test_mascot_chat_page(lm, monkeypatch) -> None:
+    folder = Path(__file__).parents[1] / "assets" / "mascot-chat"
+    for name in ("APP_PASSWORD", "API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    api = build_api({"card": lm})
+    assert mount_mascot_chat(api, folder)
+    page = TestClient(api).get("/mascot")  # follows the redirect
+    assert page.status_code == 200 and page.url.path == "/mascot/" and "QuantumWallop" in page.text
+    monkeypatch.setenv("APP_PASSWORD", "s3cret")
+    assert not mount_mascot_chat(build_api({"card": lm}), folder)

@@ -27,7 +27,7 @@ Part of the Atmaca brand; project page https://quantumwallop.atmaca.company.
 - `Dockerfile` + `.github/workflows/docker.yml`: scoring-server image at ghcr.io/eren1907sngr-blip/quantumwallop (on-prem pilots).
 - Hosting: Render free tier via `render.yaml` + `requirements-app.txt` (CPU torch). `scripts/deploy_space.py` targets HF Spaces, which now need HF PRO for Gradio.
 - `examples/cudaq_fraud_qnn.py`: standalone pure CUDA-Q + PyTorch version (upstream-example candidate for NVIDIA/cuda-quantum).
-- `examples/assistant-ui-mascot/`: Vite + React chat on assistant-ui, talking to `POST /api/chat` (stateless; returns reply + risk + model). `src/mascot/` is the reusable part. The sprite sheet is drawn by `scripts/draw_mascot.py`.
+- `examples/assistant-ui-mascot/`: Vite + React chat on assistant-ui, talking to `POST /api/chat` (stateless; returns reply + risk + model). `src/mascot/` is the reusable part. The server serves its committed build (`assets/mascot-chat/`, refresh with `npm run build:server`) at `/mascot/`. The sprite sheet is drawn by `scripts/draw_mascot.py`.
 - `src/push_to_hub.py`: uploads weights, config, metrics, auto-generated model card.
 - `notebooks/colab_quickstart.ipynb`: end-to-end Colab run.
 - `tests/test_forward.py`: smoke tests (run before every commit).

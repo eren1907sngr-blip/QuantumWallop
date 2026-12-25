@@ -15,9 +15,12 @@ from __future__ import annotations
 import math
 import os
 import secrets
+from pathlib import Path
 from typing import Any, Union
 
 from fastapi import APIRouter, FastAPI, Header, HTTPException
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .app_core import MAX_MESSAGE_CHARS, RISK_HEADLINES, LoadedModel, RoomStore, respond_in_room
@@ -123,3 +126,15 @@ def build_api(models: dict[str, LoadedModel]) -> FastAPI:
                   description="Hybrid quantum-classical fraud scoring. " + DISCLAIMER)
     api.include_router(build_router(models))
     return api
+
+
+def mount_mascot_chat(api: FastAPI, folder: Path) -> bool:
+    """Serve the prebuilt mascot chat at ``/mascot/``; returns whether it is on.
+
+    The page has no login, so it stays off on servers that set ``APP_PASSWORD`` or ``API_KEY``.
+    """
+    if os.environ.get("APP_PASSWORD") or os.environ.get("API_KEY") or not (folder / "index.html").exists():
+        return False
+    api.add_api_route("/mascot", lambda: RedirectResponse("/mascot/"), include_in_schema=False)
+    api.mount("/mascot/", StaticFiles(directory=folder, html=True))
+    return True
