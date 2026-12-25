@@ -23,6 +23,7 @@ from .pilot import (
     LABEL_CANDIDATES,
     MAX_PILOT_ROWS,
     MIN_FRAUD_PER_SPLIT,
+    NO_FEATURES,
     TIME_CANDIDATES,
     PilotError,
     PreparedSplit,
@@ -34,8 +35,10 @@ from .pilot import (
     labelled_rows,
     numeric_features,
     qnn_scores,
+    text_candidates,
 )
 from .scoring import MAX_ROWS
+from .text_columns import TextEncoder
 
 RANK_COLUMNS = ("review_rank", "quantum_score", "boosting_score")
 
@@ -51,16 +54,21 @@ class Ranking:
     notes: list[str] = field(default_factory=list)
 
 
-def _match_columns(new: pd.DataFrame, features: list[str]) -> tuple[np.ndarray, int]:
-    """The history's features from the new rows as numbers, plus how many cells were blank or not numeric."""
+def _match_columns(new: pd.DataFrame, features: list[str]) -> pd.DataFrame:
+    """The new rows' columns under the names the history uses (case and outer spaces ignored)."""
     lower = {str(c).strip().lower(): c for c in new.columns}
     missing = [f for f in features if f.strip().lower() not in lower]
     if missing:
         raise PilotError(f"The new transactions are missing columns the history has: {', '.join(missing[:10])}"
                          + (" ..." if len(missing) > 10 else "") + ".")
-    cols = []
-    for f in features:
-        col = coerce_numeric(new[lower[f.strip().lower()]], min_share=0.0)
+    return new[[lower[f.strip().lower()] for f in features]].set_axis(features, axis=1)
+
+
+def _to_numbers(new: pd.DataFrame) -> tuple[np.ndarray, int]:
+    """Numeric cells of the new rows, plus how many were blank or not numeric."""
+    cols = [np.empty((len(new), 0))]
+    for f in new.columns:
+        col = coerce_numeric(new[f], min_share=0.0)
         cols.append(np.full(len(new), np.nan) if col is None
                     else col.replace([np.inf, -np.inf], np.nan).clip(-1e12, 1e12).to_numpy(dtype=float))
     X = np.column_stack(cols)
@@ -90,12 +98,21 @@ def rank_new(history: pd.DataFrame, new: pd.DataFrame, label_column: str | None 
         raise PilotError(f"The history needs at least {2 * MIN_FRAUD_PER_SPLIT} fraud cases and as many normal ones; "
                          f"found {int(y.sum())} fraud in {len(y):,} rows.")
     feats, dropped = numeric_features(history.drop(columns=[label] + ([tcol] if tcol else [])))
-    X_new, blanks = _match_columns(new, list(feats.columns))
+    in_new = {str(c).strip().lower() for c in new.columns}  # a text column the new file lacks is left out, not an error
+    texts = history[[c for c in text_candidates(history, dropped) if c.strip().lower() in in_new]]
+    encoder = TextEncoder()
+    X_hist = np.hstack([feats.to_numpy(dtype=float), encoder.fit_transform(texts, y, seed)])
+    features = list(feats.columns) + encoder.columns
+    if not features:
+        raise PilotError(NO_FEATURES)
+    matched = _match_columns(new, features)
+    X_new, blanks = _to_numbers(matched[list(feats.columns)])
+    notes += encoder.notes()
     if blanks:
         notes.append(f"{blanks:,} blank or non-numeric cells in the new transactions were filled with the "
                      "history's typical value.")
-    X_tr, X_te = impute_and_scale(feats.to_numpy(dtype=float), X_new)
-    s = PreparedSplit(X_tr, y, X_te, np.zeros(len(new), dtype=int), list(feats.columns), dropped, "", len(history))
+    X_tr, X_te = impute_and_scale(X_hist, np.hstack([X_new, encoder.transform(matched)]))
+    s = PreparedSplit(X_tr, y, X_te, np.zeros(len(new), dtype=int), features, dropped, "", len(history))
     quantum = qnn_scores(s, epochs=epochs, seed=seed, ensemble=ensemble, progress=progress)
     if progress:
         progress(ensemble / (ensemble + 1), "Training gradient boosting")
@@ -106,4 +123,4 @@ def rank_new(history: pd.DataFrame, new: pd.DataFrame, label_column: str | None 
     for i, (name, values) in enumerate(zip(RANK_COLUMNS, (np.arange(1, len(new) + 1), quantum[order].round(4),
                                                            boosting[order].round(4)), strict=True)):
         table.insert(i, name, values)
-    return Ranking(table, len(y), int(y.sum()), list(feats.columns), notes)
+    return Ranking(table, len(y), int(y.sum()), features, notes)

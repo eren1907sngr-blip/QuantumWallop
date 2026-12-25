@@ -34,6 +34,7 @@ from torch import nn
 
 from .metrics import rate_label
 from .model import HybridQNN, ModelConfig
+from .text_columns import TextEncoder
 
 #: Column names tried, in order, when the caller does not name the label column.
 LABEL_CANDIDATES = ("is_fraud", "isfraud", "fraud", "class", "label", "target", "y", "illicit")
@@ -45,6 +46,8 @@ BOOSTING_NAME = "Gradient boosting (classical)"
 #: The QNN ensemble and gradient boosting used together (see ``combine_scores``).
 COMBINED_NAME = "Combined (quantum + gradient boosting)"
 MAX_PILOT_ROWS = 50_000
+NO_FEATURES = ("No usable columns found. Add numbers (amounts, counts, scores...) or text whose values repeat "
+               "(transaction type, country, card type...).")
 MIN_FRAUD_PER_SPLIT = 5
 PILOT_RATES = (0.01, 0.05)
 #: Review shares plotted in the report's "fraud caught" chart.
@@ -218,9 +221,12 @@ def numeric_features(df: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
         col = col.replace([np.inf, -np.inf], np.nan).clip(-1e12, 1e12)
         if col.nunique(dropna=True) > 1:
             numeric[c] = col
-    if not numeric:
-        raise PilotError("No numeric feature columns found (amounts, counts, scores...).")
-    return pd.DataFrame(numeric), dropped
+    return pd.DataFrame(numeric, index=df.index), dropped
+
+
+def text_candidates(df: pd.DataFrame, not_numeric: list[str]) -> list[str]:
+    """Text columns a ``TextEncoder`` may choose from: everything not numeric except row ids."""
+    return [c for c in not_numeric if not _is_identifier(c, df[c])]
 
 
 def impute_and_scale(X_train: np.ndarray, X_test: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -280,9 +286,15 @@ def prepare_split(df: pd.DataFrame, label_column: str | None = None, time_column
         raise PilotError(f"Need at least {MIN_FRAUD_PER_SPLIT} fraud cases in both the earlier and later part "
                          f"(found {int(y_tr.sum())} and {int(y_te.sum())}).")
 
-    X_tr, X_te = impute_and_scale(X_all[tr], X_all[te])
+    texts, encoder = df[text_candidates(df, dropped)], TextEncoder()
+    X_tr = np.hstack([X_all[tr], encoder.fit_transform(texts.iloc[tr], y_tr, seed)])
+    if not X_tr.shape[1]:
+        raise PilotError(NO_FEATURES)
+    X_tr, X_te = impute_and_scale(X_tr, np.hstack([X_all[te], encoder.transform(texts.iloc[te])]))
+    dropped = [c for c in dropped if c not in encoder.columns]
+    notes += encoder.notes()
     return PreparedSplit(X_tr, y_tr, X_te, y_te,
-                         numeric, dropped, split, len(df), notes, acol if amounts is not None else None,
+                         numeric + encoder.columns, dropped, split, len(df), notes, acol if amounts is not None else None,
                          amounts[te] if amounts is not None else None)
 
 
@@ -335,7 +347,8 @@ def run_pilot(df: pd.DataFrame, label_column: str | None = None, time_column: st
     """Train on the earlier part of ``df``, test on the later part, compare QNN with classical models.
 
     With a time column the split is by time (no peeking into the future); without one it is a
-    stratified random split. Non-numeric columns other than the label are ignored. The QNN uses
+    stratified random split. Text columns whose values repeat and relate to fraud
+    are used too (``text_columns``). The QNN uses
     data re-uploading by default: on Elliptic it beat the plain circuit (PR-AUC 0.63 vs 0.52 here).
     ``ensemble`` QNNs are trained and averaged (default 5): chosen on a validation period of Elliptic,
     where the average lifted PR-AUC from 0.68 (single QNN) to 0.92.
@@ -404,7 +417,7 @@ def report_markdown(r: PilotResult) -> str:
         "",
         f"Tested on **{r.n_test:,}** later transactions with **{r.fraud_test}** known fraud cases "
         f"({r.fraud_test / r.n_test:.2%}). Models were trained on {r.n_train:,} earlier transactions "
-        f"using {len(r.features)} numeric columns. Split: {r.split}.",
+        f"using {len(r.features)} columns. Split: {r.split}.",
         "",
         f"**If your team had reviewed the riskiest 1% ({k1:,} transactions):**",
         "",
@@ -427,8 +440,8 @@ def report_markdown(r: PilotResult) -> str:
         "PR-AUC summarises ranking quality over all thresholds (1.0 = perfect; random = the fraud rate).",
     ]
     if r.dropped_columns:
-        lines += ["", f"Ignored columns (text or row IDs): {', '.join(r.dropped_columns[:10])}"
-                  + (" ..." if len(r.dropped_columns) > 10 else "") + ". Encode text as numbers to use it."]
+        lines += ["", f"Columns not used (row IDs, or text with no usable link to fraud): {', '.join(r.dropped_columns[:10])}"
+                  + (" ..." if len(r.dropped_columns) > 10 else "") + "."]
     for note in r.notes:
         lines += ["", f"Note: {note}"]
     lines += ["", f"Run time {r.seconds:.0f} s on CPU simulation. Research demo, not financial advice; "
