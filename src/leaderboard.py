@@ -29,10 +29,13 @@ from sklearn.neural_network import MLPClassifier
 
 from .metrics import rate_label
 from .pilot import (
+    BOOSTING_NAME,
+    COMBINED_NAME,
     PILOT_RATES,
     PreparedSplit,
     _evaluate,
     classical_models,
+    combine_scores,
     prepare_split,
     qnn_name,
     qnn_scores,
@@ -126,9 +129,12 @@ def benchmark_dataset(name: str, seed: int = 42) -> dict[str, Any]:
     s = prepare_split(df, label, tcol, seed=seed, max_rows=None)
     total = float((s.amount_test * s.y_test).sum()) if s.amount_test is not None else 0.0
     rows = []
-    for model, (quantum, fn) in _models(seed).items():
+    done: dict[str, np.ndarray] = {}
+    models = _models(seed)
+    models[COMBINED_NAME] = (True, lambda _: combine_scores(done[qnn_name(4, 5)], done[BOOSTING_NAME]))  # runs last
+    for model, (quantum, fn) in models.items():
         t0 = time.time()
-        scores = fn(s)
+        scores = done[model] = fn(s)
         m = _evaluate(s.y_test, scores)
         a1, a5 = m[rate_label(PILOT_RATES[0])], m[rate_label(PILOT_RATES[1])]
         rows.append({"model": model, "quantum": quantum, "caught_1pct": a1["caught"],
@@ -182,7 +188,7 @@ def leaderboard_markdown(lb: dict[str, Any]) -> str:
                          f"{r['precision_1pct']:.0%} | {r['recall_5pct']:.1%} | {r['pr_auc']:.3f} |")
     for n, err in lb.get("errors", {}).items():
         lines += ["", f"_{n}: not updated this run ({err[:120]})._"]
-    lines += ["", f"<sub>{lb.get('disclaimer', DISCLAIMER)} Quantum models in bold.</sub>"]
+    lines += ["", f"<sub>{lb.get('disclaimer', DISCLAIMER)} Models with a quantum part in bold.</sub>"]
     return "\n".join(lines)
 
 

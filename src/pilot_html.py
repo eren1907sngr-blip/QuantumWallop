@@ -10,19 +10,19 @@ from __future__ import annotations
 from datetime import date
 from html import escape
 
-from .pilot import CURVE_RATES, PilotResult, value_sentence
+from .pilot import COMBINED_NAME, CURVE_RATES, PilotResult, combined_sentence, value_sentence
 
 REPO_URL = "https://github.com/eren1907sngr-blip/QuantumWallop"
 _W, _H, _LEFT, _RIGHT, _TOP, _BOTTOM = 640, 340, 64, 22, 14, 60
 
 _DARK = """--surface: #191919; --ink: #efefef; --ink2: #9c9c9c; --grid: #333333;
-  --s1: #338ced; --s2: #e76624; --s3: #00a888;"""
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #c94fae;"""
 
 #: Report colours and layout, scoped to ``.qwr`` so the app can use them too.
 #: ``.dark`` is the class Gradio sets; the page itself follows the system theme.
 REPORT_CSS = f"""
 .qwr {{--surface: #ffffff; --ink: #191919; --ink2: #666666; --grid: #e4e4e4;
-  --s1: #257de0; --s2: #f47230; --s3: #00b894;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #b8399e;
   background: var(--surface); color: var(--ink); font-family: system-ui, sans-serif;}}
 .dark .qwr {{{_DARK}}}
 .qwr figure {{margin: 0; padding: 12px 0;}}
@@ -113,7 +113,8 @@ def headline(r: PilotResult) -> str:
     """The result in one plain sentence, including when a classical model did better."""
     items = list(r.models.items())
     qnn = items[0][1]["1%"]
-    name, metrics = max(items[1:], key=lambda kv: kv[1]["1%"]["caught"])
+    classical = [kv for kv in items[1:] if kv[0] != COMBINED_NAME]
+    name, metrics = max(classical, key=lambda kv: kv[1]["1%"]["caught"])
     name, other = name.replace(" (classical)", ""), metrics["1%"]
     if qnn["caught"] > other["caught"]:
         versus = f"more than the best classical model ({name}: {other['caught']})"
@@ -148,6 +149,7 @@ def report_body(r: PilotResult, extra: str = "") -> str:
 <div class="sub">{date.today():%B %d, %Y}</div>
 <p class="lead">{escape(headline(r))}</p>
 {f'<p>{escape(value)}</p>' if value else ""}
+<p>{escape(combined_sentence(r))}</p>
 {extra}
 {chart_html(r)}
 <h2>Results by model</h2>
