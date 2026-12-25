@@ -22,7 +22,7 @@ from typing import Any, Union
 
 import pandas as pd
 from fastapi import APIRouter, FastAPI, Header, HTTPException
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -170,4 +170,25 @@ def mount_mascot_chat(api: FastAPI, folder: Path) -> bool:
         return False
     api.add_api_route("/mascot", lambda: RedirectResponse("/mascot/"), include_in_schema=False)
     api.mount("/mascot/", StaticFiles(directory=folder, html=True))
+    return True
+
+
+def mount_mascot_pet(api: FastAPI, folder: Path) -> bool:
+    """Serve the full-screen mascot at ``/pet/``, which a phone can install with its own icon.
+
+    A static page that calls no model and holds no data, so it needs no login. Returns whether it is on.
+    """
+    if not (folder / "index.html").exists():
+        return False
+    api.add_api_route("/pet", lambda: RedirectResponse("/pet/"), include_in_schema=False)
+    api.mount("/pet/", StaticFiles(directory=folder, html=True))
+    return True
+
+
+def serve_touch_icon(api: FastAPI, icon: Path) -> bool:
+    """Serve ``icon`` where iPhones look for a site's Home Screen icon (else they draw a letter)."""
+    if not icon.exists():
+        return False
+    for path in ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"):
+        api.add_api_route(path, lambda: FileResponse(icon), include_in_schema=False)
     return True

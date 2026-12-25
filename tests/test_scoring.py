@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from src.api import build_api, mount_mascot_chat
+from src.api import build_api, mount_mascot_chat, mount_mascot_pet, serve_touch_icon
 from src.app_core import _from_checkpoint
 from src.scoring import raw_feature_names, risk_level, score_frame, score_rows
 
@@ -155,3 +155,17 @@ def test_mascot_chat_page(lm, monkeypatch) -> None:
     assert page.status_code == 200 and page.url.path == "/mascot/" and "QuantumWallop" in page.text
     monkeypatch.setenv("APP_PASSWORD", "s3cret")
     assert not mount_mascot_chat(build_api({"card": lm}), folder)
+
+
+def test_mascot_pet_page_and_touch_icon(lm) -> None:
+    assets = Path(__file__).parents[1] / "assets"
+    api = build_api({"card": lm})
+    assert mount_mascot_pet(api, assets / "mascot-pet") and serve_touch_icon(api, assets / "logo-180.png")
+    client = TestClient(api)
+    page = client.get("/pet")  # follows the redirect
+    assert page.status_code == 200 and page.url.path == "/pet/"
+    manifest = client.get("/pet/manifest.webmanifest").json()
+    files = ["sprites.png", "sw.js", "icon-180.png", *(icon["src"] for icon in manifest["icons"])]
+    assert all(client.get(f"/pet/{name}").status_code == 200 for name in files)
+    assert client.get("/apple-touch-icon.png").headers["content-type"] == "image/png"
+    assert not mount_mascot_pet(api, assets / "nope") and not serve_touch_icon(api, assets / "nope.png")
