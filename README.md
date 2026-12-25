@@ -178,6 +178,19 @@ Transactions can be lists of raw values (in the order `/api/models` gives) or `{
 Set `API_KEY` on the server to require an `X-API-Key` header. Run locally with `python app.py` or
 `uvicorn app:app`.
 
+**Your own columns.** The published models only accept their own columns. To rank transactions from another system,
+send labelled history with them: the QNN ensemble and gradient boosting train on it and return one review order
+(`review_rank`, 1 = review first), in the "Your own columns" part of the Score CSV tab or over HTTP:
+
+```python
+r = requests.post(f"{URL}/api/rank", json={"history": past, "transactions": new})  # lists of {column: value}
+print(r.json()["results"][0])   # {"review_rank": ..., "quantum_score": ..., "boosting_score": ...}
+```
+
+`history` needs a 0/1 label column and at least 10 fraud cases (up to 50,000 rows); `transactions` takes up to 5,000.
+Training happens inside the request and one at a time, so a busy server answers 503. The scores are not
+probabilities. In Python: `src.ranking.rank_new(history_df, new_df)`.
+
 ### Pilot report (try it on your own history)
 
 The **Pilot** tab answers a fraud team's first question before any integration: "what would this
@@ -400,9 +413,10 @@ src/
   cudaq_layer.py   native NVIDIA CUDA-Q circuit + PyTorch autograd
   app_core.py      chat logic, model loading, shared rooms
   scoring.py       batch scoring (probability, risk, drivers) for CSVs and the API
+  ranking.py       rank new transactions with models trained on your own history
   pilot.py         pilot report on your own labelled history
   pilot_html.py    the report as a shareable page with a chart
-  api.py           REST API (/api/score, /api/chat, /api/models, /api/health)
+  api.py           REST API (/api/score, /api/rank, /api/chat, /api/models, /api/health)
 app.py             web app: chat, CSV scoring, API (Gradio mounted on FastAPI)
 examples/cudaq_fraud_qnn.py   single-file pure CUDA-Q + PyTorch version
 examples/assistant-ui-mascot/ React chat on assistant-ui with the animated mascot
