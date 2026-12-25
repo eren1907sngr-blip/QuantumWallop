@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-25T08:10:52Z",
-  "commit": "8c7fc32",
+  "updated_at": "2026-12-25T08:30:39Z",
+  "commit": "4202694",
   "seed": 42,
   "datasets": {
     "elliptic": {
@@ -305,7 +305,7 @@
         },
         "amount_column": null,
         "fraud_value": 0.0,
-        "seconds": 30.4,
+        "seconds": 32.5,
         "notes": []
       },
       "split": "by time ('time_step'): train on the earliest 70%, test on the latest 30%",
@@ -323,7 +323,7 @@
           "recall_5pct": 0.6712172923777019,
           "pr_auc": 0.7530047444285184,
           "roc_auc": 0.9259044107869645,
-          "seconds": 15.0,
+          "seconds": 15.7,
           "rank": 1
         },
         {
@@ -347,7 +347,7 @@
           "recall_5pct": 0.5915813424345847,
           "pr_auc": 0.6767181045059729,
           "roc_auc": 0.8699215460307611,
-          "seconds": 12.3,
+          "seconds": 13.6,
           "rank": 3
         },
         {
@@ -359,7 +359,7 @@
           "recall_5pct": 0.6757679180887372,
           "pr_auc": 0.7595272069898611,
           "roc_auc": 0.9288743980372167,
-          "seconds": 1.9,
+          "seconds": 2.1,
           "rank": 4
         },
         {
@@ -371,7 +371,7 @@
           "recall_5pct": 0.5187713310580204,
           "pr_auc": 0.5248076210200067,
           "roc_auc": 0.8272644707898672,
-          "seconds": 2.3,
+          "seconds": 2.6,
           "rank": 5
         },
         {
@@ -383,7 +383,7 @@
           "recall_5pct": 0.608646188850967,
           "pr_auc": 0.5484819323455254,
           "roc_auc": 0.8891352507493845,
-          "seconds": 8.6,
+          "seconds": 9.1,
           "rank": 6
         },
         {
@@ -395,7 +395,7 @@
           "recall_5pct": 0.44141069397042093,
           "pr_auc": 0.4411361357471773,
           "roc_auc": 0.9037771236325745,
-          "seconds": 3.1,
+          "seconds": 3.2,
           "rank": 7
         }
       ]
@@ -574,7 +574,7 @@
         },
         "amount_column": "Amount",
         "fraud_value": 14566.579999999998,
-        "seconds": 22.2,
+        "seconds": 24.3,
         "notes": []
       },
       "split": "by time ('row_order'): train on the earliest 70%, test on the latest 30%",
@@ -605,7 +605,7 @@
           "recall_5pct": 0.8981481481481481,
           "pr_auc": 0.7968149687391425,
           "roc_auc": 0.9648225404489028,
-          "seconds": 8.9,
+          "seconds": 10.0,
           "amount_1pct": 0.8984435605337698,
           "rank": 2
         },
@@ -631,7 +631,7 @@
           "recall_5pct": 0.9074074074074074,
           "pr_auc": 0.8045819335012052,
           "roc_auc": 0.9855236591033577,
-          "seconds": 2.4,
+          "seconds": 2.5,
           "amount_1pct": 0.8726763591728464,
           "rank": 4
         },
@@ -657,7 +657,7 @@
           "recall_5pct": 0.8888888888888888,
           "pr_auc": 0.6670524031190971,
           "roc_auc": 0.9722868918558796,
-          "seconds": 12.5,
+          "seconds": 13.5,
           "amount_1pct": 0.8293319365286844,
           "rank": 6
         },
@@ -670,7 +670,7 @@
           "recall_5pct": 0.8981481481481481,
           "pr_auc": 0.7465473543479051,
           "roc_auc": 0.9559716981377749,
-          "seconds": 2.8,
+          "seconds": 2.7,
           "amount_1pct": 0.8272930227960166,
           "rank": 7
         }
@@ -827,7 +827,7 @@
         },
         "amount_column": null,
         "fraud_value": 0.0,
-        "seconds": 11.7,
+        "seconds": 12.7,
         "notes": []
       },
       "split": "by time ('timestamp'): train on the earliest 70%, test on the latest 30%",
@@ -857,7 +857,7 @@
           "recall_5pct": 0.8333333333333334,
           "pr_auc": 0.8166757588641075,
           "roc_auc": 0.8943612535612534,
-          "seconds": 10.8,
+          "seconds": 11.7,
           "rank": 2
         },
         {
@@ -869,7 +869,7 @@
           "recall_5pct": 0.82,
           "pr_auc": 0.8151110673790217,
           "roc_auc": 0.8963954415954416,
-          "seconds": 0.8,
+          "seconds": 0.9,
           "rank": 3
         },
         {
@@ -881,7 +881,7 @@
           "recall_5pct": 0.8133333333333334,
           "pr_auc": 0.8123807229667711,
           "roc_auc": 0.9087373219373219,
-          "seconds": 0.9,
+          "seconds": 1.0,
           "rank": 4
         },
         {
@@ -905,7 +905,7 @@
           "recall_5pct": 0.8133333333333334,
           "pr_auc": 0.803100842747298,
           "roc_auc": 0.8983566951566951,
-          "seconds": 2.1,
+          "seconds": 2.4,
           "rank": 6
         },
         {
