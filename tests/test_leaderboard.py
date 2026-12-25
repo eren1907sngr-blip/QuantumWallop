@@ -67,6 +67,7 @@ def test_benchmark_dataset_small(monkeypatch) -> None:
     monkeypatch.setattr(lbmod, "qnn_scores", lambda s, **kw: np.random.default_rng(0).random(len(s.y_test)))
     d = benchmark_dataset("synthetic")
     assert d["n_test"] == 450 and d["rows"][0]["rank"] == 1
+    assert lbmod.COMBINED_NAME in {r["model"] for r in d["rows"]}
     assert any(r["quantum"] for r in d["rows"]) and any(not r["quantum"] for r in d["rows"])
 
 

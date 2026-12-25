@@ -184,8 +184,8 @@ The **Pilot** tab answers a fraud team's first question before any integration: 
 have caught on our data?" Upload past transactions (up to 50,000 rows) with numeric columns and a 0/1 fraud
 label. With a time column the models train on the earliest 70% and are tested on the latest 30%, as in
 production. The report shows how many known fraud cases land in the riskiest 1% and 5%, the share of
-alerts that were fraud, and PR-AUC, for the QNN next to gradient boosting and logistic regression on the
-same split. Nothing is stored. A chart shows how much fraud each model catches as the team
+alerts that were fraud, and PR-AUC, for the QNN, gradient boosting, logistic regression and a combined
+quantum + gradient boosting list on the same split. Nothing is stored. A chart shows how much fraud each model catches as the team
 reviews more transactions, and the report downloads as a single web page you can forward or print to PDF.
 With an amount column it also adds up the money: how much of the total
 fraud amount sits in the riskiest 1%. No data at hand? **Try it on sample data** runs a pilot on a synthetic sample in one click.
@@ -206,9 +206,30 @@ On the public Elliptic data (46,564 transactions, time split, 21 s on CPU):
 | Logistic regression | 84 of 879 | 60% | 44.0% | 0.440 |
 
 At the 1% alert budget the quantum ensemble now ties gradient boosting at the ceiling: no model can do
-better there. Gradient boosting still ranks better deeper in the list (top 5%, PR-AUC). Blending the QNN
-into gradient boosting (rank averaging, or quantum features as extra inputs) did not beat gradient boosting
-alone in our tests.
+better there. Gradient boosting still ranks better deeper in the list (top 5%, PR-AUC).
+
+#### Combined list: quantum + gradient boosting
+
+The report also merges the two rankings into one review list (geometric mean of each transaction's position
+in both lists, `src.pilot.combine_scores`). On the real card data (284,807 payments, time split) this closes
+the gap in the **amount** of fraud caught. Average of 4 seeds, reviewing the riskiest 1% of the latest 30%:
+
+| Card payments, top 1% | Fraud cases caught (of 108) | Fraud amount caught | PR-AUC |
+|---|---|---|---|
+| **Combined (quantum + gradient boosting)** | **95.5** | **88.8%** | 0.772 |
+| Gradient boosting | 94.3 | 88.7% | 0.778 |
+| QNN, ensemble of 5 | 92.8 | 82.9% | 0.737 |
+| Logistic regression | 93.0 | 83.0% | 0.807 |
+
+On Elliptic the combined list also catches 140 of 140 at the top 1%, with PR-AUC 0.754 (gradient boosting 0.770).
+
+How to read this: it is a tie on amount, not a win. The QNN-to-boosting gap comes down to two payments
+(358 and 634) out of 108 frauds, so differences this small are within noise. The blend was chosen on two
+earlier periods of the training time (amount caught 63.8% on average, against 61.8% for the QNN and 51.8% for
+gradient boosting) and then run on the test period. The gain is not specific to quantum on this data:
+gradient boosting + logistic regression catches a similar number of cases (95.3), though it falls to 129 of
+140 on Elliptic. Changing the QNN itself (6 qubits, 3 layers, longer training, log-scaled inputs,
+amount-weighted loss) gave no reliable gain.
 
 ### Live leaderboard
 

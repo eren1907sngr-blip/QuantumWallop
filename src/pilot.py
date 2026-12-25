@@ -24,6 +24,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import torch
+from scipy.stats import rankdata
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, roc_auc_score
@@ -40,6 +41,9 @@ LABEL_CANDIDATES = ("is_fraud", "isfraud", "fraud", "class", "label", "target", 
 TIME_CANDIDATES = ("timestamp", "time", "date", "datetime", "created_at", "time_step", "step")
 #: Column names tried when the caller does not name the transaction amount column.
 AMOUNT_CANDIDATES = ("amount", "transaction_amount", "transactionamt", "amt", "amount_usd", "usd_amount", "total_amount")
+BOOSTING_NAME = "Gradient boosting (classical)"
+#: The QNN ensemble and gradient boosting used together (see ``combine_scores``).
+COMBINED_NAME = "Combined (quantum + gradient boosting)"
 MAX_PILOT_ROWS = 50_000
 MIN_FRAUD_PER_SPLIT = 5
 PILOT_RATES = (0.01, 0.05)
@@ -296,6 +300,16 @@ def qnn_scores(s: PreparedSplit, n_qubits: int = 4, n_layers: int = 2, epochs: i
     return q
 
 
+def combine_scores(*scores: np.ndarray) -> np.ndarray:
+    """Merge several models' review lists into one ranking (higher = review first).
+
+    Uses the geometric mean of each row's position in every list, so a row near the top of either list
+    stays near the top. Only the order is meaningful: the result is not a probability.
+    """
+    n = len(scores[0])
+    return -sum(np.log((n + 1 - rankdata(s)) / n) for s in scores) / len(scores)
+
+
 def qnn_name(n_qubits: int = 4, ensemble: int = 5) -> str:
     """Display name of the pilot QNN."""
     return f"QuantumWallop QNN ({n_qubits} qubits" + (f", ensemble of {ensemble}" if ensemble > 1 else "") + ", quantum)"
@@ -313,6 +327,7 @@ def run_pilot(df: pd.DataFrame, label_column: str | None = None, time_column: st
     data re-uploading by default: on Elliptic it beat the plain circuit (PR-AUC 0.63 vs 0.52 here).
     ``ensemble`` QNNs are trained and averaged (default 5): chosen on a validation period of Elliptic,
     where the average lifted PR-AUC from 0.68 (single QNN) to 0.92.
+    The report also shows both models as one list: ``combine_scores`` of the QNN and gradient boosting.
     With an amount column (named, or found as "amount", "amt"...) the report also adds up the money.
     """
     t0 = time.time()
@@ -336,7 +351,11 @@ def run_pilot(df: pd.DataFrame, label_column: str | None = None, time_column: st
     add(qnn_name(n_qubits, max(1, int(ensemble))), q)
     for name, clf in classical_models(seed).items():
         clf.fit(s.X_train, s.y_train)
-        add(name, clf.predict_proba(s.X_test)[:, 1])
+        p = clf.predict_proba(s.X_test)[:, 1]
+        add(name, p)
+        if name == BOOSTING_NAME:
+            boosting = p
+    add(COMBINED_NAME, combine_scores(q, boosting))
     result.seconds = round(time.time() - t0, 1)
     return result
 
@@ -344,17 +363,25 @@ def run_pilot(df: pd.DataFrame, label_column: str | None = None, time_column: st
 def classical_models(seed: int = 42) -> dict[str, Any]:
     """The classical models every pilot is compared with."""
     return {
-        "Gradient boosting (classical)": HistGradientBoostingClassifier(
+        BOOSTING_NAME: HistGradientBoostingClassifier(
             max_iter=300, learning_rate=0.1, class_weight="balanced", random_state=seed),
         "Logistic regression (classical)": LogisticRegression(class_weight="balanced", max_iter=2000),
     }
+
+
+def combined_sentence(r: PilotResult) -> str:
+    """What the quantum model and gradient boosting catch as one review list."""
+    m = r.models[COMBINED_NAME]["1%"]
+    amount = f", {m['value'] / r.fraud_value:.0%} of the fraud amount" if r.fraud_value > 0 else ""
+    return (f"One review list built from both the quantum model and gradient boosting would have caught "
+            f"{m['caught']} of {r.fraud_test:,}{amount}.")
 
 
 def value_sentence(r: PilotResult) -> str | None:
     """The money behind the quantum model's top-1% catch, or None when the data has no amounts."""
     if r.fraud_value <= 0:
         return None
-    caught, *others = [m["1%"]["value"] for m in r.models.values()]
+    caught, *others = [m["1%"]["value"] for name, m in r.models.items() if name != COMBINED_NAME]
     return (f"By amount ('{r.amount_column}'), those cases add up to {caught:,.0f} of {r.fraud_value:,.0f} "
             f"in known fraud ({caught / r.fraud_value:.0%}); best classical model: {max(others) / r.fraud_value:.0%}.")
 
@@ -381,6 +408,7 @@ def report_markdown(r: PilotResult) -> str:
     if value := value_sentence(r):
         lines += ["", f"{value} Share of the fraud amount caught in the top 1%: "
                   + ", ".join(f"{n} {m['1%']['value'] / r.fraud_value:.0%}" for n, m in r.models.items()) + "."]
+    lines += ["", combined_sentence(r)]
     best_possible = min(1.0, k1 / r.fraud_test)
     lines += [
         "",
