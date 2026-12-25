@@ -249,13 +249,17 @@ def explain(lm: LoadedModel, x: torch.Tensor, top: int = 3) -> list[tuple[str, f
     return [(names[i] if i < len(names) else f"x{i + 1}", float(x[0, i].detach()), float(contrib[i])) for i in order]
 
 
+#: Headline of a verdict for each risk level; the chat API reads the level back from it.
+RISK_HEADLINES = {"high": "🚨 **High risk**", "elevated": "⚠️ **Elevated risk**", "low": "✅ **Low risk**"}
+
+
 def verdict(lm: LoadedModel, x: torch.Tensor, label: str = "") -> str:
     with torch.no_grad():
         q = lm.model.quantum_features(x)[0]
         p = float(torch.sigmoid(lm.model.head(q.unsqueeze(0))).squeeze())
     unit = "" if "pca_components" in lm.prep else "σ"  # raw inputs are standardised
     drivers = "; ".join(f"`{n}` = {v:+.1f}{unit} ({'↑' if c > 0 else '↓'} risk)" for n, v, c in explain(lm, x))
-    level = "🚨 **High risk**" if p >= 0.7 else "⚠️ **Elevated risk**" if p >= 0.4 else "✅ **Low risk**"
+    level = RISK_HEADLINES["high" if p >= 0.7 else "elevated" if p >= 0.4 else "low"]
     zs = ", ".join(f"{v:+.2f}" for v in q.tolist())
     head = f"{label}\n\n" if label else ""
     return (f"{head}{level}: fraud probability **{p:.1%}**\n\n"

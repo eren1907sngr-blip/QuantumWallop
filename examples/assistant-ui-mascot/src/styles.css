@@ -1,0 +1,196 @@
+:root {
+  --ground: #071318;
+  --panel: #0f262e;
+  --line: #21414a;
+  --text: #e6f4f4;
+  --muted: #93b0b4;
+  --teal: #19e3db;
+  color-scheme: dark;
+  font: 16px/1.55 system-ui, sans-serif;
+  color: var(--text);
+  background: var(--ground);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.thread {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.viewport {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 32px max(16px, calc(50% - 360px));
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.welcome {
+  margin: auto 0;
+}
+
+.welcome h1 {
+  margin: 0 0 8px;
+  font-size: clamp(26px, 5vw, 38px);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.welcome p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.message {
+  overflow-wrap: anywhere;
+}
+
+.user {
+  align-self: flex-end;
+  max-width: 80%;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--panel);
+  white-space: pre-wrap;
+}
+
+.user p {
+  margin: 0;
+}
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown code {
+  font-size: 0.875em;
+  color: var(--teal);
+}
+
+.markdown pre {
+  overflow-x: auto;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--panel);
+  line-height: 1.35;
+}
+
+.markdown pre code {
+  color: inherit;
+}
+
+.error {
+  color: #ff8b91;
+}
+
+.dock {
+  padding: 0 max(16px, calc(50% - 360px)) 12px;
+}
+
+/* The mascot's feet are 8 sprite pixels above the frame's bottom, so it stands on the composer. */
+.perch {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-bottom: -16px;
+  pointer-events: none;
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 28px;
+}
+
+.suggestions button {
+  pointer-events: auto;
+  cursor: pointer;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: none;
+  font-size: 14px;
+}
+
+.suggestions button:hover:not(:disabled) {
+  border-color: var(--teal);
+}
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.composer:focus-within {
+  border-color: var(--teal);
+}
+
+.composer textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 160px;
+  padding: 8px;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: none;
+}
+
+.composer textarea::placeholder {
+  color: var(--muted);
+}
+
+.composer button {
+  cursor: pointer;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--teal);
+  color: #06141a;
+  font-weight: 600;
+}
+
+.composer button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.disclaimer {
+  margin: 8px 0 0;
+  font-size: 13px;
+  text-align: center;
+  color: var(--muted);
+}

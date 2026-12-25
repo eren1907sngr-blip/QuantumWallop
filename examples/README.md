@@ -22,3 +22,8 @@ Sample run (qpp-cpu, defaults: 4 qubits, 2 layers, 5 epochs, 2,000 synthetic tra
 
 `tests/test_forward.py::test_cudaq_example_gradients` checks the parameter-shift gradients against
 finite differences. Research example, not financial advice.
+
+## `assistant-ui-mascot/`: React chat with the animated mascot
+
+A chat built on [assistant-ui](https://github.com/assistant-ui/assistant-ui) with the QuantumWallop mascot. See its
+[README](assistant-ui-mascot/README.md).

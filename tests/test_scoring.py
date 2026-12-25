@@ -129,3 +129,15 @@ def test_chat_rejects_non_finite_numbers(lm) -> None:
     from src.app_core import respond
 
     assert "ordinary number" in respond(lm, " ".join(["1e999"] * lm.n_raw))
+
+
+def test_chat_api(lm, monkeypatch) -> None:
+    client = TestClient(build_api({"card": lm, "bitcoin": lm}))
+    r = client.post("/api/chat", json={"message": "random"}).json()
+    assert r["risk"] in {"high", "elevated", "low"} and "fraud probability" in r["reply"]
+    assert client.post("/api/chat", json={"message": "help"}).json()["risk"] is None
+    assert client.post("/api/chat", json={"message": "use bitcoin"}).json()["model"] == "bitcoin"
+    assert client.post("/api/chat", json={"message": "info"}).json()["model"] == "card"  # nothing is remembered
+    assert client.post("/api/chat", json={"message": "hi", "model": "nope"}).status_code == 404
+    monkeypatch.setenv("API_KEY", "s3cret")
+    assert client.post("/api/chat", json={"message": "hi"}).status_code == 401

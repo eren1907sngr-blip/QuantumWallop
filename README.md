@@ -380,9 +380,10 @@ src/
   scoring.py       batch scoring (probability, risk, drivers) for CSVs and the API
   pilot.py         pilot report on your own labelled history
   pilot_html.py    the report as a shareable page with a chart
-  api.py           REST API (/api/score, /api/models, /api/health)
+  api.py           REST API (/api/score, /api/chat, /api/models, /api/health)
 app.py             web app: chat, CSV scoring, API (Gradio mounted on FastAPI)
 examples/cudaq_fraud_qnn.py   single-file pure CUDA-Q + PyTorch version
+examples/assistant-ui-mascot/ React chat on assistant-ui with the animated mascot
 Dockerfile         scoring server image (ghcr.io/eren1907sngr-blip/quantumwallop)
 scripts/deploy_space.py   deploy the app to a Hugging Face Space
 notebooks/
@@ -395,6 +396,12 @@ tests/             smoke tests (quantum layer, training, app, scoring, API); no 
 [`examples/cudaq_fraud_qnn.py`](examples/cudaq_fraud_qnn.py) is a single-file version of the model in plain CUDA-Q +
 PyTorch (no PennyLane, no downloads), with batched parameter-shift gradients through `cudaq.observe`. See
 [`examples/README.md`](examples/README.md).
+
+## React chat with the mascot
+
+[`examples/assistant-ui-mascot`](examples/assistant-ui-mascot) is a chat built on
+[assistant-ui](https://github.com/assistant-ui/assistant-ui). The mascot scans while the model works, raises an alarm
+on high risk and celebrates on low risk.
 
 ## Classical baselines
 
