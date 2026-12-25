@@ -227,3 +227,30 @@ def test_train_passes_reupload(tmp_path) -> None:
                      "device": "default.qubit", "reupload": True},
            "train": {"epochs": 1, "batch_size": 64, "lr": 0.02, "seed": 0, "output_dir": str(out)}})
     assert torch.load(out / "model.pt", weights_only=True)["config"]["reupload"] is True
+
+
+@pytest.mark.parametrize("reupload", [False, True])
+@pytest.mark.parametrize("n_qubits, n_layers", [(1, 2), (2, 2), (3, 4), (4, 2), (5, 5)])
+def test_fast_circuit_matches_pennylane(n_qubits: int, n_layers: int, reupload: bool) -> None:
+    """The PyTorch simulation gives PennyLane's values and gradients."""
+    import pennylane as qml
+
+    from src.fast_circuit import FastTorchLayer
+    from src.model import build_qlayer
+
+    torch.manual_seed(1)
+    fast = build_qlayer(n_qubits, n_layers, reupload=reupload)
+    assert isinstance(fast, FastTorchLayer) and list(fast.state_dict()) == ["weights"]
+    slow = qml.qnn.TorchLayer(fast.qnode, {"weights": tuple(fast.weights.shape)})
+    slow.load_state_dict(fast.state_dict())
+    out, grads = [], []
+    x0, w = torch.randn(6, n_qubits) * 2, torch.randn(6, n_qubits)
+    for layer in (fast, slow):
+        x = x0.clone().requires_grad_(True)
+        z = layer(x)
+        (z * w).sum().backward()
+        out.append(z.detach().double())
+        grads.append((x.grad, layer.weights.grad))
+    assert torch.allclose(*out, atol=1e-5)
+    for a, b in zip(*grads, strict=True):
+        assert torch.allclose(a, b, atol=1e-5)

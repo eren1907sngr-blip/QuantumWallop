@@ -7,7 +7,8 @@
 The variational quantum circuit (VQC) is simulated with a configurable PennyLane device
 (``default.qubit`` on CPU by default, ``lightning.qubit`` for fast C++ CPU simulation, or
 ``lightning.gpu`` for NVIDIA cuStateVec on a CUDA GPU) and wrapped as a ``torch.nn.Module`` via ``qml.qnn.TorchLayer`` so gradients flow
-end-to-end through classical and quantum parameters.
+end-to-end through classical and quantum parameters. The default setup runs in ``src/fast_circuit.py``, which gives the
+same numbers as PennyLane in less time.
 """
 
 from __future__ import annotations
@@ -18,6 +19,8 @@ from dataclasses import asdict, dataclass
 import pennylane as qml
 import torch
 from torch import nn
+
+from .fast_circuit import FastTorchLayer
 
 
 @dataclass
@@ -104,6 +107,8 @@ def build_qlayer(n_qubits: int, n_layers: int, entangler: str = "strong",
             layers(weights, wires=range(n_qubits))
         return [qml.expval(qml.PauliZ(w)) for w in range(n_qubits)]
 
+    if device == "default.qubit" and diff_method == "backprop" and entangler == "strong":
+        return FastTorchLayer(circuit, {"weights": weight_shape}, reupload)  # same results, much faster
     return qml.qnn.TorchLayer(circuit, {"weights": weight_shape})
 
 
