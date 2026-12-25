@@ -440,7 +440,8 @@ PyTorch (no PennyLane, no downloads), with batched parameter-shift gradients thr
 on high risk and celebrates on low risk. Try it at https://quantumwallop.onrender.com/mascot/.
 
 The mascot also lives on a phone: open https://quantumwallop.onrender.com/pet/ and add it to the Home Screen. It gets its
-own icon, opens full screen and works offline. It walks around, keeps a daily rhythm and wants photons. The page is
+own icon, opens full screen and works offline. It walks around, yawns and falls
+asleep (at night, when left alone or with the Sleep button) and wants photons. The page is
 [`assets/mascot-pet`](assets/mascot-pet); `python scripts/build_pet_assets.py` redraws its sprites and icons.
 
 ## Classical baselines

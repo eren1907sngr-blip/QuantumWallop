@@ -1,10 +1,12 @@
 """Draws the files of the full-screen mascot page (``assets/mascot-pet``): sprite sheet and app icons.
 
 Usage: python scripts/build_pet_assets.py   (needs Pillow)
-The sheet has the rows of ``draw_mascot.py`` plus one for walking.
+The sheet has the rows of ``draw_mascot.py`` plus one for walking and one for falling asleep
+(played once; the page plays it backwards for waking up).
 """
 from __future__ import annotations
 
+import math
 import sys
 from pathlib import Path
 
@@ -43,6 +45,49 @@ def walk(f: int) -> Image.Image:
     return im
 
 
+def drowse(f: int) -> Image.Image:
+    """Frame ``f`` of falling asleep: a yawn with a stretch, heavy eyes, then the nightcap drops on."""
+    im, _ = m.layer()
+    ch, d = m.layer()
+    top, p = m.layer()
+    yawn = math.sin(math.pi * min(1.0, max(0.0, (f - 2) / 18)))  # 0, wide open at frame 11, 0 again at 20
+    sink = min(1.0, max(0.0, (f - 20) / 14))
+    cy = m.CY - round(yawn) + round(4 * sink)
+    m.legs(d, cy, 51)
+    m.body(d, cy, m.TEAL)
+    if f < 2:
+        m.eyes(d, cy, "open")
+    elif f < 20:
+        m.eyes(d, cy, "shut")
+    else:
+        m.eyes(d, cy, "low" if f < 27 or 29 <= f < 33 else "shut")
+    if yawn > .3:
+        wide = 1 + round(yawn)
+        d.rectangle((m.CX - wide, cy + 3, m.CX + wide - 1, cy + 3 + round(4 * yawn)), fill=m.INK)
+        if yawn > .8:
+            d.line((m.CX - 1, cy + 7, m.CX, cy + 7), fill="#ff7d8c")
+    elif f < 34:
+        d.line((m.CX - 2, cy + 4, m.CX + 1, cy + 4), fill=m.INK)
+    else:
+        d.rectangle((m.CX - 1, cy + 4, m.CX, cy + 5), fill=m.INK)
+    for s in (-1, 1):  # arms go up with the yawn and hang when it dozes off
+        hand = (m.CX + s * round(16 + yawn - 2 * sink), cy + round(10 - 18 * yawn + 2 * sink))
+        elbow = (m.CX + s * round(15 + yawn - sink), cy + round(8 - 9 * yawn + sink))
+        m.limb(p, [(m.CX + s * 11, cy + 4 - round(2 * yawn)), elbow, hand])
+    if f >= 34:
+        drop = max(0, round(12 * (1 - (f - 34) / 8)))
+        y = cy - drop
+        for j in range(8):
+            p.line((m.CX - 7 + j, y - 11 - j, m.CX + 7 - j // 3, y - 11 - j), fill="#5b6cff")
+        p.line((m.CX + 5, y - 18, m.CX + 11, y - 15), fill="#5b6cff", width=2)
+        p.rectangle((m.CX - 9, y - 11, m.CX + 8, y - 9), fill=m.WHITE)
+        p.rectangle((m.CX + 10, y - 15, m.CX + 12, y - 13), fill=m.WHITE)
+    m.rings(im, f, 1, m.CY + round(4 * sink), f >= 30)
+    im.alpha_composite(m.outlined(ch))
+    im.alpha_composite(m.outlined(top))
+    return im
+
+
 def icon(size: int, share: float) -> Image.Image:
     """The waving mascot on the app's ground colour; ``share`` is its width in the square."""
     sprite = m.draw("idle", 29)
@@ -56,7 +101,8 @@ def icon(size: int, share: float) -> Image.Image:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    rows = [[m.draw(s, f) for f in range(m.N)] for s in m.STATES] + [[walk(f) for f in range(m.N)]]
+    rows = [[m.draw(s, f) for f in range(m.N)] for s in m.STATES]
+    rows += [[pose(f) for f in range(m.N)] for pose in (walk, drowse)]
     sheet = Image.new("RGBA", (m.W * m.N, m.H * len(rows)), (0, 0, 0, 0))
     for r, frames in enumerate(rows):
         for f, frame in enumerate(frames):

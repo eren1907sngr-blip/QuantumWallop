@@ -26,7 +26,7 @@
   #energy { display: flex; gap: 6px; }
   #energy svg { width: 22px; height: 22px; fill: var(--photon); opacity: .22; transition: opacity .3s; }
   #energy svg.on { opacity: 1; }
-  footer { position: fixed; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 20px); display: flex; gap: 12px; max-width: 480px; margin: 0 auto; }
+  footer { position: fixed; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 20px); display: flex; gap: 10px; max-width: 480px; margin: 0 auto; }
   button { flex: 1; height: 52px; border: 0; border-radius: 26px; font: inherit; color: var(--ink); background: #f2ffff24; touch-action: manipulation; }
   button.main { color: #062a33; background: var(--ink); }
   button:active { opacity: .7; }
@@ -36,40 +36,71 @@
 <body>
 <canvas id="stage" aria-hidden="true"></canvas>
 <header><div id="mood" role="status"></div><div id="energy" role="img"></div></header>
-<footer><button class="main" id="feed"></button><button id="pet"></button></footer>
+<footer><button class="main" id="feed"></button><button id="pet"></button><button id="bed"></button></footer>
 <script>
 "use strict";
 const TR = (navigator.language || "").toLowerCase().startsWith("tr");
 document.documentElement.lang = TR ? "tr" : "en";
 const W = TR
-  ? { feed: "Besle", pet: "Sev", energy: "Enerji", sleep: "Uyuyor", out: "Bitkin", hungry: "Acıktı", morning: "Günaydın", duty: "Nöbette", happy: "Keyifli", pensive: "Dalgın", yum: "Nam nam", full: "Doydum", yay: "Yaşasın" }
-  : { feed: "Feed", pet: "Pet", energy: "Energy", sleep: "Asleep", out: "Worn out", hungry: "Hungry", morning: "Morning!", duty: "On duty", happy: "Happy", pensive: "Thinking", yum: "Yum yum", full: "I'm full", yay: "Yay!" };
+  ? { feed: "Besle", pet: "Sev", energy: "Enerji", sleep: "Uyuyor", out: "Bitkin", hungry: "Acıktı", morning: "Günaydın", duty: "Nöbette", happy: "Keyifli", pensive: "Dalgın", yum: "Nam nam", full: "Doydum", yay: "Yaşasın", bed: "Uyut", rise: "Uyandır", drowsy: "Esniyor", waking: "Uyanıyor" }
+  : { feed: "Feed", pet: "Pet", energy: "Energy", sleep: "Asleep", out: "Worn out", hungry: "Hungry", morning: "Morning!", duty: "On duty", happy: "Happy", pensive: "Thinking", yum: "Yum yum", full: "I'm full", yay: "Yay!", bed: "Sleep", rise: "Wake up", drowsy: "Yawning", waking: "Waking up" };
 
 const FW = 64, FH = 60, FRAMES = 48, MS = 80;                       // sprite sheet, from scripts/build_pet_assets.py
-const ROW = { idle: 0, scan: 1, clean: 3, think: 4, sleep: 5, walk: 6 };
+const ROW = { idle: 0, scan: 1, clean: 3, think: 4, sleep: 5, walk: 6, drowse: 7 };
 const STEP = 3 * 3600e3;                                            // one photon of energy lasts 3 hours
 const $ = (id) => document.getElementById(id);
 const stage = $("stage"), g = stage.getContext("2d"), sheet = new Image();
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 const KEY = "qw-pet";
-const save = { food: 3, at: Date.now() };
+const save = { food: 3, at: Date.now(), nap: 0 };                    // nap: when it was put to bed, 0 = it was not
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch { /* storage is off: it just forgets */ }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* same */ } };
 const energy = () => Math.max(0, Math.min(4, save.food - (Date.now() - save.at) / STEP));
 
-let react = null;                                                   // {word, row, until}: the answer to a touch
+const FALL = FRAMES * MS, WAKE = FALL / 2;                          // waking up is falling asleep, backwards and faster
+const NAP = 3600e3, DOZE = 90e3;                                    // a nap lasts an hour; left alone it dozes off by itself
+const asleepHours = () => { const h = new Date().getHours(); return h >= 22 || h < 7; };
+let touched = Date.now(), awakeUntil = 0;
+const wantsSleep = () => {
+  const now = Date.now();
+  return now >= awakeUntil && (now - save.nap < NAP || asleepHours() || Math.ceil(energy()) === 0 || now - touched > DOZE);
+};
+let phase = wantsSleep() ? "asleep" : "awake", since = 0;           // awake > falling > asleep > waking > awake
+function rest() {
+  const now = Date.now(), want = wantsSleep(), t = now - since;
+  if (calm.matches) phase = want ? "asleep" : "awake";
+  else if (phase === "awake" && want) { phase = "falling"; since = now; }
+  else if (phase === "falling" && !want) { phase = "waking"; since = now - WAKE * (1 - Math.min(1, t / FALL)); }   // from where it is
+  else if (phase === "falling" && t >= FALL) phase = "asleep";
+  else if (phase === "asleep" && !want) { phase = "waking"; since = now; }
+  else if (phase === "waking" && t >= WAKE) phase = "awake";
+}
+const rouse = (ms) => {                                             // wakes it for a while; says how long until it is up
+  touched = Date.now(); awakeUntil = touched + ms;
+  if (save.nap) { save.nap = 0; store(); }
+  rest();
+  return phase === "awake" ? 0 : WAKE;
+};
+
+let react = null;                                                   // {word, row, from, until}: the answer to a touch
 const mood = () => {                                                // the same day as the Home Screen widget
-  const h = new Date().getHours(), n = Math.ceil(energy());
-  if (react && Date.now() < react.until) return react;
-  react = null;
-  if (h >= 22 || h < 7) return { word: W.sleep, row: "sleep" };
-  if (n === 0) return { word: W.out, row: "sleep" };
+  const h = new Date().getHours(), n = Math.ceil(energy()), now = Date.now();
+  if (phase === "falling") return { word: W.drowsy, row: "drowse" };
+  if (phase === "waking") return { word: W.waking, row: "drowse" };
+  if (phase === "asleep") return { word: n === 0 ? W.out : W.sleep, row: "sleep" };
+  if (react && now >= react.until) react = null;
+  if (react && now >= react.from) return react;
+  if (n === 0) return { word: W.out, row: "think" };
   if (n === 1) return { word: W.hungry, row: "think" };
-  if (h < 9) return { word: W.morning, row: "idle", roams: true };
-  if (h < 12 || (h >= 14 && h < 17)) return { word: W.duty, row: "scan", roams: true };
+  if (h >= 7 && h < 9) return { word: W.morning, row: "idle", roams: true };
+  if ((h >= 9 && h < 12) || (h >= 14 && h < 17)) return { word: W.duty, row: "scan", roams: true };
   if (h >= 17 && h < 19) return { word: W.pensive, row: "think", roams: true };
   return { word: W.happy, row: "idle", roams: true };
+};
+const answer = (word, row, ms, more) => {
+  const from = Date.now() + rouse(20e3);
+  react = { word, row, from, until: from + ms, ...more }; goal = null; paint();
 };
 
 let cw = 0, ch = 0, zoom = 5, x = 0, goal = null, left = false, restUntil = 0, sparks = [];
@@ -90,26 +121,33 @@ function burst(color) {
 }
 $("feed").onclick = () => {
   const e = energy();
-  if (e > 3.5) react = { word: W.full, row: "clean", until: Date.now() + 2400 };
-  else { save.food = Math.min(4, Math.ceil(e) + 1); save.at = Date.now(); store(); burst("#ffc93c"); react = { word: W.yum, row: "clean", until: Date.now() + 2600 }; }
-  goal = null; paint();
+  if (e > 3.5) return answer(W.full, "clean", 2400);
+  save.food = Math.min(4, Math.ceil(e) + 1); save.at = Date.now(); store();
+  burst("#ffc93c"); answer(W.yum, "clean", 2600);
 };
-const cuddle = () => { burst("#ff9fb0"); react = { word: W.yay, row: "clean", until: Date.now() + 2600 }; goal = null; paint(); };
+const cuddle = () => { burst("#ff9fb0"); answer(W.yay, "clean", 2600); };
 $("pet").onclick = cuddle;
+$("bed").onclick = () => {
+  if (phase === "asleep" || phase === "falling") rouse(600e3);      // also at night: ten minutes up
+  else { save.nap = Date.now(); store(); awakeUntil = 0; react = goal = null; rest(); }
+  paint();
+};
 stage.addEventListener("pointerdown", (e) => {                      // touch it to pet it, touch the room to call it over
   const y = floorY() - 21 * zoom;
   if (Math.hypot(e.clientX - x, e.clientY - y) < 22 * zoom) return cuddle();
-  react = { word: W.happy, row: "idle", roams: true, until: Date.now() + 5000 };
+  answer(W.happy, "idle", 5000, { roams: true });
   goal = Math.min(Math.max(e.clientX, edge()), cw - edge());
 });
 
 let shown = "";
 function paint() {                                                  // the words, only when they change
-  const m = mood(), n = Math.ceil(energy()), next = m.word + n + m.row;
+  const m = mood(), n = Math.ceil(energy()), next = m.word + n + phase;
   if (next === shown) return;
   shown = next;
   $("mood").textContent = m.word;
-  document.body.classList.toggle("night", m.row === "sleep");
+  const down = phase === "asleep" || phase === "falling";
+  document.body.classList.toggle("night", down);
+  $("bed").textContent = down ? W.rise : W.bed;
   $("energy").setAttribute("aria-label", `${W.energy} ${n}/4`);
   [...$("energy").children].forEach((s, i) => s.classList.toggle("on", i < n));
 }
@@ -119,15 +157,16 @@ function frame(t) {
   requestAnimationFrame(frame);
   if (t - before < 15) return;
   const dt = Math.min(.1, (t - before) / 1000); before = t;
-  const m = mood(); paint();
+  rest(); const m = mood(); paint();
   if (m.roams && !calm.matches && goal === null && t > restUntil) goal = edge() + Math.random() * Math.max(0, cw - 2 * edge());
-  if (!m.roams) goal = null;
-  const walking = goal !== null && Math.abs(goal - x) > 2;
+  if (!m.roams && phase === "awake") goal = null;                    // a call while it sleeps waits until it is up
+  const walking = phase === "awake" && goal !== null && Math.abs(goal - x) > 2;
   if (walking) { left = goal < x; x += Math.sign(goal - x) * Math.min(Math.abs(goal - x), 9 * zoom * dt); }
-  else if (goal !== null) { goal = null; restUntil = t + 4000 + Math.random() * 7000; }
+  else if (goal !== null && phase === "awake") { goal = null; restUntil = t + 4000 + Math.random() * 7000; }
 
   g.clearRect(0, 0, cw, ch);
-  const f = calm.matches ? 10 : Math.floor(t / MS) % FRAMES, fy = floorY(), px = zoom;
+  const p = Date.now() - since, once = phase === "falling" ? p / MS : FRAMES - 1 - p / (WAKE / FRAMES);
+  const f = m.row === "drowse" ? Math.max(0, Math.min(FRAMES - 1, Math.floor(once))) : calm.matches ? 10 : Math.floor(t / MS) % FRAMES, fy = floorY(), px = zoom;
   g.fillStyle = "#00000040";                                        // its shadow, in the same pixels
   g.fillRect(Math.round(x - 14 * px), fy, 28 * px, px); g.fillRect(Math.round(x - 11 * px), fy + px, 22 * px, px);
   g.save();
@@ -147,6 +186,7 @@ function frame(t) {
 $("feed").textContent = W.feed; $("pet").textContent = W.pet;
 $("energy").innerHTML = '<svg viewBox="0 0 5 5" shape-rendering="crispEdges"><path d="M2 0h1v1h1v1h1v1H4v1H3v1H2V4H1V3H0V2h1V1h1z"/></svg>'.repeat(4);
 addEventListener("resize", size); size(); paint(); store();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) touched = Date.now(); });
 sheet.src = "sprites.png";
 requestAnimationFrame(frame);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
