@@ -137,10 +137,10 @@ def report_body(r: PilotResult, extra: str = "") -> str:
     facts = [f"Split: {r.split}.",
              f"Trained on {r.n_train:,} transactions, tested on {r.n_test:,} the models had not seen.",
              f"{r.fraud_test:,} of the tested transactions ({r.fraud_test / r.n_test:.2%}) are known fraud.",
-             f"{len(r.features)} numeric columns used."]
+             f"{len(r.features)} columns used."]
     if r.dropped_columns:
         more = " ..." if len(r.dropped_columns) > 10 else ""
-        facts.append(f"Ignored columns (text or row IDs): {', '.join(r.dropped_columns[:10])}{more}.")
+        facts.append(f"Columns not used (row IDs, or text with no usable link to fraud): {', '.join(r.dropped_columns[:10])}{more}.")
     facts += r.notes
     value = value_sentence(r)
     items = "".join(f"<li>{escape(f)}</li>" for f in facts)

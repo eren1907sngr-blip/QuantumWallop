@@ -194,8 +194,8 @@ probabilities. In Python: `src.ranking.rank_new(history_df, new_df)`.
 ### Pilot report (try it on your own history)
 
 The **Pilot** tab answers a fraud team's first question before any integration: "what would this
-have caught on our data?" Upload past transactions (up to 50,000 rows) with numeric columns and a 0/1 fraud
-label. With a time column the models train on the earliest 70% and are tested on the latest 30%, as in
+have caught on our data?" Upload past transactions (up to 50,000 rows) with a 0/1 fraud
+label. Numbers and [repeating text](#text-columns) (transaction type, country, channel...) are both used. With a time column the models train on the earliest 70% and are tested on the latest 30%, as in
 production. The report shows how many known fraud cases land in the riskiest 1% and 5%, the share of
 alerts that were fraud, and PR-AUC, for the QNN, gradient boosting, logistic regression and a combined
 quantum + gradient boosting list on the same split. Nothing is stored. A chart shows how much fraud each model catches as the team
@@ -221,6 +221,26 @@ On the public Elliptic data (46,564 transactions, time split, 21 s on CPU):
 
 At the 1% alert budget the quantum ensemble now ties gradient boosting at the ceiling: no model can do
 better there. Gradient boosting still ranks better deeper in the list (top 5%, PR-AUC).
+
+#### Text columns
+
+Payment exports say a lot in words. Each text column becomes one number per row: the smoothed fraud rate its value
+had in the earlier rows (`src/text_columns.py`), learned on other rows than the one being encoded so a rare value
+cannot reveal its own label. Columns whose values hardly repeat (names, card numbers) or whose fraud counts look
+like chance are left out and listed in the report. If one value is almost always fraud, such as `status = reversed`,
+the report warns that it may have been filled in after the fraud was found.
+
+Effect of using the `type` column on two public samples of PaySim, a **simulated** mobile-money log (about 100,000
+rows each, time split, average of 4 seeds, riskiest 1% reviewed):
+
+| Fraud cases caught | [Sample A](https://huggingface.co/datasets/Lakshya3666/fraud-detection-eda) (of 80), numbers only | with text | [Sample B](https://huggingface.co/datasets/hamza08456098/FraudData) (of 71), numbers only | with text |
+|---|---|---|---|---|
+| Combined list | 59.5 | **72.8** | 53.8 | **59.2** |
+| Gradient boosting | 63.5 | 74.2 | 56.8 | 62.2 |
+| QNN, ensemble of 5 | 36.8 | 36.0 | 31.0 | 48.5 |
+
+On this data gradient boosting alone is ahead of the combined list and far ahead of the QNN. On other small synthetic
+exports whose text says little about fraud, the results stay about the same.
 
 #### Combined list: quantum + gradient boosting
 

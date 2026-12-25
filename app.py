@@ -261,7 +261,8 @@ page on your phone and laptop with the same room to chat on both</span>.</div></
             "### Your own columns\n"
             "The models above only know their own columns. To rank transactions from **your** system, add past ones "
             f"with a fraud label (0/1, up to {MAX_PILOT_ROWS:,} rows). A quantum model and gradient boosting train on "
-            "them and put your new transactions in one review list, riskiest first. Runs in memory; nothing is stored.")
+            "them and put your new transactions in one review list, riskiest first. Numbers and repeating text (type, country, "
+            "channel...) are used. Runs in memory; nothing is stored.")
         with gr.Row():
             hist_in = gr.File(label="Past transactions with labels (CSV)", file_types=[".csv"])
             new_in = gr.File(label="New transactions, same columns (CSV)", file_types=[".csv"])
@@ -279,7 +280,7 @@ page on your phone and laptop with the same room to chat on both</span>.</div></
     with gr.Tab("Pilot"):
         gr.Markdown(
             "See what QuantumWallop would have caught on **your own** past transactions. Upload a CSV "
-            f"(up to {MAX_PILOT_ROWS:,} rows) with numeric columns and a fraud label column (0/1). With a "
+            f"(up to {MAX_PILOT_ROWS:,} rows) with a fraud label column (0/1). Numbers and repeating text (type, country, channel...) are used. With a "
             "time column, models train on the earlier rows and are tested on the later ones, the way it "
             "would work in production. You get how many known fraud cases land in the riskiest 1% of "
             "alerts, next to classical models on the same split. With an amount column you also see how much "
@@ -323,7 +324,7 @@ page on your phone and laptop with the same room to chat on both</span>.</div></
             "Each result has `fraud_probability`, `risk` (high / elevated / low) and `drivers`. "
             "`GET /api/models` lists the models and their input columns.\n\n"
             "`POST /api/rank` trains on your own labelled `history` and returns the review order of new "
-            "`transactions`, for data with any numeric columns.")
+            "`transactions`, for data with your own columns, numbers or text.")
     gr.Markdown("<sub>Research demo, not financial advice · "
                 "[GitHub](https://github.com/eren1907sngr-blip/QuantumWallop) · "
                 "[Contact / feedback](https://github.com/eren1907sngr-blip/QuantumWallop/issues) · "
