@@ -1,6 +1,6 @@
 # QuantumWallop live leaderboard
 
-Updated **2026-12-25 14:18:12 UTC** from commit `25a4533`. Every model trains on the earlier transactions and is tested on the later ones. Ranked by known fraud caught when reviewing the riskiest 1%, then PR-AUC.
+Updated **2026-12-26 09:13:06 UTC** from commit `25a4533`. Every model trains on the earlier transactions and is tested on the later ones. Ranked by known fraud caught when reviewing the riskiest 1%, then PR-AUC.
 
 ## Bitcoin transactions (Elliptic, 46,564 labelled)
 

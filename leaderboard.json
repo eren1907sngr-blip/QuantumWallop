@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-25T14:18:12Z",
+  "updated_at": "2026-12-26T09:13:06Z",
   "commit": "25a4533",
   "seed": 42,
   "datasets": {
@@ -305,7 +305,7 @@
         },
         "amount_column": null,
         "fraud_value": 0.0,
-        "seconds": 33.4,
+        "seconds": 34.2,
         "notes": []
       },
       "split": "by time ('time_step'): train on the earliest 70%, test on the latest 30%",
@@ -323,7 +323,7 @@
           "recall_5pct": 0.6712172923777019,
           "pr_auc": 0.7530047444285184,
           "roc_auc": 0.9259044107869645,
-          "seconds": 23.0,
+          "seconds": 22.9,
           "rank": 1
         },
         {
@@ -347,7 +347,7 @@
           "recall_5pct": 0.5927189988623436,
           "pr_auc": 0.6790635949215293,
           "roc_auc": 0.8702724030971372,
-          "seconds": 7.0,
+          "seconds": 7.8,
           "rank": 3
         },
         {
@@ -383,7 +383,7 @@
           "recall_5pct": 0.608646188850967,
           "pr_auc": 0.5484819323455254,
           "roc_auc": 0.8891352507493845,
-          "seconds": 16.5,
+          "seconds": 16.9,
           "rank": 6
         },
         {
@@ -395,7 +395,7 @@
           "recall_5pct": 0.44141069397042093,
           "pr_auc": 0.44030049622689066,
           "roc_auc": 0.9039153110825464,
-          "seconds": 3.4,
+          "seconds": 3.5,
           "rank": 7
         }
       ]
@@ -574,7 +574,7 @@
         },
         "amount_column": "Amount",
         "fraud_value": 14566.579999999998,
-        "seconds": 20.7,
+        "seconds": 21.5,
         "notes": []
       },
       "split": "by time ('row_order'): train on the earliest 70%, test on the latest 30%",
@@ -605,7 +605,7 @@
           "recall_5pct": 0.8981481481481481,
           "pr_auc": 0.7968149687391425,
           "roc_auc": 0.9648225404489028,
-          "seconds": 12.7,
+          "seconds": 13.4,
           "amount_1pct": 0.8984435605337698,
           "rank": 2
         },
@@ -618,7 +618,7 @@
           "recall_5pct": 0.9074074074074074,
           "pr_auc": 0.8068787875337444,
           "roc_auc": 0.9789969088783161,
-          "seconds": 1.0,
+          "seconds": 1.2,
           "amount_1pct": 0.8296806800223525,
           "rank": 3
         },
@@ -657,7 +657,7 @@
           "recall_5pct": 0.8981481481481481,
           "pr_auc": 0.681320418184527,
           "roc_auc": 0.9729540958447374,
-          "seconds": 7.0,
+          "seconds": 6.9,
           "amount_1pct": 0.8281381079155163,
           "rank": 6
         },
@@ -827,7 +827,7 @@
         },
         "amount_column": null,
         "fraud_value": 0.0,
-        "seconds": 6.8,
+        "seconds": 7.0,
         "notes": []
       },
       "split": "by time ('timestamp'): train on the earliest 70%, test on the latest 30%",
@@ -857,7 +857,7 @@
           "recall_5pct": 0.8333333333333334,
           "pr_auc": 0.8166757588641075,
           "roc_auc": 0.8943612535612534,
-          "seconds": 5.4,
+          "seconds": 5.6,
           "rank": 2
         },
         {
