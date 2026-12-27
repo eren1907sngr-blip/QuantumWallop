@@ -1,6 +1,6 @@
 // Keeps the mascot on the phone: it opens at once and offline, and refreshes its files in the background.
-const CACHE = "qw-pet-v2";
-const FILES = ["./", "sprites.png", "manifest.webmanifest", "icon-180.png", "icon-192.png"];
+const CACHE = "qw-pet-v3";
+const FILES = ["./", "sprites.png", "sprites-suit.png", "manifest.webmanifest", "icon-180.png", "icon-192.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

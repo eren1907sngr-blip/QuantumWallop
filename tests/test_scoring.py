@@ -165,7 +165,7 @@ def test_mascot_pet_page_and_touch_icon(lm) -> None:
     page = client.get("/pet")  # follows the redirect
     assert page.status_code == 200 and page.url.path == "/pet/"
     manifest = client.get("/pet/manifest.webmanifest").json()
-    files = ["sprites.png", "sw.js", "icon-180.png", *(icon["src"] for icon in manifest["icons"])]
+    files = ["sprites.png", "sprites-suit.png", "sw.js", "icon-180.png", *(icon["src"] for icon in manifest["icons"])]
     assert all(client.get(f"/pet/{name}").status_code == 200 for name in files)
     assert client.get("/apple-touch-icon.png").headers["content-type"] == "image/png"
     assert not mount_mascot_pet(api, assets / "nope") and not serve_touch_icon(api, assets / "nope.png")

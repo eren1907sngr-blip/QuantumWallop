@@ -1,16 +1,18 @@
-"""Draws the files of the full-screen mascot page (``assets/mascot-pet``): sprite sheet and app icons.
+"""Draws the files of the full-screen mascot page (``assets/mascot-pet``): sprite sheets (plain and in a suit) and app icons.
 
 Usage: python scripts/build_pet_assets.py   (needs Pillow)
-The sheet has the rows of ``draw_mascot.py`` plus one for walking and one for falling asleep
+Each sheet has the rows of ``draw_mascot.py`` plus one for walking and one for falling asleep
 (played once; the page plays it backwards for waking up).
 """
 from __future__ import annotations
 
 import math
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).parent))
 import draw_mascot as m  # noqa: E402
@@ -19,7 +21,58 @@ OUT = Path(__file__).parents[1] / "assets" / "mascot-pet"
 GROUND = "#062a33"
 
 
-def walk(f: int) -> Image.Image:
+SUIT = ("#4a5fa5", "#33457f", "#25335f")  # cloth, shade, fold
+TIE, SHOE = "#ff5a63", "#8a5a3c"
+
+
+@contextmanager
+def suited() -> Iterator[None]:
+    """Dresses whatever ``draw_mascot`` draws inside the block in a suit and tie."""
+    body, limb, legs = m.body, m.limb, m.legs
+
+    def suit_body(d: ImageDraw.ImageDraw, cy: int, pal: tuple[str, ...]) -> None:
+        body(d, cy, pal)
+        for y in range(7, m.R + 1):
+            half = int(math.sqrt((m.R + .3) ** 2 - y * y))
+            shirt = 11 - y  # the V of the shirt gets narrower downwards
+            for x in range(-half, half + 1):
+                at = x if x < 0 else x - 1  # the middle is two pixels wide, like the face
+                side = -at - 1 if at < 0 else at
+                if side < shirt:
+                    col = m.WHITE
+                elif side == shirt:
+                    col = SUIT[2]  # lapel
+                else:
+                    col = SUIT[0] if x < 5 else SUIT[1]
+                d.point((m.CX + x, cy + y), fill=col)
+        d.line((m.CX - 2, cy + 7, m.CX + 1, cy + 7), fill=TIE)
+        d.rectangle((m.CX - 1, cy + 8, m.CX, cy + 11), fill=TIE)
+
+    def suit_limb(d: ImageDraw.ImageDraw, pts: list[tuple[int, int]], hand: bool = True) -> None:
+        limb(d, pts, hand)
+        d.line(pts[:-1], fill=SUIT[0], width=2)
+        (x0, y0), (x1, y1) = pts[-2:]
+        d.line((x0, y0, (x0 + x1) // 2, (y0 + y1) // 2), fill=SUIT[0], width=2)
+
+    def suit_legs(d: ImageDraw.ImageDraw, cy: int, ground: int, tuck: int = 0) -> None:
+        legs(d, cy, ground, tuck)
+        dress_legs(d, cy, ground - tuck)
+
+    m.body, m.limb, m.legs = suit_body, suit_limb, suit_legs
+    try:
+        yield
+    finally:
+        m.body, m.limb, m.legs = body, limb, legs
+
+
+def dress_legs(d: ImageDraw.ImageDraw, cy: int, foot: int) -> None:
+    """Trousers and shoes over the two standing legs."""
+    for x, s in ((m.CX - 6, -1), (m.CX + 5, 1)):
+        d.rectangle((x, cy + m.R - 2, x + 1, foot - 2), fill=SUIT[1])
+        d.rectangle((x - (2 if s < 0 else 0), foot - 1, x + (1 if s < 0 else 3), foot), fill=SHOE)
+
+
+def walk(f: int, suit: bool = False) -> Image.Image:
     """Frame ``f`` of the walk (towards the right; the page mirrors it for the left)."""
     im, _ = m.layer()
     ch, d = m.layer()
@@ -29,9 +82,9 @@ def walk(f: int) -> Image.Image:
     for x, lifted in ((m.CX - 6, step == 0), (m.CX + 5, step == 2)):
         foot = 51 - (3 if lifted else 0)
         ahead = 1 if lifted else 0
-        d.rectangle((x + ahead, cy + m.R - 2, x + 1 + ahead, foot), fill=m.WHITE)
-        d.rectangle((x + ahead, foot - 1, x + 3 + ahead, foot), fill=m.WHITE)
-        d.line((x + ahead, foot, x + 3 + ahead, foot), fill=m.LIMB_SHADE)
+        d.rectangle((x + ahead, cy + m.R - 2, x + 1 + ahead, foot), fill=SUIT[1] if suit else m.WHITE)
+        d.rectangle((x + ahead, foot - 1, x + 3 + ahead, foot), fill=SHOE if suit else m.WHITE)
+        d.line((x + ahead, foot, x + 3 + ahead, foot), fill=SHOE if suit else m.LIMB_SHADE)
     m.body(d, cy, m.TEAL)
     m.eyes(d, cy, "shut" if f in (20, 21, 22) else "open", dx=2)
     d.point([(m.CX - 1, cy + 3), (m.CX + 4, cy + 3)], fill=m.INK)
@@ -99,15 +152,22 @@ def icon(size: int, share: float) -> Image.Image:
     return im.convert("RGB")
 
 
-def main() -> None:
-    OUT.mkdir(parents=True, exist_ok=True)
+def sheet(suit: bool) -> Image.Image:
+    """Every pose, one row each: the states of ``draw_mascot``, then walk and drowse."""
     rows = [[m.draw(s, f) for f in range(m.N)] for s in m.STATES]
-    rows += [[pose(f) for f in range(m.N)] for pose in (walk, drowse)]
-    sheet = Image.new("RGBA", (m.W * m.N, m.H * len(rows)), (0, 0, 0, 0))
+    rows += [[walk(f, suit) for f in range(m.N)], [drowse(f) for f in range(m.N)]]
+    im = Image.new("RGBA", (m.W * m.N, m.H * len(rows)), (0, 0, 0, 0))
     for r, frames in enumerate(rows):
         for f, frame in enumerate(frames):
-            sheet.paste(frame, (f * m.W, r * m.H))
-    sheet.save(OUT / "sprites.png", optimize=True)
+            im.paste(frame, (f * m.W, r * m.H))
+    return im
+
+
+def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    sheet(False).save(OUT / "sprites.png", optimize=True)
+    with suited():
+        sheet(True).save(OUT / "sprites-suit.png", optimize=True)
     for size, share in ((180, .95), (192, .92), (512, .92)):
         icon(size, share).save(OUT / f"icon-{size}.png", optimize=True)
     icon(512, .66).save(OUT / "icon-maskable-512.png", optimize=True)
