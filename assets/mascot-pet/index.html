@@ -49,7 +49,7 @@ const FW = 64, FH = 60, FRAMES = 48, MS = 80;                       // sprite sh
 const ROW = { idle: 0, scan: 1, clean: 3, think: 4, sleep: 5, walk: 6, drowse: 7 };
 const STEP = 3 * 3600e3;                                            // one photon of energy lasts 3 hours
 const $ = (id) => document.getElementById(id);
-const stage = $("stage"), g = stage.getContext("2d"), sheet = new Image();
+const stage = $("stage"), g = stage.getContext("2d"), sheet = new Image(), suitSheet = new Image();
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 const KEY = "qw-pet";
@@ -61,6 +61,7 @@ const energy = () => Math.max(0, Math.min(4, save.food - (Date.now() - save.at) 
 const FALL = FRAMES * MS, WAKE = FALL / 2;                          // waking up is falling asleep, backwards and faster
 const NAP = 3600e3, DOZE = 90e3;                                    // a nap lasts an hour; left alone it dozes off by itself
 const asleepHours = () => { const h = new Date().getHours(); return h >= 22 || h < 7; };
+const atWork = () => { const h = new Date().getHours(); return h >= 9 && h < 22; };   // it wears its suit
 let touched = Date.now(), awakeUntil = 0;
 const wantsSleep = () => {
   const now = Date.now();
@@ -172,7 +173,8 @@ function frame(t) {
   g.save();
   g.translate(Math.round(x), fy - 52 * px);
   if (walking && left) g.scale(-1, 1);
-  if (sheet.complete) g.drawImage(sheet, f * FW, ROW[walking ? "walk" : m.row] * FH, FW, FH, -FW / 2 * px, 0, FW * px, FH * px);
+  const look = atWork() && suitSheet.naturalWidth ? suitSheet : sheet;
+  if (look.naturalWidth) g.drawImage(look, f * FW, ROW[walking ? "walk" : m.row] * FH, FW, FH, -FW / 2 * px, 0, FW * px, FH * px);
   g.restore();
   sparks = sparks.filter((s) => (s.life -= dt * .9) > 0);
   for (const s of sparks) {
@@ -187,7 +189,7 @@ $("feed").textContent = W.feed; $("pet").textContent = W.pet;
 $("energy").innerHTML = '<svg viewBox="0 0 5 5" shape-rendering="crispEdges"><path d="M2 0h1v1h1v1h1v1H4v1H3v1H2V4H1V3H0V2h1V1h1z"/></svg>'.repeat(4);
 addEventListener("resize", size); size(); paint(); store();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) touched = Date.now(); });
-sheet.src = "sprites.png";
+sheet.src = "sprites.png"; suitSheet.src = "sprites-suit.png";
 requestAnimationFrame(frame);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
