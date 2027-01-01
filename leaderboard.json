@@ -1,6 +1,6 @@
 {
-  "updated_at": "2027-01-01T20:41:26Z",
-  "commit": "fbc8b2d",
+  "updated_at": "2027-01-01T21:12:22Z",
+  "commit": "f704d04",
   "seed": 42,
   "datasets": {
     "elliptic": {
@@ -305,7 +305,7 @@
         },
         "amount_column": null,
         "fraud_value": 0.0,
-        "seconds": 21.1,
+        "seconds": 21.3,
         "notes": []
       },
       "split": "by time ('time_step'): train on the earliest 70%, test on the latest 30%",
@@ -323,7 +323,7 @@
           "recall_5pct": 0.6712172923777019,
           "pr_auc": 0.7530047444285184,
           "roc_auc": 0.9259044107869645,
-          "seconds": 13.6,
+          "seconds": 13.5,
           "rank": 1
         },
         {
@@ -347,7 +347,7 @@
           "recall_5pct": 0.59613196814562,
           "pr_auc": 0.6780498996206443,
           "roc_auc": 0.8704450939544295,
-          "seconds": 4.5,
+          "seconds": 4.6,
           "rank": 3
         },
         {
@@ -359,7 +359,7 @@
           "recall_5pct": 0.6757679180887372,
           "pr_auc": 0.7595272069898611,
           "roc_auc": 0.9288743980372167,
-          "seconds": 1.9,
+          "seconds": 2.3,
           "rank": 4
         },
         {
@@ -383,7 +383,7 @@
           "recall_5pct": 0.608646188850967,
           "pr_auc": 0.5484819323455254,
           "roc_auc": 0.8891352507493845,
-          "seconds": 8.7,
+          "seconds": 8.6,
           "rank": 6
         },
         {
@@ -395,7 +395,7 @@
           "recall_5pct": 0.44141069397042093,
           "pr_auc": 0.4411361357471773,
           "roc_auc": 0.9037771236325745,
-          "seconds": 3.0,
+          "seconds": 3.2,
           "rank": 7
         }
       ]
@@ -574,7 +574,7 @@
         },
         "amount_column": "Amount",
         "fraud_value": 14566.579999999998,
-        "seconds": 14.1,
+        "seconds": 13.8,
         "notes": []
       },
       "split": "by time ('row_order'): train on the earliest 70%, test on the latest 30%",
@@ -605,7 +605,7 @@
           "recall_5pct": 0.8981481481481481,
           "pr_auc": 0.7968149687391425,
           "roc_auc": 0.9648225404489028,
-          "seconds": 9.1,
+          "seconds": 8.7,
           "amount_1pct": 0.8984435605337698,
           "rank": 2
         },
@@ -618,7 +618,7 @@
           "recall_5pct": 0.9074074074074074,
           "pr_auc": 0.8068787875337444,
           "roc_auc": 0.9789969088783161,
-          "seconds": 0.8,
+          "seconds": 0.9,
           "amount_1pct": 0.8296806800223525,
           "rank": 3
         },
