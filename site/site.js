@@ -175,13 +175,16 @@ const signed = (v, d) => (v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(d);
   const Y = [70, 125, 180, 235], teal = "#02d0d5", bg = "#fff";
   const line = (x1, y1, x2, y2) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${INK}" stroke-width="1.5"/>`;
   const box = (bx, by, label, fill, ink, cls = "") => `<rect x="${bx}" y="${by - 19}" width="84" height="38" rx="5" fill="${fill}" stroke="${fill === bg ? INK : fill}" stroke-width="1.5"/><text class="${cls}" x="${bx + 42}" y="${by + 5}" text-anchor="middle" fill="${ink}">${label}</text>`;
+  // the three learned turns of one qubit, each hand at its trained angle
+  const knobs = (bx, by, turns) => turns.map((a, i) => { const kx = bx + 18 + 24 * i;
+    return `<circle cx="${kx}" cy="${by}" r="9" fill="none" stroke="${INK}" stroke-opacity=".35" stroke-width="1.5"/><path d="M${kx} ${by}L${(kx + 9 * Math.sin(a)).toFixed(2)} ${(by - 9 * Math.cos(a)).toFixed(2)}" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>`; }).join("");
   const link = (lx, a, b) => line(lx, Y[a], lx, Y[b] + (Y[b] > Y[a] ? 11 : -11)) + `<circle cx="${lx}" cy="${Y[a]}" r="5" fill="${INK}"/><circle cx="${lx}" cy="${Y[b]}" r="11" fill="${bg}" stroke="${INK}" stroke-width="1.5"/>` + line(lx - 11, Y[b], lx + 11, Y[b]) + line(lx, Y[b] - 11, lx, Y[b] + 11);
   const cap = (tx, a) => a.map((s, i) => `<text x="${tx}" y="${286 + 20 * i}" text-anchor="middle" fill="${INK}">${s}</text>`).join("");
   let s = Y.map(v => line(20, v, 985, v)).join("");
   for (const o of [0, 430]) {
-    s += Y.map((v, i) => box(50 + o, v, "", teal, INK, "v" + i) + box(168 + o, v, "weights", bg, INK)).join("");
+    s += Y.map((v, i) => box(50 + o, v, "", teal, INK, "v" + i) + box(168 + o, v, "", bg, INK) + knobs(168 + o, v, CIRCUIT.weights[o ? 1 : 0][i])).join("");
     s += link(290 + o, 0, 1) + link(325 + o, 1, 2) + link(360 + o, 2, 3) + link(395 + o, 3, 0);
-    s += cap(92 + o, o ? ["Rotated by the", "same values again"] : ["Rotated by the", "transaction"]) + cap(210 + o, ["Rotated by what", "it learned"]) + cap(342 + o, ["Each qubit linked", "to the next"]);
+    s += cap(92 + o, o ? ["The same", "values again"] : ["Rotated by the", "transaction"]) + cap(210 + o, ["Three turns", "it learned"]) + cap(342 + o, ["Each qubit linked", "to the next"]);
   }
   s += Y.map((v, i) => box(900, v, "", INK, "#fff", "z" + i) + line(985, v, 1068, 152)).join("");
   s += `<circle cx="1110" cy="152" r="44" fill="${teal}"/><text id="score" x="1110" y="160" text-anchor="middle" fill="${INK}"></text>`;
