@@ -1,0 +1,31 @@
+"""The website's opening picture must match what the page says about it."""
+
+from __future__ import annotations
+
+import base64
+import json
+import re
+from pathlib import Path
+
+import numpy as np
+
+SITE = Path(__file__).resolve().parents[1] / "site"
+
+
+def test_ranks_match_the_page() -> None:
+    """Every list is a full ranking, and the quantum one starts with 140 illicit transactions."""
+    data = json.loads((SITE / "assets" / "ranks.js").read_text().split("window.RANKS = ")[1].rstrip(";\n"))
+    bad = np.unpackbits(np.frombuffer(base64.b64decode(data["bits"]), np.uint8))[: data["n"]]
+    assert (data["n"], data["illicit"], int(bad.sum())) == (13_969, 879, 879)
+    for model in ("quantum", "boosting", "logistic"):
+        order = np.frombuffer(base64.b64decode(data[model]), "<u2")
+        assert np.array_equal(np.sort(order), np.arange(data["n"]))
+        if model == "quantum":
+            assert bad[order[:140]].sum() == 140
+
+
+def test_local_links_exist() -> None:
+    """Every file and every section the page links to is there."""
+    page = (SITE / "index.html").read_text()
+    for ref in re.findall(r'(?:href|src)="([^":]+)"', page):
+        assert f'id="{ref[1:]}"' in page if ref.startswith("#") else (SITE / ref).exists(), ref
