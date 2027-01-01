@@ -11,6 +11,10 @@
 <link rel="apple-touch-icon" href="assets/logo-180.png">
 <link rel="preload" href="assets/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script>
+// The opening plays when the page is opened at its top, not on Back, on a link to a section, or with reduced motion.
+if (!location.hash && !matchMedia("(prefers-reduced-motion:reduce)").matches && performance.getEntriesByType("navigation")[0]?.type !== "back_forward") document.documentElement.classList.add("opening");
+</script>
 </head>
 <body>
 <a class="skip" href="#results">Skip to results</a>
