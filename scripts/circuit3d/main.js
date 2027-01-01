@@ -7,6 +7,7 @@ import {
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { fit } from "./fit.js";
 
 const INK = "#05292b", TEAL = "#02d0d5", RAIL = 1.3, HIGH = 2.6;
 const signed = (v, d) => (v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(d);
@@ -156,21 +157,8 @@ export function mount(holder, weights, lost) {
 
   /* Put the camera where the whole board just fits. Returns its height over its width on screen. */
   function aim(p) {
-    const [x0, x1, z0, z1] = plan.box, c = new Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2);
-    const corners = [x0, x1].flatMap(x => [z0, z1].flatMap(z => [0, 5].map(y => new Vector3(x, y, z))));
-    const away = new Vector3(Math.sin(yaw) * Math.cos(p), Math.sin(p), Math.cos(yaw) * Math.cos(p));
-    camera.clearViewOffset();
-    let near = 40, far = 1500, box;
-    for (let i = 0; i < 18; i++) {
-      const d = (near + far) / 2;
-      camera.position.copy(c).addScaledVector(away, d); camera.lookAt(c); camera.updateMatrixWorld();
-      const at = corners.map(v => v.clone().project(camera)), xs = at.map(v => v.x), ys = at.map(v => v.y);
-      box = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-      if (box[1] - box[0] > 1.98 || box[3] - box[2] > 1.96) near = d; else far = d;
-    }
-    const w = holder.clientWidth, h = holder.clientHeight || 1, ratio = (box[3] - box[2]) / (box[1] - box[0]) / camera.aspect;
-    camera.setViewOffset(w, h, (box[0] + box[1]) / 4 * w, -(box[2] + box[3]) / 4 * h, w, h);
-    return ratio;
+    const [x0, x1, z0, z1] = plan.box;
+    return fit(camera, holder, [x0, x1].flatMap(x => [z0, z1].flatMap(z => [0, 5].map(y => new Vector3(x, y, z)))), new Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2), yaw, p);
   }
 
   function render() {
