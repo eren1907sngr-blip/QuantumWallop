@@ -20,3 +20,4 @@ checkpoints/
 data/
 scikit_learn_data/
 .cache/
+node_modules/

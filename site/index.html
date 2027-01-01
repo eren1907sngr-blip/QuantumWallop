@@ -10,6 +10,7 @@
 <link rel="icon" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/logo-180.png">
 <link rel="preload" href="assets/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/heroui.css">
 <link rel="stylesheet" href="style.css">
 <script>
 // The opening plays when the page is opened at its top, not on Back, on a link to a section, or with reduced motion.
@@ -25,10 +26,10 @@ if (!location.hash && !matchMedia("(prefers-reduced-motion:reduce)").matches && 
     QuantumWallop
   </a>
   <nav aria-label="Main">
-    <a href="#results">Results</a>
-    <a href="#circuit">How it works</a>
-    <a href="#pilot">Test your data</a>
-    <a href="https://github.com/eren1907sngr-blip/QuantumWallop">GitHub</a>
+    <a class="button button--ghost button--lg" href="#results">Results</a>
+    <a class="button button--ghost button--lg" href="#circuit">How it works</a>
+    <a class="button button--ghost button--lg" href="#pilot">Test your data</a>
+    <a class="button button--ghost button--lg" href="https://github.com/eren1907sngr-blip/QuantumWallop">GitHub</a>
   </nav>
 </header>
 
@@ -38,8 +39,8 @@ if (!location.hash && !matchMedia("(prefers-reduced-motion:reduce)").matches && 
     <h1>Fraud detection with a small quantum circuit</h1>
     <p>QuantumWallop puts the riskiest transactions first, so a review team knows where to start. The code and the trained models are open source.</p>
     <div class="actions">
-      <a class="button" href="#pilot">Test it on your data</a>
-      <a class="button plain" href="https://github.com/eren1907sngr-blip/QuantumWallop">View on GitHub</a>
+      <a class="button button--primary button--lg" href="#pilot">Test it on your data</a>
+      <a class="button button--outline button--lg" href="https://github.com/eren1907sngr-blip/QuantumWallop">View on GitHub</a>
     </div>
   </div>
 
@@ -139,7 +140,7 @@ if (!location.hash && !matchMedia("(prefers-reduced-motion:reduce)").matches && 
           <li>Upload it in the Pilot tab of the app. The file is processed in memory and not stored.</li>
           <li>Download the report. It is a single web page you can forward.</li>
         </ol>
-        <a class="button" href="https://quantumwallop.onrender.com">Open the app</a>
+        <a class="button button--primary button--lg" href="https://quantumwallop.onrender.com">Open the app</a>
         <p class="note">The app can take about a minute to start.</p>
       </div>
       <a class="report" href="report.html"><span class="paper"><img src="assets/report.webp" width="1200" height="1200" loading="lazy" alt="Pilot report with a chart of known fraud caught against the share of transactions reviewed"></span><span>Open a finished report on the Bitcoin data</span></a>
@@ -151,7 +152,7 @@ if (!location.hash && !matchMedia("(prefers-reduced-motion:reduce)").matches && 
         <div class="code"><pre id="cmd">docker run -p 7860:7860 \
   -e API_KEY=change-me \
   ghcr.io/eren1907sngr-blip/quantumwallop</pre>
-        <button type="button" id="copy"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy command</span></button></div>
+        <button type="button" id="copy" class="button button--outline button--lg"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy command</span></button></div>
         <p>Connect your own systems through the <a href="https://quantumwallop.onrender.com/docs">API</a>.</p>
       </div>
       <svg class="network" viewBox="0 0 170 118" role="img" aria-label="A laptop, a phone and a tablet reach your server through your private network">
