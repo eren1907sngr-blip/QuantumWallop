@@ -288,7 +288,7 @@ def build_mcp(models: dict[str, LoadedModel], allow_files: bool = False) -> MCPS
         data = fetch_leaderboard()
         if not data:
             raise ToolError("The leaderboard is not reachable right now. Try again in a few minutes.")
-        sets = {k: {f: v for f, v in d.items() if f != "report"} for k, d in data.get("datasets", {}).items()
+        sets = {k: {f: v for f, v in d.items() if f not in ("report", "first_hits")} for k, d in data.get("datasets", {}).items()
                 if dataset in (None, k)}
         if not sets:
             raise ToolError(f"The latest run has no results for {dataset}. Leave dataset blank to see what it has.")
