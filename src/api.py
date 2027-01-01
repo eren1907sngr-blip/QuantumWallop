@@ -38,11 +38,6 @@ API_DOCS = Path(__file__).resolve().parents[1] / "assets" / "api-docs"  #: our p
 class ScoreRequest(BaseModel):
     """Transactions as lists of raw values (model column order) or as {feature: value} objects."""
 
-    model_config = ConfigDict(json_schema_extra={"examples": [{"model": "card", "transactions": [[
-        406.0, -2.312, 1.952, -1.610, 3.998, -0.522, -1.427, -2.537, 1.392, -2.770, -2.772, 3.202, -2.900, -0.595,
-        -4.289, 0.390, -1.141, -2.830, -0.017, 0.417, 0.127, 0.517, -0.035, -0.465, 0.320, 0.045, 0.178, 0.261,
-        -0.143, 0.0]], "top_drivers": 3}]})
-
     model: str = Field("card", description="Model key from /api/models, e.g. 'card' or 'bitcoin'")
     transactions: list[Union[list[float], dict[str, float]]] = Field(
         ..., min_length=1, max_length=MAX_ROWS,
@@ -79,6 +74,17 @@ def _json_safe(value: Any) -> Any:
     if isinstance(value, float) and not math.isfinite(value):
         return None
     return value
+
+
+def score_example(models: dict[str, LoadedModel]) -> dict[str, Any] | None:
+    """A request for ``/api/score`` that fits the first loaded model: one of its held-out fraud rows, in raw values."""
+    for key, lm in models.items():
+        rows = lm.examples.get("fraud")
+        if rows is None or len(rows) == 0 or "pca_components" in lm.prep:
+            continue
+        raw = rows[:1] * lm.prep["scaler_scale"] + lm.prep["scaler_mean"] if "scaler_mean" in lm.prep else rows[:1]
+        return {"model": key, "transactions": [[round(v, 4) for v in raw[0].tolist()]], "top_drivers": 3}
+    return None
 
 
 def build_router(models: dict[str, LoadedModel]) -> APIRouter:
@@ -179,6 +185,15 @@ def build_api(models: dict[str, LoadedModel]) -> FastAPI:
                   description="Hybrid quantum-classical fraud scoring. " + DISCLAIMER,
                   docs_url=None if own_docs else "/docs")
     api.include_router(build_router(models))
+    example, plain_openapi = score_example(models), api.openapi
+
+    def openapi() -> dict[str, Any]:
+        spec = plain_openapi()
+        if example:
+            spec["components"]["schemas"]["ScoreRequest"]["examples"] = [example]
+        return spec
+
+    api.openapi = openapi
     if own_docs:
         api.add_api_route("/docs", lambda: RedirectResponse("/docs/"), include_in_schema=False)
         api.mount("/docs/", StaticFiles(directory=API_DOCS, html=True))

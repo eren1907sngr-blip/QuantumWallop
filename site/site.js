@@ -351,7 +351,7 @@ const signed = (v, d) => (v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(d);
   $("dials").innerHTML = [0, 1, 2, 3].map(q => `<label for="dial${q}">Value ${q + 1} <b></b><input type="range" id="dial${q}" min="${SPIN.lo}" max="${SPIN.hi}" step="1"></label>`).join("");
   const dials = [0, 1, 2, 3].map(q => $("dial" + q));
   const KIND = { caught: "An illicit transaction", legitimate: "A legitimate transaction", missed: "An illicit transaction the model missed" };
-  let now = [0, 0, 0, 0], run = 0, scene = null;
+  let now = [0, 0, 0, 0], run = 0, scene = null, steps = null;
 
   const show = angles => {
     now = angles;
@@ -365,6 +365,7 @@ const signed = (v, d) => (v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(d);
     });
     $("score").textContent = score.toFixed(2);
     scene?.set(angles, z, score);
+    steps?.set(angles, score);
     return score;
   };
   const choose = (key, ms) => {
@@ -377,7 +378,7 @@ const signed = (v, d) => (v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(d);
       if (p < 1) run = requestAnimationFrame(step);
     };
     step(start);
-    if (ms) scene?.send();
+    if (ms) { scene?.send(); steps?.send(); }
   };
   $("probe").addEventListener("change", e => choose(e.target.value, 600));
   $("probe").addEventListener("submit", e => e.preventDefault());
@@ -402,6 +403,28 @@ const signed = (v, d) => (v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(d);
       show(now);
     } catch { goFlat(); }
   }, { rootMargin: "900px" }).observe($("probe"));
+
+  /* The four steps above it in 3D (scripts/circuit3d/steps.js). They share the transaction and the four values */
+  const stepsFlat = () => { steps = null; $("steps3d").hidden = $("stepsHint").hidden = true; $("steps").classList.remove("read"); };
+  new IntersectionObserver(async (list, watch) => {
+    if (!list.at(-1).isIntersecting) return;
+    watch.disconnect();
+    try {
+      const { mount } = await import("./assets/steps3d.js");
+      await document.fonts.load("600 20px Figtree");
+      $("steps3d").hidden = $("stepsHint").hidden = false;
+      steps = mount($("steps3d"), $("steps"), {
+        next() {
+          const radios = [...document.querySelectorAll("[name=tx]")], r = radios[(radios.findIndex(x => x.checked) + 1) % radios.length];
+          r.checked = true;
+          choose(r.value, 600);
+        },
+        flip(q) { dials[q].value = -dials[q].value; dials[q].dispatchEvent(new Event("input", { bubbles: true })); },
+      }, stepsFlat);
+      $("steps").classList.add("read");                            // the flat drawing stays for screen readers
+      show(now);
+    } catch { stepsFlat(); }
+  }, { rootMargin: "900px" }).observe($("steps"));
 }
 
 /* Copy icon and check mark: Lucide, ISC license */
