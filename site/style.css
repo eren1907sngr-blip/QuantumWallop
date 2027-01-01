@@ -70,14 +70,14 @@ figure{margin:48px 0 0}
 .total{margin-top:8px;text-align:right;font-style:italic;font-size:15px;line-height:20px;color:var(--soft)}
 .axis,.bars{--names:270px;font-variant-numeric:tabular-nums}
 .axis{position:relative;height:32px;margin:12px 0 20px var(--names);border-bottom:2px solid #9db3b3;font-size:15px;line-height:20px}
-.axis span{position:absolute;left:calc(var(--n)/108*100%);top:0;transform:translateX(-50%)}
+.axis span{position:absolute;left:calc(var(--n)/var(--all,108)*100%);top:0;transform:translateX(-50%)}
 .axis span::after{content:"";position:absolute;left:50%;top:24px;width:2px;height:8px;margin-left:-1px;background:#9db3b3}
 .axis span:last-child{transform:translateX(-100%)}
 .axis span:last-child::after{left:auto;right:0}
 .bars{list-style:none;margin:0;padding:0;display:grid;gap:16px}
 .bars li{padding:0;display:grid;grid-template-columns:var(--names) minmax(0,1fr);align-items:center;line-height:24px}
 .bars div{position:relative}
-.bars i{display:block;width:calc(var(--n)/108*100%);height:24px;border-radius:6px;background:#adc5c3}
+.bars i{display:block;width:calc(var(--n)/var(--all,108)*100%);height:24px;border-radius:6px;background:#adc5c3;transition:width .18s ease-out}
 .bars b{position:absolute;right:0;top:0;font-weight:500;font-size:18px}
 .q span{font-weight:700;color:#00757a}
 .bars .q i{background:#00a3a8}
@@ -98,6 +98,16 @@ figure{margin:48px 0 0}
 .ticks{position:relative;height:20px;margin:-6px 12px 0 44px;font-size:14px;line-height:20px;color:var(--soft);font-variant-numeric:tabular-nums}
 .ticks span{position:absolute;left:calc(var(--at)*100%);transform:translateX(-50%)}
 .ticks span:last-child{transform:translateX(calc(-100% + 12px))}
+#cards{position:relative}
+#bars li{cursor:default}
+#bars:hover li:not(:hover){opacity:.55}
+#cardTip{z-index:2}
+#cardTip span::before{content:none}
+.pick{display:grid;grid-template-columns:270px minmax(0,1fr);align-items:center;margin-top:28px}
+.pick .count{margin:0 16px 20px 0}
+.pick input{display:block;margin:0}
+.pick .ticks{margin:-6px 12px 0}
+.pick .ticks span:first-child{transform:translateX(-12px)}
 .count{margin:12px 0 0 44px;font-weight:600}
 .count output{display:inline;min-height:0;margin:0 0 0 4px;font-variant-numeric:tabular-nums;color:#00757a}
 .reading{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:72px;border:2px solid #d3dfdf}
@@ -258,7 +268,8 @@ footer nav a{display:block;width:fit-content;padding:8px 0;font-size:18px;white-
   .metrics span,.metrics small{font-size:14px;line-height:18px}
   .metrics span{min-height:36px}
   .axis,.bars{--names:0px}
-  .bars li{grid-template-columns:minmax(0,1fr);gap:4px}
+  .bars li,.pick{grid-template-columns:minmax(0,1fr);gap:4px}
+  .pick .count{margin:0}
   .reading{margin-top:56px}
   .reading>div{padding:28px 20px}
   .reading>div+div{border-left:0;border-top:2px solid #d3dfdf}
