@@ -3,7 +3,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "esbuild circuit3d=main.js steps3d=steps.js --bundle --splitting --chunk-names=three --minify --format=esm --legal-comments=eof --outdir=../../site/assets"
+        "build": "esbuild index.js --bundle --minify --format=esm --legal-comments=eof --outfile=../../site/assets/scenes3d.js"
     },
     "devDependencies": {
         "esbuild": "0.28.2",

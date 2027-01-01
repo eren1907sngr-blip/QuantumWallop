@@ -105,6 +105,10 @@ figure{margin:48px 0 0}
 .reading>div+div{border-left:2px solid #d3dfdf}
 .reading .name{display:flex;align-items:center;gap:32px;min-height:102px}
 .pixel{--px:6px;width:calc(var(--w)*var(--px));height:calc(var(--h)*var(--px));flex:none}
+.icon3d{position:relative;flex:none;display:block}
+.icon3d .pixel{display:block;visibility:hidden}
+.icon3d canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);cursor:grab;touch-action:pan-y}
+.icon3d canvas:active{cursor:grabbing}
 .reading h3{font-size:clamp(26px,2.6vw,36px);line-height:1.15;font-weight:700;letter-spacing:-.01em}
 .reading .big{margin-top:28px;font-size:clamp(52px,6vw,84px);line-height:1.1;font-weight:700;letter-spacing:-.03em;color:#009a9f}
 .reading .what{margin:8px 0 20px;font-size:20px;line-height:28px;font-weight:600}
