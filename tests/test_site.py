@@ -8,6 +8,9 @@ import re
 from pathlib import Path
 
 import numpy as np
+import torch
+
+from src.model import build_qlayer
 
 SITE = Path(__file__).resolve().parents[1] / "site"
 
@@ -29,3 +32,15 @@ def test_local_links_exist() -> None:
     page = (SITE / "index.html").read_text()
     for ref in re.findall(r'(?:href|src)="([^":]+)"', page):
         assert f'id="{ref[1:]}"' in page if ref.startswith("#") else (SITE / ref).exists(), ref
+
+
+def test_circuit_matches_the_model() -> None:
+    """The exported weights and angles give the scores the page shows, in PennyLane's own circuit."""
+    data = json.loads((SITE / "assets" / "circuit.js").read_text().split("window.CIRCUIT = ")[1].rstrip(";\n"))
+    layer = build_qlayer(4, 2, reupload=True)
+    with torch.no_grad():
+        layer.weights.copy_(torch.tensor(data["weights"]))
+        for example in data["examples"].values():
+            z = layer(torch.tensor([example["angles"]], dtype=torch.float32)).double().numpy().ravel()
+            score = 1 / (1 + np.exp(-(z @ np.array(data["head"]) + data["bias"])))
+            assert abs(score - example["score"]) < 1e-3

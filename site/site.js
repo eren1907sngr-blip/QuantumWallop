@@ -147,29 +147,94 @@ svg.addEventListener("pointerdown", e => { svg.setPointerCapture(e.pointerId); p
 svg.addEventListener("pointermove", e => { if (svg.hasPointerCapture(e.pointerId)) pick(e); });
 new ResizeObserver(drawCurves).observe(svg);
 
-/* ---- The circuit, as src/model.py builds it with re-uploading ------------------------------ */
+/* ---- The circuit: src/model.py with re-uploading, run here on its trained weights -----------
+   Four qubits are 16 complex amplitudes. Qubit 0 is the highest bit, as in PennyLane. */
+const SPIN = { lo: -90, hi: 90 };
+function runCircuit(angles) {
+  const re = new Float64Array(16), im = new Float64Array(16);
+  re[0] = 1;
+  const each = (q, f) => { const m = 8 >> q; for (let i = 0; i < 16; i++) if (!(i & m)) f(i, i | m); };
+  const ry = (q, t) => { const c = Math.cos(t / 2), s = Math.sin(t / 2); each(q, (i, j) => {
+    [re[i], re[j]] = [c * re[i] - s * re[j], s * re[i] + c * re[j]];
+    [im[i], im[j]] = [c * im[i] - s * im[j], s * im[i] + c * im[j]]; }); };
+  const turn = (i, t) => { const c = Math.cos(t), s = Math.sin(t); [re[i], im[i]] = [c * re[i] - s * im[i], s * re[i] + c * im[i]]; };
+  const rz = (q, t) => each(q, (i, j) => { turn(i, -t / 2); turn(j, t / 2); });
+  const cnot = (a, b) => each(b, (i, j) => { if (i & (8 >> a)) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } });
+  for (const layer of CIRCUIT.weights) {
+    angles.forEach((t, q) => ry(q, t));
+    layer.forEach(([phi, theta, omega], q) => { rz(q, phi); ry(q, theta); rz(q, omega); });
+    for (let q = 0; q < 4; q++) cnot(q, (q + 1) % 4);
+  }
+  const z = [0, 1, 2, 3].map(q => { let e = 0; for (let i = 0; i < 16; i++) e += (i & (8 >> q) ? -1 : 1) * (re[i] ** 2 + im[i] ** 2); return e; });
+  const logit = z.reduce((sum, v, q) => sum + v * CIRCUIT.head[q], CIRCUIT.bias);
+  return { z, score: 1 / (1 + Math.exp(-logit)) };
+}
+
+const signed = (v, d) => (v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(d);
 {
   const Y = [70, 125, 180, 235], teal = "#02d0d5", bg = "#fff";
-  const line = (x1, y1, x2, y2, c = INK, w = 1.5) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${c}" stroke-width="${w}"/>`;
-  const box = (bx, by, w, label, fill, ink) => `<rect x="${bx}" y="${by - 19}" width="${w}" height="38" rx="5" fill="${fill}" stroke="${fill === bg ? INK : fill}" stroke-width="1.5"/><text x="${bx + w / 2}" y="${by + 5}" text-anchor="middle" fill="${ink}">${label}</text>`;
+  const line = (x1, y1, x2, y2) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${INK}" stroke-width="1.5"/>`;
+  const box = (bx, by, label, fill, ink, cls = "") => `<rect x="${bx}" y="${by - 19}" width="84" height="38" rx="5" fill="${fill}" stroke="${fill === bg ? INK : fill}" stroke-width="1.5"/><text class="${cls}" x="${bx + 42}" y="${by + 5}" text-anchor="middle" fill="${ink}">${label}</text>`;
   const link = (lx, a, b) => line(lx, Y[a], lx, Y[b] + (Y[b] > Y[a] ? 11 : -11)) + `<circle cx="${lx}" cy="${Y[a]}" r="5" fill="${INK}"/><circle cx="${lx}" cy="${Y[b]}" r="11" fill="${bg}" stroke="${INK}" stroke-width="1.5"/>` + line(lx - 11, Y[b], lx + 11, Y[b]) + line(lx, Y[b] - 11, lx, Y[b] + 11);
   const cap = (tx, a) => a.map((s, i) => `<text x="${tx}" y="${286 + 20 * i}" text-anchor="middle" fill="${INK}">${s}</text>`).join("");
   let s = Y.map(v => line(20, v, 985, v)).join("");
   for (const o of [0, 430]) {
-    s += Y.map((v, i) => box(50 + o, v, 84, "value " + (i + 1), teal, INK) + box(168 + o, v, 84, "weights", bg, INK)).join("");
+    s += Y.map((v, i) => box(50 + o, v, "", teal, INK, "v" + i) + box(168 + o, v, "weights", bg, INK)).join("");
     s += link(290 + o, 0, 1) + link(325 + o, 1, 2) + link(360 + o, 2, 3) + link(395 + o, 3, 0);
     s += cap(92 + o, o ? ["Rotated by the", "same values again"] : ["Rotated by the", "transaction"]) + cap(210 + o, ["Rotated by what", "it learned"]) + cap(342 + o, ["Each qubit linked", "to the next"]);
   }
-  s += Y.map(v => box(900, v, 84, "measure", INK, "#fff") + line(985, v, 1068, 152)).join("");
-  s += `<circle cx="1110" cy="152" r="44" fill="${teal}"/><text x="1110" y="149" text-anchor="middle" fill="${INK}">risk</text><text x="1110" y="167" text-anchor="middle" fill="${INK}">score</text>`;
-  s += cap(942, ["Read out as", "four numbers"]) + cap(1110, ["Added up by a", "final layer"]);
+  s += Y.map((v, i) => box(900, v, "", INK, "#fff", "z" + i) + line(985, v, 1068, 152)).join("");
+  s += `<circle cx="1110" cy="152" r="44" fill="${teal}"/><text id="score" x="1110" y="160" text-anchor="middle" fill="${INK}"></text>`;
+  s += cap(942, ["Measured,", "from \u22121 to 1"]) + cap(1110, ["Combined into", "one score"]);
   $("wires").innerHTML = s;
+
+  $("dials").innerHTML = [0, 1, 2, 3].map(q => `<label for="dial${q}">Value ${q + 1} <b></b><input type="range" id="dial${q}" min="${SPIN.lo}" max="${SPIN.hi}" step="1"></label>`).join("");
+  const dials = [0, 1, 2, 3].map(q => $("dial" + q));
+  const KIND = { caught: "An illicit transaction", legitimate: "A legitimate transaction", missed: "An illicit transaction the model missed" };
+  let now = [0, 0, 0, 0], run = 0;
+
+  const show = angles => {
+    now = angles;
+    const { z, score } = runCircuit(angles);
+    angles.forEach((t, q) => {
+      const deg = signed(Math.round(t * 180 / Math.PI), 0) + "\u00b0";
+      for (const el of $("wires").querySelectorAll(".v" + q)) el.textContent = deg;
+      $("wires").querySelector(".z" + q).textContent = signed(z[q], 2);
+      dials[q].previousElementSibling.textContent = deg;
+      dials[q].value = t * 180 / Math.PI;
+    });
+    $("score").textContent = score.toFixed(2);
+    return score;
+  };
+  const choose = (key, ms) => {
+    const { rank, angles } = CIRCUIT.examples[key], from = now, start = performance.now();
+    cancelAnimationFrame(run);
+    $("verdict").textContent = `${KIND[key]}. This circuit scores it ${runCircuit(angles).score.toFixed(2)}, and the five together rank it ${fmt(rank)} of ${fmt(n)}.`;
+    const step = t => {
+      const p = still.matches || !ms ? 1 : Math.min(1, Math.max(0, t - start) / ms), e = 1 - (1 - p) ** 3;
+      show(angles.map((a, q) => from[q] + (a - from[q]) * e));
+      if (p < 1) run = requestAnimationFrame(step);
+    };
+    step(start);
+  };
+  $("probe").addEventListener("change", e => choose(e.target.value, 600));
+  $("probe").addEventListener("submit", e => e.preventDefault());
+  $("dials").addEventListener("input", () => {
+    cancelAnimationFrame(run);
+    for (const r of document.querySelectorAll("[name=tx]")) r.checked = false;
+    const score = show(dials.map(d => d.value * Math.PI / 180));
+    $("verdict").textContent = `Your own values. This circuit scores them ${score.toFixed(2)}.`;
+  });
+  choose(document.querySelector("[name=tx]:checked")?.value ?? "caught", 0);
 }
 
+/* Copy icon and check mark: Lucide, ISC license */
 $("copy").addEventListener("click", async () => {
-  const b = $("copy");
-  try { await navigator.clipboard.writeText($("cmd").textContent); b.textContent = "Command copied"; }
-  catch { getSelection().selectAllChildren($("cmd")); b.textContent = "Selected, press Ctrl or Cmd and C"; }
-  setTimeout(() => { b.textContent = "Copy command"; }, 2500);
+  const b = $("copy"), word = b.querySelector("span"), icon = b.querySelector("svg"), before = icon.innerHTML;
+  if (b.dataset.busy) return;
+  b.dataset.busy = 1;
+  try { await navigator.clipboard.writeText($("cmd").textContent); word.textContent = "Copied"; icon.innerHTML = '<path d="M20 6 9 17l-5-5"/>'; }
+  catch { getSelection().selectAllChildren($("cmd")); word.textContent = "Press Ctrl or Cmd and C"; }
+  setTimeout(() => { word.textContent = "Copy command"; icon.innerHTML = before; delete b.dataset.busy; }, 2000);
 });
 }

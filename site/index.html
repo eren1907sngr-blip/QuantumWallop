@@ -93,13 +93,26 @@
     <div class="side">
       <h2>How the circuit works</h2>
       <div>
-        <p>A classical layer reduces each transaction to four numbers. Each number rotates one qubit, and the qubits are then linked, which lets the model use combinations of values. This runs twice before the qubits are measured.</p>
+        <p>A classical layer reduces each transaction to four numbers. Each number rotates one qubit, and the qubits are then linked, so the model can use combinations of values. This runs twice before the qubits are measured.</p>
         <p>A test on your data averages five of these circuits. The published card and Bitcoin models use eight qubits.</p>
       </div>
     </div>
+    <form class="probe" id="probe">
+      <fieldset>
+        <legend>Run a real Bitcoin transaction through it</legend>
+        <div class="choices">
+          <label><input type="radio" name="tx" value="caught" checked><span>Illicit, caught</span></label>
+          <label><input type="radio" name="tx" value="legitimate"><span>Legitimate</span></label>
+          <label><input type="radio" name="tx" value="missed"><span>Illicit, missed</span></label>
+        </div>
+      </fieldset>
+      <p id="verdict" aria-live="polite"></p>
+    </form>
     <div class="scroll" tabindex="0" role="region" aria-label="Circuit diagram, scrolls sideways on small screens">
       <svg id="wires" viewBox="20 40 1146 280" role="img" aria-label="Four qubit lines. Each is rotated by the transaction, rotated by learned weights, and linked to the next qubit. The same three steps repeat, then every qubit is measured and a final layer gives one risk score."></svg>
     </div>
+    <div class="dials" id="dials" role="group" aria-label="Change the four values"></div>
+    <p class="note">Move a value and the circuit runs again in your browser. It is one of the five trained circuits behind the picture at the top. Scores go from 0 to 1.</p>
     <div class="side speed">
       <h3>It runs in simulation</h3>
       <div>
@@ -112,8 +125,12 @@
 
 <section class="pilot" id="pilot">
   <div class="wrap">
+    <div class="offer"><div>
     <h2>Test it on your own transactions</h2>
     <p class="lead">Use past transactions where you already know which were fraud. The model trains on the earlier 70%, ranks the later 30%, and reports how much of the known fraud it ranked near the top.</p>
+    </div>
+    <a class="report" href="report.html"><span class="paper"><img src="assets/report.webp" width="1200" height="980" loading="lazy" alt="Pilot report with a chart of known fraud caught against the share of transactions reviewed"></span><span>Open a finished report on the Bitcoin data</span></a>
+    </div>
     <div class="ways">
       <div>
         <h3>In your browser</h3>
@@ -123,7 +140,7 @@
           <li>Download the report. It is a single web page you can forward.</li>
         </ol>
         <a class="button" href="https://quantumwallop.onrender.com">Open the app</a>
-        <p class="note">The Pilot tab also has finished reports on public Bitcoin and card data. The app can take about a minute to start.</p>
+        <p class="note">The app can take about a minute to start.</p>
       </div>
       <div>
         <h3>On your own servers</h3>
@@ -131,7 +148,7 @@
         <div class="code"><pre id="cmd">docker run -p 7860:7860 \
   -e API_KEY=change-me \
   ghcr.io/eren1907sngr-blip/quantumwallop</pre>
-        <button type="button" id="copy">Copy command</button></div>
+        <button type="button" id="copy"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy command</span></button></div>
         <p>Your own systems can send it transactions through the <a href="https://quantumwallop.onrender.com/docs">API</a>.</p>
       </div>
     </div>
@@ -153,6 +170,7 @@
   </div>
 </footer>
 <script src="assets/ranks.js"></script>
+<script src="assets/circuit.js"></script>
 <script src="site.js"></script>
 </body>
 </html>
