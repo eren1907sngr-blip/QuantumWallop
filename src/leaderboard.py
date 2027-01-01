@@ -49,7 +49,8 @@ from .pilot import (
 DEFAULT_URL = ("https://raw.githubusercontent.com/eren1907sngr-blip/QuantumWallop/"
                "leaderboard/leaderboard.json")
 DISCLAIMER = "Research demo, not financial advice."
-FIRST_REVIEWED = 2_000  #: how far down each list the published hits go (the website's chart)
+FIRST_REVIEWED = 2_000  #: how far down each list the published hits go (the website's charts)
+NETWORK_NAME = "Small neural network, 8 hidden (classical)"
 
 
 def _load_synthetic() -> tuple[pd.DataFrame, str, str | None]:
@@ -102,7 +103,7 @@ def _models(seed: int) -> dict[str, tuple[bool, Callable[[PreparedSplit], np.nda
     }
     for name, clf in classical_models(seed).items():
         out[name] = (False, sk(clf))
-    out["Small neural network, 8 hidden (classical)"] = (
+    out[NETWORK_NAME] = (
         False, sk(MLPClassifier(hidden_layer_sizes=(8,), max_iter=300, random_state=seed)))
     try:
         from xgboost import XGBClassifier
@@ -156,7 +157,8 @@ def benchmark_dataset(name: str, seed: int = 42) -> dict[str, Any]:
     alerts = max(1, int(round(0.01 * len(s.y_test))))
     shown = [qnn_name(4, 5), *classical_models(seed)]  # the models a pilot report compares
     report = build_result(s, {m: done[m] for m in shown}, sum(r["seconds"] for r in rows if r["model"] in shown))
-    chart = {"quantum": qnn_name(4, 5), "boosting": BOOSTING_NAME, "logistic": "Logistic regression (classical)"}
+    chart = {"quantum": qnn_name(4, 5), "boosting": BOOSTING_NAME, "logistic": "Logistic regression (classical)",
+             "combined": COMBINED_NAME, "network": NETWORK_NAME}
     return {"description": desc, "first_hits": {k: first_hits(s.y_test, done[m]) for k, m in chart.items()},
             "report": asdict(report), "split": s.split, "n_test": len(s.y_test),
             "fraud_test": int(s.y_test.sum()), "alerts_1pct": alerts,
