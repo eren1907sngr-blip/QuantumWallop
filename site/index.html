@@ -127,11 +127,21 @@ if (!location.hash && !matchMedia("(prefers-reduced-motion:reduce)").matches && 
     </div>
     <div class="dials" id="dials" role="group" aria-label="Change the four values"></div>
     <p class="note">Move a value and the circuit runs again in your browser. It is one of the five trained circuits behind the picture at the top. Scores go from 0 to 1.</p>
-    <div class="side speed">
-      <h3>No quantum computer needed</h3>
+    <div class="speed">
       <div>
-        <p>The circuit is simulated. Four qubits run well on an ordinary processor. Larger circuits are faster on a GPU: one pass through 16 qubits took 4.69 seconds on the processor and 0.013 seconds on an NVIDIA T4 with CUDA-Q, about 360 times faster.</p>
-        <p class="note">Measured on free Google Colab, December 2026</p>
+        <h3>No quantum computer needed</h3>
+        <p>The circuit is simulated. Four qubits run well on an ordinary processor. Larger circuits benefit from GPU acceleration.</p>
+        <svg class="chips" viewBox="0 0 680 292" role="img" aria-label="A processor and a GPU both run the same simulated quantum circuit" fill="none" stroke="#05292b" stroke-width="0"><g transform="translate(0 0)" shape-rendering="crispEdges"><path fill="#05292b" d="M24 16h104v104h-104zM16 24h120v88h-120zM48 0h8v136h-8zM64 0h8v136h-8zM80 0h8v136h-8zM96 0h8v136h-8zM0 40h152v8h-152zM0 64h152v8h-152zM0 88h152v8h-152z"/><path fill="#fff" d="M32 24h88v88h-88zM24 32h104v72h-104z"/><path fill="#05292b" d="M46 54h12v4h-12zM42 58h8v4h-8zM54 58h8v4h-8zM42 62h8v4h-8zM42 66h8v4h-8zM42 70h8v4h-8zM42 74h8v4h-8zM54 74h8v4h-8zM46 78h12v4h-12zM66 54h16v4h-16zM66 58h8v4h-8zM78 58h8v4h-8zM66 62h8v4h-8zM78 62h8v4h-8zM66 66h16v4h-16zM66 70h8v4h-8zM66 74h8v4h-8zM66 78h8v4h-8zM90 54h8v4h-8zM102 54h8v4h-8zM90 58h8v4h-8zM102 58h8v4h-8zM90 62h8v4h-8zM102 62h8v4h-8zM90 66h8v4h-8zM102 66h8v4h-8zM90 70h8v4h-8zM102 70h8v4h-8zM90 74h8v4h-8zM102 74h8v4h-8zM94 78h12v4h-12z"/></g><g transform="translate(0 156)" shape-rendering="crispEdges"><path fill="#05292b" d="M24 16h104v104h-104zM16 24h120v88h-120zM48 0h8v136h-8zM64 0h8v136h-8zM80 0h8v136h-8zM96 0h8v136h-8zM0 40h152v8h-152zM0 64h152v8h-152zM0 88h152v8h-152z"/><path fill="#02d0d5" d="M32 24h88v88h-88zM24 32h104v72h-104z"/><path fill="#05292b" d="M46 54h12v4h-12zM42 58h8v4h-8zM54 58h8v4h-8zM42 62h8v4h-8zM42 66h8v4h-8zM54 66h8v4h-8zM42 70h8v4h-8zM54 70h8v4h-8zM42 74h8v4h-8zM54 74h8v4h-8zM46 78h16v4h-16zM66 54h16v4h-16zM66 58h8v4h-8zM78 58h8v4h-8zM66 62h8v4h-8zM78 62h8v4h-8zM66 66h16v4h-16zM66 70h8v4h-8zM66 74h8v4h-8zM66 78h8v4h-8zM90 54h8v4h-8zM102 54h8v4h-8zM90 58h8v4h-8zM102 58h8v4h-8zM90 62h8v4h-8zM102 62h8v4h-8zM90 66h8v4h-8zM102 66h8v4h-8zM90 70h8v4h-8zM102 70h8v4h-8zM90 74h8v4h-8zM102 74h8v4h-8zM94 78h12v4h-12z"/></g><path d="M152 68h24q24 0 24 24v30q0 24 24 24M152 224h24q24 0 24-24v-30q0-24 24-24h48" stroke="#02d0d5" stroke-width="6"/><rect x="273" y="18" width="404" height="256" rx="16" fill="#fff" stroke-width="4"/><path d="M298 52v24M322 52l7 12l-7 12M350 64H594M298 107v24M322 107l7 12l-7 12M350 119H594M298 161v24M322 161l7 12l-7 12M350 173H594M298 216v24M322 216l7 12l-7 12M350 228H594M436 119v54" stroke-width="3"/><circle cx="436" cy="119" r="8" fill="#05292b"/><circle cx="436" cy="173" r="18" fill="#02d0d5" stroke-width="3"/><path d="M426 173h20M436 163v20" stroke-width="3"/><rect x="365" y="41" width="48" height="46" rx="5" fill="#fff" stroke-width="3"/><text x="389" y="73" text-anchor="middle">H</text><rect x="494" y="96" width="48" height="46" rx="5" fill="#fff" stroke-width="3"/><text x="518" y="128" text-anchor="middle">R<tspan font-size="16" dy="4">z</tspan></text><rect x="496" y="205" width="48" height="46" rx="5" fill="#fff" stroke-width="3"/><text x="520" y="237" text-anchor="middle">H</text><text x="311" y="73" text-anchor="middle" font-weight="400">0</text><rect x="594" y="44" width="57" height="40" rx="5" fill="#fff" stroke-width="3"/><path d="M606 73q16-18 32 0M618 74L636 55M626 55h10v10" stroke-width="2.5"/><text x="311" y="128" text-anchor="middle" font-weight="400">0</text><rect x="594" y="99" width="57" height="40" rx="5" fill="#fff" stroke-width="3"/><path d="M606 128q16-18 32 0M618 129L636 110M626 110h10v10" stroke-width="2.5"/><text x="311" y="182" text-anchor="middle" font-weight="400">0</text><rect x="594" y="153" width="57" height="40" rx="5" fill="#fff" stroke-width="3"/><path d="M606 182q16-18 32 0M618 183L636 164M626 164h10v10" stroke-width="2.5"/><text x="311" y="237" text-anchor="middle" font-weight="400">0</text><rect x="594" y="208" width="57" height="40" rx="5" fill="#fff" stroke-width="3"/><path d="M606 237q16-18 32 0M618 238L636 219M626 219h10v10" stroke-width="2.5"/></svg>
+      </div>
+      <div>
+        <h4>16-qubit circuit · one pass</h4>
+        <dl>
+          <div><dt>CPU</dt><dd>4.69 s</dd></div>
+          <div><dt>NVIDIA T4 · CUDA-Q</dt><dd>0.013 s</dd></div>
+        </dl>
+        <p class="times">≈360× faster</p>
+        <p>GPU vs. CPU in this benchmark.</p>
+        <p class="note">Measured on free Google Colab, December 2026.</p>
       </div>
     </div>
   </div>
