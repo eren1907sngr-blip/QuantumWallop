@@ -71,9 +71,16 @@ if (!location.hash && !matchMedia("(prefers-reduced-motion:reduce)").matches && 
 <section class="results" id="results">
   <div class="wrap">
     <h2>Results on transactions it had not seen</h2>
-    <figure>
-      <figcaption><h3>Bitcoin: illicit transactions found</h3><p id="curveText">After 140 reviewed: quantum model 140, gradient boosting 140, logistic regression 84</p></figcaption>
-      <svg id="curves" role="img" aria-label="Illicit transactions found against transactions reviewed. The quantum model and gradient boosting are equal at 140 reviewed. After that gradient boosting finds the most. Logistic regression starts behind and catches up with the quantum model near 1,900 reviewed."></svg>
+    <figure class="found" id="found">
+      <figcaption><h3>Bitcoin: illicit transactions found</h3><p class="live" id="live">Results from 1 January 2027</p></figcaption>
+      <div class="metrics" id="metrics"></div>
+      <div class="plot" id="plot">
+        <svg id="curves" role="img" aria-label="Illicit transactions found against transactions reviewed, one line for each model. Use the slider below to read the numbers."></svg>
+        <div class="tip" id="tip" aria-hidden="true" hidden></div>
+      </div>
+      <input type="range" id="reviewed" min="0" max="2000" step="10" value="140" aria-labelledby="reviewedLabel">
+      <div class="ticks" id="ticks" aria-hidden="true"></div>
+      <p class="count"><label for="reviewed" id="reviewedLabel">Transactions reviewed</label> <output id="reviewedOut" for="reviewed">140</output></p>
     </figure>
     <figure>
       <figcaption><h3>Card payments: fraud found</h3><p>Out of 108 known fraud cases, reviewing the riskiest 1%</p></figcaption>
@@ -90,12 +97,12 @@ if (!location.hash && !matchMedia("(prefers-reduced-motion:reduce)").matches && 
     <div class="reading">
       <div>
         <h3>Bitcoin transactions</h3>
-        <p>The first 140 transactions selected by the quantum model are all illicit. Gradient boosting matches this and finds more after that. Logistic regression catches up at about 1,900 reviewed.</p>
+        <p id="bitcoinText">The first 140 transactions selected by the quantum model are all illicit. Gradient boosting matches this and finds more after that. Logistic regression catches up at about 1,900 reviewed.</p>
       </div>
       <div>
         <h3>Card payments</h3>
         <p>Only four cases separate the models — too close to draw a firm ranking.</p>
-        <p class="note">Results from 1 January 2027. Models retrain daily.</p>
+        <p class="note">Card results from 1 January 2027. Models retrain daily.</p>
         <a href="https://github.com/eren1907sngr-blip/QuantumWallop/blob/leaderboard/LEADERBOARD.md">View leaderboard</a>
       </div>
     </div>

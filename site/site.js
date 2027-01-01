@@ -91,7 +91,7 @@ function size() {
 
 $("controls").addEventListener("change", e => { if (e.target.name === "order") { sortBy(e.target.value); tell(); } });
 $("controls").addEventListener("submit", e => e.preventDefault());
-const review = () => { tell(); draw(); drawCurves(); };
+const review = () => { tell(); draw(); };
 range.addEventListener("input", review);
 grip.addEventListener("pointerdown", e => {
   grip.setPointerCapture(e.pointerId);
@@ -212,37 +212,96 @@ if (still.matches) sortBy(picked, 0);
 else if (document.documentElement.classList.contains("opening")) opening();
 else sortInView();
 
-/* ---- Found against reviewed, from the same rankings as the picture -------------------------- */
-const LINES = [["logistic", "Logistic regression", "#7f9798"], ["boosting", "Gradient boosting", INK], ["quantum", "Quantum model", "#00a3a8"]];
-const found = {};
-for (const [k] of LINES) {
-  let sum = 0;
-  found[k] = [0, ...Array.from(orders[k].subarray(0, +range.max), t => sum += bad[t])];
+/* ---- Found against reviewed -----------------------------------------------------------------
+   Starts with the saved rankings above, then loads the results of the daily training run
+   (.github/workflows/leaderboard.yml): one 1 or 0 per transaction, riskiest first. */
+const LIVE = "https://raw.githubusercontent.com/eren1907sngr-blip/QuantumWallop/leaderboard/leaderboard.json";
+{
+  const MODELS = [["quantum", "Quantum model", "#00a3a8"], ["boosting", "Gradient boosting", INK], ["logistic", "Logistic regression", "#7f9798"]];
+  const svg = $("curves"), slider = $("reviewed"), tip = $("tip"), plot = $("plot"), MAX = +slider.max;
+  const L = 44, EDGE = 12, TOP = 12, FOOT = 2;                     // the slider's knob is 24 wide, so its centre runs inside EDGE
+  const running = hits => { let sum = 0; return [0, ...hits.map(h => sum += h)]; };
+  let found = Object.fromEntries(MODELS.map(([k]) => [k, running(Array.from(orders[k].subarray(0, MAX), t => bad[t]))]));
+  let all = total, hover = null, X, Y, height = 0;
+  const share = v => `${Math.round(100 * v / all)}%`;
+
+  $("metrics").innerHTML = MODELS.map(([k, name, c]) => `<div style="--c:${c}"><span>${name}</span><b id="m-${k}"></b><small id="s-${k}"></small></div>`).join("");
+  $("ticks").innerHTML = [0, 500, 1000, 1500, 2000].map(v => `<span style="--at:${v / MAX}">${fmt(v)}</span>`).join("");
+
+  /* The lines, drawn again only for a new size or new results */
+  const lines = () => {
+    const w = svg.clientWidth;
+    height = svg.clientHeight;
+    if (!w) return;
+    const top = Math.max(200, Math.ceil(Math.max(...MODELS.map(([k]) => found[k][MAX])) / 200) * 200);
+    X = v => L + (w - L - EDGE) * v / MAX; Y = v => height - FOOT - (height - FOOT - TOP) * v / top;
+    let s = "";
+    for (let v = 0; v <= top; v += 200) s += `<path d="M${L} ${Y(v)}H${w - EDGE}" stroke="${INK}" stroke-opacity="${v ? .1 : .4}"/><text x="${L - 10}" y="${Math.min(Y(v) + 5, height - 2)}" text-anchor="end">${v}</text>`;
+    for (const [k, , c] of [...MODELS].reverse()) {
+      let d = `M${X(0)} ${Y(0)}`;
+      for (let v = 10; v <= MAX; v += 10) d += `L${X(v).toFixed(1)} ${Y(found[k][v]).toFixed(1)}`;
+      s += `<path d="${d}" fill="none" stroke="${c}" stroke-width="${k === "quantum" ? 4 : 2}" stroke-linejoin="round"/>`;
+    }
+    svg.innerHTML = s + '<g id="mark"></g>';
+    mark();
+  };
+
+  /* The chosen place, the place under the mouse, and the numbers */
+  const mark = () => {
+    const k = +slider.value, dots = v => MODELS.map(([m, , c]) => `<circle cx="${X(v)}" cy="${Y(found[m][v])}" r="5.5" fill="${c}" stroke="#fff" stroke-width="2"/>`).reverse().join("");
+    for (const [m] of MODELS) {
+      $("m-" + m).textContent = fmt(found[m][k]);
+      $("s-" + m).textContent = `${share(found[m][k])} of all ${fmt(all)}`;
+    }
+    $("reviewedOut").textContent = fmt(k);
+    slider.setAttribute("aria-valuetext", `${fmt(k)} reviewed. ` + MODELS.map(([m, name]) => `${name} ${found[m][k]}`).join(", "));
+    if (!X) return;
+    const peek = hover !== null && hover !== k;
+    $("mark").innerHTML = `<path d="M${X(k)} ${TOP}V${height}" stroke="${INK}" stroke-width="2"/>${dots(k)}`
+      + (peek ? `<path d="M${X(hover)} ${TOP}V${height}" stroke="${INK}" stroke-width="1.5" stroke-dasharray="4 4"/>${dots(hover)}` : "");
+    tip.hidden = hover === null;
+    if (hover === null) return;
+    tip.innerHTML = `<b>${fmt(hover)} reviewed</b>` + [...MODELS].sort((a, b) => found[b[0]][hover] - found[a[0]][hover])
+      .map(([m, name, c]) => `<span style="--c:${c}">${name}<b>${fmt(found[m][hover])}</b></span>`).join("");
+    const x = X(hover), w = tip.offsetWidth, room = plot.clientWidth;
+    tip.style.transform = `translate(${x + 16 + w <= room ? x + 16 : Math.max(0, x - 16 - w)}px,${Math.max(TOP, height - tip.offsetHeight - 24)}px)`;
+  };
+
+  const at = e => Math.round(Math.min(1, Math.max(0, (e.clientX - svg.getBoundingClientRect().left - X(0)) / (X(MAX) - X(0)))) * MAX / 10) * 10;
+  svg.addEventListener("pointerdown", e => { svg.setPointerCapture(e.pointerId); slider.value = hover = at(e); mark(); });
+  svg.addEventListener("pointermove", e => { hover = at(e); if (svg.hasPointerCapture(e.pointerId)) slider.value = hover; mark(); });
+  const leave = () => { hover = null; mark(); };
+  for (const type of ["pointerleave", "pointercancel"]) svg.addEventListener(type, leave);
+  svg.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") leave(); });
+  slider.addEventListener("input", mark);
+  new ResizeObserver(lines).observe(svg);
+  mark();
+
+  /* The sentence beside the chart, from the numbers on show (140 = the riskiest 1%) */
+  const reading = () => {
+    const { quantum: q, boosting: b, logistic: l } = found, K = 140;
+    const meet = q.findIndex((v, i) => i > K && l[i] >= v);
+    return (q[K] === K ? `The first ${K} transactions selected by the quantum model are all illicit.` : `Of the first ${K} transactions selected by the quantum model, ${q[K]} are illicit.`)
+      + (b[K] === q[K] ? " Gradient boosting matches this" + (b[MAX] > q[MAX] ? " and finds more after that." : ".") : ` Gradient boosting finds ${b[K]}.`)
+      + (l[K] >= q[K] ? "" : meet < 0 ? " Logistic regression stays behind." : ` Logistic regression catches up at about ${fmt(Math.round(meet / 100) * 100)} reviewed.`);
+  };
+
+  const load = async () => {
+    try {
+      const answer = await fetch(LIVE, { signal: AbortSignal.timeout(10000) });
+      const { updated_at, datasets: { elliptic: d } } = await answer.json(), when = new Date(updated_at);
+      const fresh = MODELS.map(([k]) => d.first_hits[k]);
+      if (isNaN(when) || !(d.fraud_test > 0) || !fresh.every(h => h.length >= MAX && /^[01]+$/.test(h))) throw 0;
+      found = Object.fromEntries(MODELS.map(([k], i) => [k, running(Array.from(fresh[i].slice(0, MAX), Number))]));
+      all = d.fraud_test;
+      $("live").textContent = `Live results. Models last trained ${when.toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).replace(" at ", ", ")} UTC`;
+      $("live").classList.add("on");
+      lines();
+      $("bitcoinText").textContent = reading();
+    } catch { /* the saved results and their date stay */ }
+  };
+  new IntersectionObserver((list, watch) => { if (list.at(-1).isIntersecting) { watch.disconnect(); load(); } }, { rootMargin: "800px" }).observe(svg);
 }
-const svg = $("curves");
-let px2k = null;
-function drawCurves() {
-  const w = svg.clientWidth, h = svg.clientHeight, L = 40, T = 12, B = 44, Rt = 4, max = +range.max, k = +range.value;
-  if (!w) return;
-  const X = v => L + (w - L - Rt) * v / max, Yv = v => h - B - (h - B - T) * v / 800;
-  px2k = p => (p - L) / (w - L - Rt) * max;
-  let s = "";
-  for (const v of [0, 200, 400, 600, 800]) s += `<path d="M${L} ${Yv(v)}H${w - Rt}" stroke="${INK}" stroke-opacity="${v ? .1 : .4}"/><text x="${L - 8}" y="${Yv(v) + 5}" text-anchor="end">${v}</text>`;
-  for (const v of [500, 1000, 1500, 2000]) s += `<text x="${X(v)}" y="${h - B + 20}" text-anchor="${v === max ? "end" : "middle"}">${fmt(v)}</text>`;
-  s += `<text x="${L}" y="${h - 4}">Transactions reviewed</text>`;
-  for (const [key, , color] of LINES) {
-    let d = "M" + X(0) + " " + Yv(0);
-    for (let v = 10; v <= max; v += 10) d += `L${X(v).toFixed(1)} ${Yv(found[key][v]).toFixed(1)}`;
-    s += `<path d="${d}" fill="none" stroke="${color}" stroke-width="${key === "quantum" ? 4 : 2}" stroke-linejoin="round"/>`;
-  }
-  s += `<path d="M${X(k)} ${T}V${h - B}" stroke="${INK}" stroke-width="2"/>` + LINES.map(([key, , c]) => `<circle cx="${X(k)}" cy="${Yv(found[key][k])}" r="5" fill="${c}" stroke="#fff" stroke-width="2"/>`).join("");
-  svg.innerHTML = s;
-  $("curveText").innerHTML = `After ${fmt(k)} reviewed ` + [...LINES].reverse().map(([key, name, c]) => `<span><i style="background:${c}"></i>${name} <b>${found[key][k]}</b></span>`).join(" ");
-}
-const pick = e => { range.value = px2k(e.clientX - svg.getBoundingClientRect().left); review(); };
-svg.addEventListener("pointerdown", e => { svg.setPointerCapture(e.pointerId); pick(e); });
-svg.addEventListener("pointermove", e => { if (svg.hasPointerCapture(e.pointerId)) pick(e); });
-new ResizeObserver(drawCurves).observe(svg);
 
 /* ---- The circuit: src/model.py with re-uploading, run here on its trained weights -----------
    Four qubits are 16 complex amplitudes. Qubit 0 is the highest bit, as in PennyLane. */

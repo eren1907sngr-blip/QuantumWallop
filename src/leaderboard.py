@@ -49,6 +49,7 @@ from .pilot import (
 DEFAULT_URL = ("https://raw.githubusercontent.com/eren1907sngr-blip/QuantumWallop/"
                "leaderboard/leaderboard.json")
 DISCLAIMER = "Research demo, not financial advice."
+FIRST_REVIEWED = 2_000  #: how far down each list the published hits go (the website's chart)
 
 
 def _load_synthetic() -> tuple[pd.DataFrame, str, str | None]:
@@ -115,6 +116,11 @@ def _models(seed: int) -> dict[str, tuple[bool, Callable[[PreparedSplit], np.nda
     return out
 
 
+def first_hits(y: np.ndarray, scores: np.ndarray, k: int = FIRST_REVIEWED) -> str:
+    """One character per transaction, riskiest first: ``1`` where it is known fraud, for the first ``k``."""
+    return "".join("1" if y[i] else "0" for i in np.argsort(-scores, kind="stable")[:k])
+
+
 def rank_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Sort by fraud caught in the top 1%, then PR-AUC; equal on both = same rank."""
     rows = sorted(rows, key=lambda r: (-r["caught_1pct"], -r["pr_auc"]))
@@ -150,7 +156,9 @@ def benchmark_dataset(name: str, seed: int = 42) -> dict[str, Any]:
     alerts = max(1, int(round(0.01 * len(s.y_test))))
     shown = [qnn_name(4, 5), *classical_models(seed)]  # the models a pilot report compares
     report = build_result(s, {m: done[m] for m in shown}, sum(r["seconds"] for r in rows if r["model"] in shown))
-    return {"description": desc, "report": asdict(report), "split": s.split, "n_test": len(s.y_test),
+    chart = {"quantum": qnn_name(4, 5), "boosting": BOOSTING_NAME, "logistic": "Logistic regression (classical)"}
+    return {"description": desc, "first_hits": {k: first_hits(s.y_test, done[m]) for k, m in chart.items()},
+            "report": asdict(report), "split": s.split, "n_test": len(s.y_test),
             "fraud_test": int(s.y_test.sum()), "alerts_1pct": alerts,
             "max_caught_1pct": int(min(alerts, s.y_test.sum())), "rows": rank_rows(rows)}
 

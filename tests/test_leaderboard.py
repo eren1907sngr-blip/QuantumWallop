@@ -69,6 +69,11 @@ def test_benchmark_dataset_small(monkeypatch) -> None:
     d = benchmark_dataset("synthetic")
     assert d["n_test"] == 450 and d["rows"][0]["rank"] == 1
     assert lbmod.COMBINED_NAME in {r["model"] for r in d["rows"]}
+    caught = {r["model"]: r["caught_1pct"] for r in d["rows"]}
+    for key, model in (("quantum", lbmod.qnn_name(4, 5)), ("boosting", lbmod.BOOSTING_NAME)):
+        hits = d["first_hits"][key]  # the website's chart must agree with the ranking
+        assert len(hits) == 450 and hits.count("1") == d["fraud_test"]
+        assert hits[:d["alerts_1pct"]].count("1") == caught[model]
     assert any(r["quantum"] for r in d["rows"]) and any(not r["quantum"] for r in d["rows"])
 
 
