@@ -80,11 +80,10 @@ def build_qlayer(n_qubits: int, n_layers: int, entangler: str = "strong",
     CUDA-Q layer (see ``src/cudaq_layer.py``) instead of a PennyLane one.
     """
     if device.startswith("cudaq."):
-        if reupload:
-            raise ValueError("reupload is not implemented for the CUDA-Q layer yet; use a PennyLane device")
         from .cudaq_layer import CudaqLayer
 
-        return CudaqLayer(n_qubits, n_layers, target="nvidia" if device == "cudaq.nvidia" else "qpp-cpu")
+        return CudaqLayer(n_qubits, n_layers, target="nvidia" if device == "cudaq.nvidia" else "qpp-cpu",
+                          entangler=entangler, reupload=reupload)
     dev = make_device(device, n_qubits)
     diff_method = resolve_diff_method(device, diff_method)
 
