@@ -1,6 +1,7 @@
 "use strict";
 {
 const $ = id => document.getElementById(id);
+const INK = "#05292b";
 const fmt = n => n.toLocaleString("en-US");
 
 /* ---- The review list as an atom ------------------------------------------------------------
@@ -34,7 +35,7 @@ function draw() {
   ctx.clearRect(0, 0, W, H);
   const dot = R * Math.sqrt(1 / n) * .66;
   for (const flag of [0, 1]) {
-    ctx.fillStyle = flag ? "#000" : "#fff";
+    ctx.fillStyle = flag ? INK : "#fff";
     const r = flag ? dot * 1.25 : dot;
     ctx.beginPath();
     for (let i = 0; i < n; i++) {
@@ -47,7 +48,7 @@ function draw() {
   }
   const q = ring();
   ctx.lineWidth = 13; ctx.strokeStyle = "#02d0d5"; ctx.beginPath(); ctx.arc(cx, cy, q + 6, 0, 6.2832); ctx.stroke();
-  ctx.lineWidth = 3; ctx.strokeStyle = "#000"; ctx.beginPath(); ctx.arc(cx, cy, q + 6, 0, 6.2832); ctx.stroke();
+  ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(cx, cy, q + 6, 0, 6.2832); ctx.stroke();
   grip.style.transform = `translate(${Math.min(cx + q + 6, W - grip.offsetWidth - 6)}px,${cy}px) translateY(-50%)`;
 }
 
@@ -56,7 +57,7 @@ function tell() {
   let hit = 0;
   for (let p = 0; p < k; p++) hit += bad[o[p]];
   const b = t => Object.assign(document.createElement("b"), { textContent: t });
-  readout.replaceChildren("Review ", b(fmt(k)), " and ", b(fmt(hit)), ` of them are illicit. That is ${Math.round(100 * hit / total)}% of the ${fmt(total)} hidden in ${fmt(n)}.`);
+  readout.replaceChildren(b(fmt(k)), " reviewed, ", b(fmt(hit)), ` of them illicit. That is ${Math.round(100 * hit / total)}% of all ${fmt(total)} illicit transactions.`);
   range.setAttribute("aria-valuetext", `${fmt(k)} transactions`);
 }
 
@@ -83,21 +84,22 @@ function size() {
   W = stage.clientWidth; H = stage.clientHeight;
   const d = Math.min(devicePixelRatio || 1, 2), wide = innerWidth > 1080;
   canvas.width = W * d; canvas.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
-  R = wide ? Math.min(Math.max(W * .62, H * .56), W - 190) : W * .72;
+  R = wide ? Math.min(H / 2 - 4, W - 190) : W * .72;
   cx = wide ? R : W / 2; cy = H / 2;
   draw();
 }
 
 $("controls").addEventListener("change", e => { if (e.target.name === "order") { sortBy(e.target.value); tell(); } });
 $("controls").addEventListener("submit", e => e.preventDefault());
-range.addEventListener("input", () => { tell(); draw(); });
+const review = () => { tell(); draw(); drawCurves(); };
+range.addEventListener("input", review);
 grip.addEventListener("pointerdown", e => {
   grip.setPointerCapture(e.pointerId);
   const offset = e.clientX - stage.getBoundingClientRect().left - cx - ring();
   const move = m => {
     const r = Math.max(0, m.clientX - stage.getBoundingClientRect().left - cx - offset);
     range.value = n * (r / R) ** 2;                              // the input clamps and rounds
-    tell(); draw();
+    review();
   };
   grip.addEventListener("pointermove", move);
   const stop = () => grip.removeEventListener("pointermove", move);
@@ -113,31 +115,53 @@ size(); tell();
 if (still.matches) sortBy(picked, 0);
 else setTimeout(() => { if (current === "quantum") sortBy(document.querySelector("[name=order]:checked").value, 1800); }, 700);
 
-/* ---- Results: leaderboard run of 1 January 2027, commit 70f01f3 ---------------------------- */
-const NAMES = ["Quantum and boosting merged", "Gradient boosting", "Quantum model", "Small neural network", "Logistic regression"];
-const CHARTS = [
-  { title: "Bitcoin, riskiest 1%", text: "Illicit transactions in 140 alerts", max: 140, v: [140, 140, 140, 86, 85], unit: "" },
-  { title: "Bitcoin, riskiest 5%", text: "Share of all illicit transactions found", max: 100, v: [66.3, 67.1, 59.3, 60.9, 44.1], unit: "%" },
-  { title: "Card payments, riskiest 1%", text: "Fraud cases found, out of 108", max: 108, v: [96, 95, 92, 93, 93], unit: "" },
-];
-$("charts").innerHTML = CHARTS.map(c => `<div><h3>${c.title}</h3><p>${c.text}</p><dl>${c.v.map((v, i) =>
-  `<dt${i === 2 ? ' class="q"' : ""}><span>${NAMES[i]}</span><span>${v}${c.unit}</span></dt><dd><i style="width:${100 * v / c.max}%"></i></dd>`).join("")}</dl></div>`).join("");
+/* ---- Found against reviewed, from the same rankings as the picture -------------------------- */
+const LINES = [["logistic", "Logistic regression", "#7f9798"], ["boosting", "Gradient boosting", INK], ["quantum", "Quantum model", "#008f94"]];
+const found = {};
+for (const [k] of LINES) {
+  let sum = 0;
+  found[k] = [0, ...Array.from(orders[k].subarray(0, +range.max), t => sum += bad[t])];
+}
+const svg = $("curves");
+let px2k = null;
+function drawCurves() {
+  const w = svg.clientWidth, h = svg.clientHeight, L = 40, T = 12, B = 44, Rt = 4, max = +range.max, k = +range.value;
+  if (!w) return;
+  const X = v => L + (w - L - Rt) * v / max, Yv = v => h - B - (h - B - T) * v / 800;
+  px2k = p => (p - L) / (w - L - Rt) * max;
+  let s = "";
+  for (const v of [0, 200, 400, 600, 800]) s += `<path d="M${L} ${Yv(v)}H${w - Rt}" stroke="${INK}" stroke-opacity="${v ? .1 : .4}"/><text x="${L - 8}" y="${Yv(v) + 5}" text-anchor="end">${v}</text>`;
+  for (const v of [500, 1000, 1500, 2000]) s += `<text x="${X(v)}" y="${h - B + 20}" text-anchor="${v === max ? "end" : "middle"}">${fmt(v)}</text>`;
+  s += `<text x="${L}" y="${h - 4}">Transactions reviewed</text>`;
+  for (const [key, , color] of LINES) {
+    let d = "M" + X(0) + " " + Yv(0);
+    for (let v = 10; v <= max; v += 10) d += `L${X(v).toFixed(1)} ${Yv(found[key][v]).toFixed(1)}`;
+    s += `<path d="${d}" fill="none" stroke="${color}" stroke-width="${key === "quantum" ? 4 : 2}" stroke-linejoin="round"/>`;
+  }
+  s += `<path d="M${X(k)} ${T}V${h - B}" stroke="${INK}" stroke-width="2"/>` + LINES.map(([key, , c]) => `<circle cx="${X(k)}" cy="${Yv(found[key][k])}" r="5" fill="${c}" stroke="#fff" stroke-width="2"/>`).join("");
+  svg.innerHTML = s;
+  $("curveText").innerHTML = `After ${fmt(k)} reviewed ` + [...LINES].reverse().map(([key, name, c]) => `<span><i style="background:${c}"></i>${name} <b>${found[key][k]}</b></span>`).join(" ");
+}
+const pick = e => { range.value = px2k(e.clientX - svg.getBoundingClientRect().left); review(); };
+svg.addEventListener("pointerdown", e => { svg.setPointerCapture(e.pointerId); pick(e); });
+svg.addEventListener("pointermove", e => { if (svg.hasPointerCapture(e.pointerId)) pick(e); });
+new ResizeObserver(drawCurves).observe(svg);
 
 /* ---- The circuit, as src/model.py builds it with re-uploading ------------------------------ */
 {
-  const Y = [70, 125, 180, 235], teal = "#02d0d5";
-  const line = (x1, y1, x2, y2, c = "#fff", w = 2) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${c}" stroke-width="${w}"/>`;
-  const box = (bx, by, w, label, fill, ink) => `<rect x="${bx}" y="${by - 19}" width="${w}" height="38" rx="5" fill="${fill}" stroke="${fill === "#000" ? "#fff" : fill}" stroke-width="2"/><text x="${bx + w / 2}" y="${by + 5}" text-anchor="middle" fill="${ink}">${label}</text>`;
-  const link = (lx, a, b) => line(lx, Y[a], lx, Y[b] + (Y[b] > Y[a] ? 11 : -11)) + `<circle cx="${lx}" cy="${Y[a]}" r="6" fill="#fff"/><circle cx="${lx}" cy="${Y[b]}" r="11" fill="#000" stroke="#fff" stroke-width="2"/>` + line(lx - 11, Y[b], lx + 11, Y[b]) + line(lx, Y[b] - 11, lx, Y[b] + 11);
-  const cap = (tx, a) => a.map((s, i) => `<text x="${tx}" y="${286 + 20 * i}" text-anchor="middle" fill="#fff">${s}</text>`).join("");
+  const Y = [70, 125, 180, 235], teal = "#02d0d5", bg = "#fff";
+  const line = (x1, y1, x2, y2, c = INK, w = 1.5) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${c}" stroke-width="${w}"/>`;
+  const box = (bx, by, w, label, fill, ink) => `<rect x="${bx}" y="${by - 19}" width="${w}" height="38" rx="5" fill="${fill}" stroke="${fill === bg ? INK : fill}" stroke-width="1.5"/><text x="${bx + w / 2}" y="${by + 5}" text-anchor="middle" fill="${ink}">${label}</text>`;
+  const link = (lx, a, b) => line(lx, Y[a], lx, Y[b] + (Y[b] > Y[a] ? 11 : -11)) + `<circle cx="${lx}" cy="${Y[a]}" r="5" fill="${INK}"/><circle cx="${lx}" cy="${Y[b]}" r="11" fill="${bg}" stroke="${INK}" stroke-width="1.5"/>` + line(lx - 11, Y[b], lx + 11, Y[b]) + line(lx, Y[b] - 11, lx, Y[b] + 11);
+  const cap = (tx, a) => a.map((s, i) => `<text x="${tx}" y="${286 + 20 * i}" text-anchor="middle" fill="${INK}">${s}</text>`).join("");
   let s = Y.map(v => line(20, v, 985, v)).join("");
   for (const o of [0, 430]) {
-    s += Y.map((v, i) => box(50 + o, v, 84, "value " + (i + 1), teal, "#000") + box(168 + o, v, 84, "weights", "#000", "#fff")).join("");
+    s += Y.map((v, i) => box(50 + o, v, 84, "value " + (i + 1), teal, INK) + box(168 + o, v, 84, "weights", bg, INK)).join("");
     s += link(290 + o, 0, 1) + link(325 + o, 1, 2) + link(360 + o, 2, 3) + link(395 + o, 3, 0);
-    s += cap(92 + o, o ? ["Turned by the", "same values again"] : ["Turned by the", "transaction"]) + cap(210 + o, ["Turned by what", "it learned"]) + cap(342 + o, ["Each qubit linked", "to the next"]);
+    s += cap(92 + o, o ? ["Rotated by the", "same values again"] : ["Rotated by the", "transaction"]) + cap(210 + o, ["Rotated by what", "it learned"]) + cap(342 + o, ["Each qubit linked", "to the next"]);
   }
-  s += Y.map(v => box(900, v, 84, "measure", "#fff", "#000") + line(985, v, 1068, 152, teal)).join("");
-  s += `<circle cx="1110" cy="152" r="44" fill="${teal}"/><text x="1110" y="149" text-anchor="middle" fill="#000">risk</text><text x="1110" y="167" text-anchor="middle" fill="#000">score</text>`;
+  s += Y.map(v => box(900, v, 84, "measure", INK, "#fff") + line(985, v, 1068, 152)).join("");
+  s += `<circle cx="1110" cy="152" r="44" fill="${teal}"/><text x="1110" y="149" text-anchor="middle" fill="${INK}">risk</text><text x="1110" y="167" text-anchor="middle" fill="${INK}">score</text>`;
   s += cap(942, ["Read out as", "four numbers"]) + cap(1110, ["Added up by a", "final layer"]);
   $("wires").innerHTML = s;
 }
