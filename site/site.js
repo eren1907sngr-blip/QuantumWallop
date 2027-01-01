@@ -213,7 +213,7 @@ else if (document.documentElement.classList.contains("opening")) opening();
 else sortInView();
 
 /* ---- Found against reviewed, from the same rankings as the picture -------------------------- */
-const LINES = [["logistic", "Logistic regression", "#7f9798"], ["boosting", "Gradient boosting", INK], ["quantum", "Quantum model", "#008f94"]];
+const LINES = [["logistic", "Logistic regression", "#7f9798"], ["boosting", "Gradient boosting", INK], ["quantum", "Quantum model", "#00a3a8"]];
 const found = {};
 for (const [k] of LINES) {
   let sum = 0;

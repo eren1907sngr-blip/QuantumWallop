@@ -71,26 +71,33 @@ if (!location.hash && !matchMedia("(prefers-reduced-motion:reduce)").matches && 
 <section class="results" id="results">
   <div class="wrap">
     <h2>Results on transactions it had not seen</h2>
-    <div class="split">
-      <figure>
-        <figcaption><h3>Bitcoin: illicit transactions found</h3><p id="curveText">After 140 reviewed: quantum model 140, gradient boosting 140, logistic regression 84</p></figcaption>
-        <svg id="curves" role="img" aria-label="Illicit transactions found against transactions reviewed. The quantum model and gradient boosting are equal at 140 reviewed. After that gradient boosting finds the most. Logistic regression starts behind and catches up with the quantum model near 1,900 reviewed."></svg>
-      </figure>
-      <div>
-        <h3>Card payments: fraud found</h3>
-        <p>Of 108 cases, in the riskiest 1%</p>
-        <table>
-          <tr><th scope="row">Quantum and boosting merged</th><td>96</td></tr>
-          <tr><th scope="row">Gradient boosting</th><td>95</td></tr>
-          <tr><th scope="row">Logistic regression</th><td>93</td></tr>
-          <tr><th scope="row">Small neural network</th><td>93</td></tr>
-          <tr class="q"><th scope="row">Quantum model</th><td>92</td></tr>
-        </table>
-      </div>
-    </div>
+    <figure>
+      <figcaption><h3>Bitcoin: illicit transactions found</h3><p id="curveText">After 140 reviewed: quantum model 140, gradient boosting 140, logistic regression 84</p></figcaption>
+      <svg id="curves" role="img" aria-label="Illicit transactions found against transactions reviewed. The quantum model and gradient boosting are equal at 140 reviewed. After that gradient boosting finds the most. Logistic regression starts behind and catches up with the quantum model near 1,900 reviewed."></svg>
+    </figure>
+    <figure>
+      <figcaption><h3>Card payments: fraud found</h3><p>Out of 108 known fraud cases, reviewing the riskiest 1%</p></figcaption>
+      <p class="total" aria-hidden="true">108 total cases</p>
+      <div class="axis" aria-hidden="true"><span style="--n:0">0</span><span style="--n:20">20</span><span style="--n:40">40</span><span style="--n:60">60</span><span style="--n:80">80</span><span style="--n:100">100</span><span style="--n:108">108</span></div>
+      <ul class="bars">
+        <li class="q"><span>Quantum and boosting merged</span><div><i style="--n:96"></i><b>96</b></div></li>
+        <li><span>Gradient boosting</span><div><i style="--n:95"></i><b>95</b></div></li>
+        <li><span>Logistic regression</span><div><i style="--n:93"></i><b>93</b></div></li>
+        <li><span>Small neural network</span><div><i style="--n:93"></i><b>93</b></div></li>
+        <li class="q"><span>Quantum model</span><div><i style="--n:92"></i><b>92</b></div></li>
+      </ul>
+    </figure>
     <div class="reading">
-      <p>On Bitcoin, the first 140 transactions the quantum model picks are all illicit. Gradient boosting, a strong classical method, does the same and finds more after that. Logistic regression starts behind and catches up with the quantum model at about 1,900 reviewed.</p>
-      <p>On card payments the models are four cases apart, which is too close to rank them. These are the numbers from 1 January 2027. The <a href="https://github.com/eren1907sngr-blip/QuantumWallop/blob/leaderboard/LEADERBOARD.md">leaderboard</a> retrains every model daily.</p>
+      <div>
+        <h3>Bitcoin transactions</h3>
+        <p>The first 140 transactions selected by the quantum model are all illicit. Gradient boosting matches this and finds more after that. Logistic regression catches up at about 1,900 reviewed.</p>
+      </div>
+      <div>
+        <h3>Card payments</h3>
+        <p>Only four cases separate the models — too close to draw a firm ranking.</p>
+        <p class="note">Results from 1 January 2027. Models retrain daily.</p>
+        <a href="https://github.com/eren1907sngr-blip/QuantumWallop/blob/leaderboard/LEADERBOARD.md">View leaderboard</a>
+      </div>
     </div>
   </div>
 </section>
