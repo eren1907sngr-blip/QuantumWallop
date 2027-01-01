@@ -100,13 +100,19 @@ figure{margin:48px 0 0}
 .ticks span:last-child{transform:translateX(calc(-100% + 12px))}
 .count{margin:12px 0 0 44px;font-weight:600}
 .count output{display:inline;min-height:0;margin:0 0 0 4px;font-variant-numeric:tabular-nums;color:#00757a}
-.reading{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:72px}
-.reading>div{padding-right:48px}
-.reading>div+div{padding:0 0 0 48px;border-left:1px solid var(--line)}
-.reading h3{font-size:26px;line-height:32px;font-weight:700;margin-bottom:12px}
+.reading{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:72px;border:2px solid #d3dfdf}
+.reading>div{padding:48px}
+.reading>div+div{border-left:2px solid #d3dfdf}
+.reading .name{display:flex;align-items:center;gap:32px;min-height:102px}
+.pixel{--px:6px;width:calc(var(--w)*var(--px));height:calc(var(--h)*var(--px));flex:none}
+.reading h3{font-size:clamp(26px,2.6vw,36px);line-height:1.15;font-weight:700;letter-spacing:-.01em}
+.reading .big{margin-top:28px;font-size:clamp(52px,6vw,84px);line-height:1.1;font-weight:700;letter-spacing:-.03em;color:#009a9f}
+.reading .what{margin:8px 0 20px;font-size:20px;line-height:28px;font-weight:600}
 .reading p{max-width:52ch}
-.reading .note{font-size:16px;line-height:24px;margin-top:12px}
-.reading a{display:inline-block;margin-top:8px;padding-bottom:2px;border-bottom:2px solid;font-weight:600;color:#00757a;text-decoration:none}
+.reading .note{font-size:16px;line-height:24px;margin-top:12px;color:var(--soft)}
+.reading a{display:inline-flex;align-items:center;gap:12px;margin-top:16px;font-weight:600;color:#00757a;text-decoration:none}
+.reading a span{padding-bottom:2px;border-bottom:2px solid}
+.reading a .icon{stroke-width:2}
 
 /* Circuit */
 .circuit .wrap,.pilot .wrap{padding-top:0}
@@ -233,9 +239,11 @@ footer nav a{display:block;width:fit-content;padding:8px 0;font-size:18px;white-
   .metrics span{min-height:36px}
   .axis,.bars{--names:0px}
   .bars li{grid-template-columns:minmax(0,1fr);gap:4px}
-  .reading{gap:32px;margin-top:56px}
-  .reading>div,.reading>div+div{padding:0;border:0}
-  .reading>div+div{padding-top:32px;border-top:1px solid var(--line)}
+  .reading{margin-top:56px}
+  .reading>div{padding:28px 20px}
+  .reading>div+div{border-left:0;border-top:2px solid #d3dfdf}
+  .reading .name{gap:20px;min-height:0}
+  .pixel{--px:4px}
   .dials{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px}
   .paper{padding:20px 20px 0}
   .servers{margin-top:64px}
