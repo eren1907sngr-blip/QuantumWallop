@@ -1,0 +1,13 @@
+{
+  "name": "quantumwallop-site-heroui",
+  "private": true,
+  "description": "Builds site/assets/heroui.css, the HeroUI styles the website uses",
+  "scripts": {
+    "build": "tailwindcss -i heroui.css -o ../../site/assets/heroui.css --minify"
+  },
+  "devDependencies": {
+    "@heroui/styles": "3.2.9",
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5"
+  }
+}

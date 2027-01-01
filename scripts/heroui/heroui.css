@@ -1,0 +1,25 @@
+/*! The part of HeroUI (Apache-2.0, https://heroui.com) the website uses: its theme and its Button, in our colors.
+   HeroUI's styles work on plain HTML, so the site needs no React. Rebuild after a change:
+   npm install && npm run build */
+@layer theme, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" source(none);
+@import "@heroui/styles/themes/default/variables.css" layer(theme);
+@import "@heroui/styles/themes/shared/theme.css";
+@import "@heroui/styles/utilities";
+@import "@heroui/styles/variants";
+@import "@heroui/styles/components/button.css" layer(components);
+
+@layer components {
+  :root {
+    --accent: #05292b;
+    --accent-foreground: #ffffff;
+    --accent-hover: #0c4649;
+    --foreground: #05292b;
+    --default-foreground: #05292b;
+    --default: rgb(5 41 43 / 0.1);
+    --border: #05292b;
+    --focus: #05292b;
+    --background: #ffffff;
+  }
+}
