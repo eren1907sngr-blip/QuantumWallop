@@ -216,11 +216,24 @@ else sortInView();
    Starts with the saved rankings above, then loads the results of the daily training run
    (.github/workflows/leaderboard.yml): one 1 or 0 per transaction, riskiest first. */
 const LIVE = "https://raw.githubusercontent.com/eren1907sngr-blip/QuantumWallop/leaderboard/leaderboard.json";
+const running = hits => { let sum = 0; return [0, ...hits.map(h => sum += h)]; };      // how many found after 0, 1, 2 ... reviewed
+const DAY = { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" };
+let daily;
+/* One dataset of the daily results: found per model, number of illicit cases, number of transactions; shows the date */
+const fresh = async (name, models, max, label) => {
+  daily ??= fetch(LIVE, { signal: AbortSignal.timeout(10000) }).then(answer => answer.json());
+  const { updated_at, datasets: { [name]: d } } = await daily, when = new Date(updated_at);
+  const hits = models.map(m => d.first_hits[m]);
+  if (isNaN(when) || !(d.fraud_test > 0) || !(d.n_test >= max) || !hits.every(h => h.length >= max && /^[01]+$/.test(h))) throw 0;
+  label.textContent = `Live results. Models last trained ${when.toLocaleString("en-GB", { ...DAY, hour: "2-digit", minute: "2-digit" }).replace(" at ", ", ")} UTC`;
+  label.classList.add("on");
+  return { found: Object.fromEntries(models.map((m, i) => [m, running(Array.from(hits[i].slice(0, max), Number))])), all: d.fraud_test, n: d.n_test, date: updated_at };
+};
+const near = (el, run) => new IntersectionObserver((list, watch) => { if (list.at(-1).isIntersecting) { watch.disconnect(); run(); } }, { rootMargin: "800px" }).observe(el);
 {
   const MODELS = [["quantum", "Quantum model", "#00a3a8"], ["boosting", "Gradient boosting", INK], ["logistic", "Logistic regression", "#7f9798"]];
   const svg = $("curves"), slider = $("reviewed"), tip = $("tip"), plot = $("plot"), MAX = +slider.max;
   const L = 44, EDGE = 12, TOP = 12, FOOT = 2;                     // the slider's knob is 24 wide, so its centre runs inside EDGE
-  const running = hits => { let sum = 0; return [0, ...hits.map(h => sum += h)]; };
   let found = Object.fromEntries(MODELS.map(([k]) => [k, running(Array.from(orders[k].subarray(0, MAX), t => bad[t]))]));
   let all = total, hover = null, X, Y, height = 0;
   const share = v => `${Math.round(100 * v / all)}%`;
@@ -287,21 +300,72 @@ const LIVE = "https://raw.githubusercontent.com/eren1907sngr-blip/QuantumWallop/
       + (l[K] >= q[K] ? "" : (more ? "; l" : " L") + (meet < 0 ? "ogistic regression stays behind" : `ogistic regression catches up at about ${fmt(Math.round(meet / 100) * 100)} reviewed`)) + (more || l[K] < q[K] ? "." : "");
   };
 
-  const load = async () => {
-    try {
-      const answer = await fetch(LIVE, { signal: AbortSignal.timeout(10000) });
-      const { updated_at, datasets: { elliptic: d } } = await answer.json(), when = new Date(updated_at);
-      const fresh = MODELS.map(([k]) => d.first_hits[k]);
-      if (isNaN(when) || !(d.fraud_test > 0) || !fresh.every(h => h.length >= MAX && /^[01]+$/.test(h))) throw 0;
-      found = Object.fromEntries(MODELS.map(([k], i) => [k, running(Array.from(fresh[i].slice(0, MAX), Number))]));
-      all = d.fraud_test;
-      $("live").textContent = `Live results. Models last trained ${when.toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).replace(" at ", ", ")} UTC`;
-      $("live").classList.add("on");
-      lines();
-      reading();
-    } catch { /* the saved results and their date stay */ }
+  near(svg, async () => {
+    try { ({ found, all } = await fresh("elliptic", MODELS.map(([k]) => k), MAX, $("live"))); } catch { return; /* the saved results and their date stay */ }
+    lines();
+    reading();
+  });
+}
+
+/* ---- Card payments: one bar for each model, sorted again for every number of reviews ---------
+   Starts with assets/cards.js (scripts/build_card_data.py), then the same daily results. */
+{
+  const slider = $("cardCount"), list = $("bars"), tip = $("cardTip"), box = $("cards"), MAX = +slider.max, rows = [...list.children];
+  const names = rows.map(r => r.dataset.model), { places } = window.CARDS;
+  let { n, date, fraud: all } = window.CARDS, over = null, mouse = [0, 0];
+  let found = Object.fromEntries(names.map(m => { const hit = new Set(places[m]); return [m, running(Array.from({ length: MAX }, (_, i) => +hit.has(i + 1)))]; }));
+  const percent = v => `${v && v < .1 ? "under 0.1" : +v.toFixed(1)}%`;
+
+  const tell = () => {                                             // the box beside the mouse
+    tip.hidden = !over;
+    if (!over) return;
+    const k = +slider.value, hit = found[over.dataset.model][k];
+    tip.innerHTML = `<b>${over.firstElementChild.textContent}</b><span>Fraud found<b>${hit} of ${all}</b></span><span>Fraud missed<b>${all - hit}</b></span><span>False alarms<b>${fmt(k - hit)}</b></span>`;
+    const r = box.getBoundingClientRect(), x = mouse[0] - r.left, y = mouse[1] - r.top, w = tip.offsetWidth;
+    tip.style.transform = `translate(${x + 20 + w <= r.width ? x + 20 : Math.max(0, x - 20 - w)}px,${y + 20}px)`;
   };
-  new IntersectionObserver((list, watch) => { if (list.at(-1).isIntersecting) { watch.disconnect(); load(); } }, { rootMargin: "800px" }).observe(svg);
+  const show = () => {
+    const k = +slider.value, was = rows.map(r => r.getBoundingClientRect().top);
+    const order = rows.map((r, i) => i).sort((a, b) => found[names[b]][k] - found[names[a]][k] || a - b);
+    rows.forEach((r, i) => {
+      const hit = found[names[i]][k];
+      r.querySelector("i").style.setProperty("--n", hit);
+      r.querySelector("b").textContent = hit;
+    });
+    if (order.some((i, at) => list.children[at] !== rows[i])) {    // a row that changes place slides there
+      list.append(...order.map(i => rows[i]));
+      if (!still.matches) rows.forEach((r, i) => {
+        r.getAnimations().forEach(a => a.cancel());
+        const by = was[i] - r.getBoundingClientRect().top;
+        if (by) r.animate([{ transform: `translateY(${by}px)` }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" });
+      });
+    }
+    $("cardShare").textContent = percent(100 * k / n);
+    $("cardOut").textContent = fmt(k);
+    slider.setAttribute("aria-valuetext", `${fmt(k)} reviewed. ` + order.map(i => `${rows[i].firstElementChild.textContent} ${found[names[i]][k]}`).join(", "));
+    tell();
+  };
+  const fresher = () => {                                          // everything that follows the results, not the slider
+    for (const id of ["cardAll", "cardTotal"]) $(id).textContent = all;
+    box.style.setProperty("--all", all);
+    $("cardAxis").innerHTML = [...Array(Math.ceil(all / 20)).keys()].map(i => i * 20).concat(all).map(v => `<span style="--n:${v}">${v}</span>`).join("");
+    const one = names.map(m => found[m][Math.round(n / 100)]), gap = Math.max(...one) - Math.min(...one);
+    $("cardGap").textContent = `${gap} case${gap === 1 ? "" : "s"}`;
+    $("cardDate").textContent = new Date(date).toLocaleDateString("en-GB", DAY);
+    show();
+  };
+  const point = e => { over = e.target.closest("li"); mouse = [e.clientX, e.clientY]; tell(); };
+  list.addEventListener("pointermove", point);
+  list.addEventListener("pointerdown", point);
+  list.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") { over = null; tell(); } });
+  document.addEventListener("pointerdown", e => { if (over && !list.contains(e.target)) { over = null; tell(); } });
+  slider.addEventListener("input", show);
+  $("cardLive").textContent = `Results from ${new Date(date).toLocaleDateString("en-GB", DAY)}`;
+  fresher();
+  near(box, async () => {
+    try { ({ found, all, n, date } = await fresh("creditcard", names, MAX, $("cardLive"))); } catch { return; }
+    fresher();
+  });
 }
 
 /* ---- The circuit: src/model.py with re-uploading, run here on its trained weights -----------

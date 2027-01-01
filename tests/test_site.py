@@ -27,6 +27,18 @@ def test_ranks_match_the_page() -> None:
             assert bad[order[:140]].sum() == 140
 
 
+def test_card_bars_match_the_saved_results() -> None:
+    """The bars in the page are the saved results at the riskiest 1%, in the order the page's script gives them."""
+    data = json.loads((SITE / "assets" / "cards.js").read_text().split("window.CARDS = ")[1].rstrip(";\n"))
+    page = (SITE / "index.html").read_text()
+    bars = re.findall(r'data-model="(\w+)">.*?--n:(\d+)"></i><b>(\d+)</b>', page)
+    reviewed = int(re.search(r'id="cardCount"[^>]*value="(\d+)"', page)[1])
+    assert reviewed == round(data["n"] / 100) and {m for m, *_ in bars} == set(data["places"])
+    for model, width, number in bars:
+        assert int(width) == int(number) == sum(p <= reviewed for p in data["places"][model]), model
+    assert [int(b[2]) for b in bars] == sorted((int(b[2]) for b in bars), reverse=True)
+
+
 def test_local_links_exist() -> None:
     """Every file and every section the page links to is there."""
     page = (SITE / "index.html").read_text()
