@@ -323,7 +323,8 @@ python -m src.train --device cudaq.nvidia
 ```
 
 The CUDA-Q version of the circuit lives in [`src/cudaq_layer.py`](src/cudaq_layer.py): a native `@cudaq.kernel`
-wrapped in a PyTorch `autograd.Function` with exact parameter-shift gradients.
+wrapped in a PyTorch `autograd.Function` with exact parameter-shift gradients. It is the same circuit as the PennyLane
+one, including `--entangler basic` and `--reupload true`, so a model trained on one runs on the other.
 
 ### Measured on an NVIDIA T4 (free Google Colab)
 
@@ -434,6 +435,7 @@ src/
   baselines.py     classical baselines on the same splits
   push_to_hub.py   uploads weights, config and model card to Hugging Face
   benchmark.py     CPU vs GPU simulator benchmark
+  federated.py     bank split and local training for federated runs
   cudaq_layer.py   native NVIDIA CUDA-Q circuit + PyTorch autograd
   app_core.py      chat logic, model loading, shared rooms
   scoring.py       batch scoring (probability, risk, drivers) for CSVs and the API
@@ -443,6 +445,8 @@ src/
   api.py           REST API (/api/score, /api/rank, /api/chat, /api/models, /api/health)
 app.py             web app: chat, CSV scoring, API (Gradio mounted on FastAPI)
 examples/cudaq_fraud_qnn.py   single-file pure CUDA-Q + PyTorch version
+examples/federated-banks/     two banks train one model with NVIDIA FLARE
+examples/cuml_baseline.py     scikit-learn baselines on the GPU with cuML
 examples/assistant-ui-mascot/ React chat on assistant-ui with the animated mascot
 examples/private-pilot/       the scoring server on a private Tailscale network (Docker Compose)
 Dockerfile         scoring server image (ghcr.io/eren1907sngr-blip/quantumwallop)
@@ -457,6 +461,12 @@ tests/             smoke tests (quantum layer, training, app, scoring, API); no 
 [`examples/cudaq_fraud_qnn.py`](examples/cudaq_fraud_qnn.py) is a single-file version of the model in plain CUDA-Q +
 PyTorch (no PennyLane, no downloads), with batched parameter-shift gradients through `cudaq.observe`. See
 [`examples/README.md`](examples/README.md).
+
+## Federated training (two banks, NVIDIA FLARE)
+
+[`examples/federated-banks`](examples/federated-banks) trains one model across two simulated banks with NVIDIA FLARE;
+only model weights leave a bank. On real Bitcoin data the small bank usually gained from it and the large bank did not;
+gradient boosting stayed well ahead of both. Numbers and limits are in the example's README.
 
 ## React chat with the mascot
 
@@ -474,6 +484,7 @@ wears a suit, at night teddy-bear pajamas, and both change with the season. The 
 
 `python -m src.baselines` trains logistic regression, a tiny MLP and XGBoost on exactly the same splits and
 writes `outputs/baselines.json`. Quantum results in this repo are always reported next to these numbers.
+[`examples/cuml_baseline.py`](examples/cuml_baseline.py) runs scikit-learn baselines on an NVIDIA GPU through cuML.
 
 ## Metrics
 

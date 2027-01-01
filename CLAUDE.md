@@ -18,7 +18,9 @@ Part of the Atmaca brand; project page https://quantumwallop.atmaca.company.
 - `src/fast_circuit.py`: the default circuit (`default.qubit`, strong entangler, backprop) simulated in plain PyTorch, about 3x faster per training step; must match PennyLane (`test_fast_circuit_matches_pennylane`). Other devices still run in PennyLane.
 - `src/train.py`: BCEWithLogitsLoss(pos_weight) + Adam, ROC-AUC / PR-AUC, checkpointing.
 - `src/benchmark.py`: CPU vs GPU simulator timing (`--device` options).
-- `src/cudaq_layer.py`: native CUDA-Q kernel (`device: cudaq.nvidia|cudaq.cpu`), parameter-shift autograd.
+- `src/cudaq_layer.py`: native CUDA-Q kernel (`device: cudaq.nvidia|cudaq.cpu`), parameter-shift autograd. Must stay the same circuit as `src/model.py` (`test_cudaq_matches_pennylane`), so checkpoints move between them.
+- `src/federated.py` + `examples/federated-banks/`: two simulated banks train one model with NVIDIA FLARE (`nvflare` is optional); `job.py` compares alone / federated / pooled / boosting.
+- `examples/cuml_baseline.py`: plain scikit-learn baselines, run on the GPU with `python -m cuml.accel`.
 - `src/baselines.py`: logistic regression / MLP / XGBoost on the same splits; always report QNN results next to these.
 - `app.py` + `src/app_core.py`: Gradio chat UI; rooms are shared in memory so phone + laptop see one conversation (`gr.Timer` polling). Loads the card + Bitcoin models from HF (`use bitcoin`/`use card` per room); verdicts list top-3 gradient×input drivers. Gradio 6 API (css/theme go to `launch()`).
 - `src/cpu_limit.py`: `app.py` calls `limit_threads()` before any heavy import; too many threads on a 0.1-CPU server made training about 14x slower.

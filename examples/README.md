@@ -23,6 +23,15 @@ Sample run (qpp-cpu, defaults: 4 qubits, 2 layers, 5 epochs, 2,000 synthetic tra
 `tests/test_forward.py::test_cudaq_example_gradients` checks the parameter-shift gradients against
 finite differences. Research example, not financial advice.
 
+## `federated-banks/`: two banks train one model with NVIDIA FLARE
+
+Only weights leave a bank. Setup, real-data results and limits are in its [README](federated-banks/README.md).
+
+## `cuml_baseline.py`: classical baselines on an NVIDIA GPU
+
+Plain scikit-learn code that NVIDIA cuML moves to the GPU: `python -m cuml.accel --profile examples/cuml_baseline.py`.
+Run it without `-m cuml.accel` for the CPU numbers.
+
 ## `assistant-ui-mascot/`: React chat with the animated mascot
 
 A chat built on [assistant-ui](https://github.com/assistant-ui/assistant-ui) with the QuantumWallop mascot. See its

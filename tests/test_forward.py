@@ -81,6 +81,28 @@ def test_cudaq_backend() -> None:
     assert model.encoder.weight.grad is not None
 
 
+@pytest.mark.parametrize(("n_qubits", "n_layers", "entangler", "reupload"), [
+    (1, 2, "strong", False), (2, 2, "strong", False), (2, 2, "basic", False), (3, 2, "basic", True),
+    (4, 4, "strong", False), (4, 2, "strong", True),
+])
+def test_cudaq_matches_pennylane(n_qubits: int, n_layers: int, entangler: str, reupload: bool) -> None:
+    """A checkpoint gives the same scores and gradients on CUDA-Q as on PennyLane."""
+    pytest.importorskip("cudaq")
+    torch.manual_seed(0)
+    kwargs = {"in_features": 5, "n_qubits": n_qubits, "n_layers": n_layers, "entangler": entangler,
+              "reupload": reupload}
+    penny = HybridQNN(ModelConfig(**kwargs))
+    native = HybridQNN(ModelConfig(**kwargs, device="cudaq.cpu"))
+    native.load_state_dict(penny.state_dict())
+    x = torch.randn(2, 5)
+    out_penny, out_native = penny(x), native(x)
+    assert torch.allclose(out_penny, out_native, atol=1e-5)
+    out_penny.square().sum().backward()
+    out_native.square().sum().backward()
+    for a, b in zip(penny.parameters(), native.parameters(), strict=True):
+        assert torch.allclose(a.grad, b.grad, atol=1e-5)
+
+
 def test_baselines_synthetic(tmp_path) -> None:
     from src.baselines import run_baselines
 
