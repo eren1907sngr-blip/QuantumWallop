@@ -1,0 +1,44 @@
+# QuantumWallop scoring server on a private Tailscale network (tailnet). No port is opened on this
+# machine: only devices that the tailnet's access rules allow can reach it. Setup: see README.md.
+# Research demo, not financial advice.
+name: quantumwallop-pilot
+
+services:
+  tailscale:
+    image: tailscale/tailscale:stable
+    restart: unless-stopped
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:-}            # needed for the first start only
+      TS_HOSTNAME: ${TS_HOSTNAME:-quantumwallop}
+      TS_EXTRA_ARGS: ${TS_EXTRA_ARGS:-}
+      TS_AUTH_ONCE: "true"
+      TS_STATE_DIR: /var/lib/tailscale       # keeps the same device after a restart
+      TS_USERSPACE: "true"                   # no extra rights on the host needed
+      TS_SERVE_CONFIG: /config/serve.json    # HTTPS on the tailnet -> the scoring server
+      TS_ENABLE_HEALTH_CHECK: "true"
+      TS_LOCAL_ADDR_PORT: 127.0.0.1:9002
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./serve:/config:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9002/healthz"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+
+  quantumwallop:
+    image: ${QW_IMAGE:-ghcr.io/eren1907sngr-blip/quantumwallop:latest}
+    restart: unless-stopped
+    network_mode: service:tailscale          # shares the network of the container above
+    depends_on:
+      tailscale:
+        condition: service_started
+        restart: true
+    environment:
+      API_KEY: ${API_KEY:-}                  # empty = no key needed inside the tailnet
+      APP_PASSWORD: ${APP_PASSWORD:-}
+      HF_REPO_ID: ${HF_REPO_ID:-}
+      HF_REPO_ID_BITCOIN: ${HF_REPO_ID_BITCOIN:-}
+
+volumes:
+  tailscale-state:

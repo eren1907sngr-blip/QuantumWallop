@@ -290,6 +290,9 @@ docker run -p 7860:7860 -v $PWD/model.pt:/models/model.pt -e QW_CHECKPOINT=/mode
 
 The image is built and published by `.github/workflows/docker.yml` on every push to `main`.
 
+To let a team use it without opening a port, run it on a private Tailscale network:
+[`examples/private-pilot/`](examples/private-pilot/).
+
 ### Metrics a fraud team cares about
 
 Besides ROC-AUC and PR-AUC, training and `src.baselines` report **fraud caught at a fixed alert rate**:
@@ -441,6 +444,7 @@ src/
 app.py             web app: chat, CSV scoring, API (Gradio mounted on FastAPI)
 examples/cudaq_fraud_qnn.py   single-file pure CUDA-Q + PyTorch version
 examples/assistant-ui-mascot/ React chat on assistant-ui with the animated mascot
+examples/private-pilot/       the scoring server on a private Tailscale network (Docker Compose)
 Dockerfile         scoring server image (ghcr.io/eren1907sngr-blip/quantumwallop)
 scripts/deploy_space.py   deploy the app to a Hugging Face Space
 notebooks/

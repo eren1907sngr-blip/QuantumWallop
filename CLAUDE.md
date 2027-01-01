@@ -29,6 +29,7 @@ Part of the Atmaca brand; project page https://quantumwallop.atmaca.company.
 - `src/leaderboard.py` + `.github/workflows/leaderboard.yml`: daily/on-push benchmark of all models on the pilot time split; publishes to the `leaderboard` branch, incl. a pilot report per dataset (Pilot tab: "Real Bitcoin data" / "Real card payments"); app tab + `GET /api/leaderboard` read it (`LEADERBOARD_URL` overrides).
 - `src/metrics.py`: fraud caught at 0.5/1/5% alert rate (test metrics, baselines, model card, API).
 - `Dockerfile` + `.github/workflows/docker.yml`: scoring-server image at ghcr.io/eren1907sngr-blip/quantumwallop (on-prem pilots).
+- `examples/private-pilot/`: Docker Compose setup that puts that image on a customer's Tailscale network (Serve, no open ports, Funnel off; `tests/test_private_pilot.py`). The public Render app does not use Tailscale.
 - Hosting: Render free tier via `render.yaml` + `requirements-app.txt` (CPU torch). `scripts/deploy_space.py` targets HF Spaces, which now need HF PRO for Gradio.
 - `examples/cudaq_fraud_qnn.py`: standalone pure CUDA-Q + PyTorch version (upstream-example candidate for NVIDIA/cuda-quantum).
 - `examples/assistant-ui-mascot/`: Vite + React chat on assistant-ui, talking to `POST /api/chat` (stateless; returns reply + risk + model). `src/mascot/` is the reusable part. The server serves its committed build (`assets/mascot-chat/`, refresh with `npm run build:server`) at `/mascot/`. The sprite sheet is drawn by `scripts/draw_mascot.py`.
