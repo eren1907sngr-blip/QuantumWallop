@@ -396,7 +396,7 @@ const signed = (v, d) => (v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(d);
     if (!list.at(-1).isIntersecting) return;
     watch.disconnect();
     try {
-      const { mount } = await import("./assets/circuit3d.js");
+      const { circuit: mount } = await import("./assets/scenes3d.js");
       await document.fonts.load("600 20px Figtree");
       $("scene").hidden = false; $("flat").hidden = true;
       scene = mount($("scene"), CIRCUIT.weights, goFlat);
@@ -410,7 +410,7 @@ const signed = (v, d) => (v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(d);
     if (!list.at(-1).isIntersecting) return;
     watch.disconnect();
     try {
-      const { mount } = await import("./assets/steps3d.js");
+      const { steps: mount } = await import("./assets/scenes3d.js");
       await document.fonts.load("600 20px Figtree");
       $("steps3d").hidden = $("stepsHint").hidden = false;
       steps = mount($("steps3d"), $("steps"), {
@@ -426,6 +426,13 @@ const signed = (v, d) => (v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(d);
     } catch { stepsFlat(); }
   }, { rootMargin: "900px" }).observe($("steps"));
 }
+
+/* The coin and the card in 3D (scripts/circuit3d/icons.js); the flat drawings stay where that can't run */
+new IntersectionObserver(async (list, watch) => {
+  if (!list.at(-1).isIntersecting) return;
+  watch.disconnect();
+  try { (await import("./assets/scenes3d.js")).icons(document.querySelectorAll(".reading .pixel")); } catch { /* flat */ }
+}, { rootMargin: "700px" }).observe(document.querySelector(".reading"));
 
 /* Copy icon and check mark: Lucide, ISC license */
 $("copy").addEventListener("click", async () => {
