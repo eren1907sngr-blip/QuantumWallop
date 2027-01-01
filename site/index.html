@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuantumWallop: fraud detection with a small quantum circuit</title>
-<meta name="claude:search" content="Website of QuantumWallop, an open-source fraud detection model with a quantum circuit inside. Opens with an interactive picture: 13,969 real Bitcoin transactions as dots, sorted by risk around a center, with a review line to drag. Then a chart of fraud found against transactions reviewed, how the circuit works, GPU speed and how to test it on your own data. Teal picture on a quiet light page.">
+<meta name="claude:search" content="Website of QuantumWallop, an open-source fraud detection model with a quantum circuit inside. Opens with a smiling atom above a quantum circuit that ranks payments. Below it an interactive picture: 13,969 real Bitcoin transactions as dots, sorted by risk around a center, with a review line to drag. Then a chart of fraud found against transactions reviewed, how the circuit works, GPU speed and how to test it on your own data. Teal picture on a quiet light page.">
 <meta name="description" content="Open-source fraud detection with a small quantum circuit. It puts the riskiest transactions first, so a review team knows where to start.">
 <meta name="theme-color" content="#02d0d5">
 <link rel="icon" href="assets/favicon.png">
@@ -37,12 +37,14 @@ if (!location.hash && !matchMedia("(prefers-reduced-motion:reduce)").matches && 
 <section class="hero">
   <div class="intro">
     <h1>Fraud detection with a small quantum circuit</h1>
-    <p>QuantumWallop puts the riskiest transactions first, so a review team knows where to start. The code and the trained models are open source.</p>
+    <p>Rank risky transactions first, so your review team knows where to start. Open-source code and trained models.</p>
     <div class="actions">
       <a class="button button--primary button--lg" href="#pilot">Test it on your data</a>
       <a class="button button--outline button--lg" href="https://github.com/eren1907sngr-blip/QuantumWallop">View on GitHub</a>
     </div>
   </div>
+
+  <img class="art" id="art" src="assets/hero.png" width="182" height="110" alt="Payments go into a small quantum circuit under a smiling atom and come out ranked, the riskiest one first">
 
   <div class="stage" id="stage">
     <canvas id="cloud" role="img" aria-label="13,969 Bitcoin transactions drawn as dots, the riskiest in the center. The illicit ones gather in the middle."></canvas>
