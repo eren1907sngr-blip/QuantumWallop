@@ -1,0 +1,12 @@
+{
+    "name": "circuit3d",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "esbuild main.js --bundle --minify --format=esm --legal-comments=eof --outfile=../../site/assets/circuit3d.js"
+    },
+    "devDependencies": {
+        "esbuild": "0.28.2",
+        "three": "0.188.0"
+    }
+}

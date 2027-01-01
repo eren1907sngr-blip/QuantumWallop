@@ -114,6 +114,10 @@ figure{margin:48px 0 0}
 .probe .choices input:focus-visible+span{outline-color:var(--teal)}
 #verdict{flex:1 1 320px;min-height:46px;display:flex;align-items:center;font-variant-numeric:tabular-nums;text-wrap:pretty}
 .scroll{overflow-x:auto;margin:40px 0 24px}
+.scene{margin:32px 0 24px}
+.scene canvas{position:static;cursor:grab;touch-action:pan-y}
+.scene canvas:active{cursor:grabbing}
+[hidden]{display:none!important}
 #score{font-size:24px;font-weight:600}
 .dials{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 40px}
 .dials label{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}

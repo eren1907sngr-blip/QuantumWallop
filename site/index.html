@@ -130,11 +130,12 @@ if (!location.hash && !matchMedia("(prefers-reduced-motion:reduce)").matches && 
       </fieldset>
       <p id="verdict" aria-live="polite"></p>
     </form>
-    <div class="scroll" tabindex="0" role="region" aria-label="Circuit diagram, scrolls sideways on small screens">
+    <div class="scene" id="scene" hidden role="img" aria-label="The circuit in 3D. Four qubit lines are rotated by the transaction, rotated by learned weights and linked, twice. Each measured value is a block, taller for higher values, and they combine into one risk score."></div>
+    <div class="scroll" id="flat" tabindex="0" role="region" aria-label="Circuit diagram, scrolls sideways on small screens">
       <svg id="wires" viewBox="20 40 1146 280" role="img" aria-label="Four qubit lines. Each is rotated by the transaction, rotated by learned weights, and linked to the next qubit. The same three steps repeat, then every qubit is measured and a final layer gives one risk score."></svg>
     </div>
     <div class="dials" id="dials" role="group" aria-label="Change the four values"></div>
-    <p class="note">Move a value and the circuit runs again in your browser. It is one of the five trained circuits behind the picture at the top. Scores go from 0 to 1.</p>
+    <p class="note">Move a value and the circuit runs again in your browser. <span id="turn">Drag the circuit to turn it.</span> It is one of the five trained circuits behind the picture at the top. Scores go from 0 to 1.</p>
     <div class="speed">
       <div>
         <h3>No quantum computer needed</h3>
