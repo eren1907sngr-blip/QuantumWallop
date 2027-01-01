@@ -111,14 +111,18 @@ button:hover{background:#e6f3f3}
 
 /* Footer */
 footer{background:var(--ink);color:#fff}
-footer .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px 48px;align-items:center;padding-block:48px}
-.mascot{grid-row:span 2;display:flex;align-items:center;gap:16px}
+footer .wrap{padding-block:64px}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:40px 64px}
+.mascot{display:flex;align-items:center;gap:12px;margin-left:-16px}
 .mascot i{flex:none;width:128px;height:120px;background:url(assets/mascot-idle.png) 0 0/6144px 120px no-repeat;image-rendering:pixelated}
-.mascot:is(:hover,:focus-visible) i{animation:idle 3.84s steps(48) infinite}
+.mascot:hover i{animation:idle 3.84s steps(48) infinite}
 @keyframes idle{to{background-position-x:-6144px}}
-footer nav{display:flex;flex-wrap:wrap;gap:4px 28px;align-self:end}
-footer nav a{padding:8px 0}
-footer p{max-width:72ch;font-size:15px;line-height:24px;color:#bcd2d3;align-self:start}
+.mascot strong{display:block;font-size:32px;line-height:40px;font-weight:700}
+footer nav{display:flex;gap:32px 56px}
+footer h2{font:700 24px/32px Figtree,sans-serif;letter-spacing:0;margin-bottom:8px}
+footer nav a{display:block;width:fit-content;padding:8px 0;font-size:18px;white-space:nowrap;text-underline-offset:6px}
+.legal{margin-top:48px;padding-top:24px;border-top:1px solid var(--teal);font-size:16px;line-height:24px}
+.legal p+p{margin-top:12px}
 
 @media(max-width:1080px){
   .top{padding-block:12px 4px}
@@ -127,17 +131,23 @@ footer p{max-width:72ch;font-size:15px;line-height:24px;color:#bcd2d3;align-self
   .stage{height:min(88vw,560px)}
   .controls{padding:24px var(--gutter) 40px}
   .split{grid-template-columns:minmax(0,1fr)}
+  .foot{flex-direction:column;align-items:start}
 }
 @media(max-width:760px){
   .top nav{width:100%;gap:20px;font-size:15px}
   .wrap{padding-block:64px}
   .circuit .wrap::before,.pilot .wrap::before{margin-bottom:64px}
-  .ways,.side,.reading,.offer,footer .wrap{grid-template-columns:minmax(0,1fr)}
+  .ways,.side,.reading,.offer{grid-template-columns:minmax(0,1fr)}
   .choices{display:flex}
   .choices label{flex:auto}
   .choices span{padding:8px;font-size:14px}
   #curves{height:320px}
   .dials{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px}
   .paper{padding:20px 20px 0}
+  .mascot{gap:4px;margin-left:-12px}
+  .mascot i{zoom:.75}
+  .mascot strong{font-size:24px;line-height:32px}
+  footer nav{display:grid;grid-template-columns:repeat(2,auto);column-gap:24px}
+  footer nav a{font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.mascot i{animation:none!important}.report img,.button,button{transition:none}}
