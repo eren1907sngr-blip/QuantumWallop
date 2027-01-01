@@ -27,7 +27,7 @@ const place = new Uint16Array(n);                                // list positio
 const stage = $("stage"), canvas = $("cloud"), ctx = canvas.getContext("2d");
 const grip = $("grip"), range = $("count"), readout = $("readout");
 const still = matchMedia("(prefers-reduced-motion:reduce)");
-let W = 0, H = 0, R = 0, cx = 0, cy = 0, current = "quantum", frame = 0;
+let W = 0, H = 0, R = 0, cx = 0, cy = 0, current = "quantum", frame = 0, line = 1;   // line: opacity of the review line
 
 const ring = () => R * Math.sqrt(range.value / n);
 
@@ -47,8 +47,10 @@ function draw() {
     ctx.fill();
   }
   const q = ring();
+  ctx.globalAlpha = line;
   ctx.lineWidth = 13; ctx.strokeStyle = "#02d0d5"; ctx.beginPath(); ctx.arc(cx, cy, q + 6, 0, 6.2832); ctx.stroke();
   ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(cx, cy, q + 6, 0, 6.2832); ctx.stroke();
+  ctx.globalAlpha = 1;
   grip.style.transform = `translate(${Math.min(cx + q + 6, W - grip.offsetWidth - 6)}px,${cy}px) translateY(-50%)`;
 }
 
@@ -107,12 +109,90 @@ grip.addEventListener("pointerdown", e => {
   grip.addEventListener("pointercancel", stop, { once: true });
 });
 
-/* One opening move: the transactions start in time order, then the quantum model sorts them. */
+/* ---- Opening ---------------------------------------------------------------------------------
+   The atom from the logo, drawn with the same dots as the picture. It starts to spin, then
+   dissolves: every dot flies to its own transaction. A click, key or scroll skips it. */
+function opening() {
+  const root = document.documentElement;
+  if (scrollY > 0) { root.classList.remove("opening"); return; }
+  const SPIN = 1500, SPREAD = 450, FLY = 950, END = SPIN + SPREAD + FLY;
+  const sx = new Float32Array(n), sy = new Float32Array(n), wait = new Float32Array(n);
+  for (let i = 0; i < n; i++) {                                  // places on the symbol, in units of its half height
+    const t = Math.random() * 6.2832, across = (Math.random() - .5) * 2.6;
+    let px, py;
+    if (Math.random() < .07) { const r = 4 * Math.sqrt(Math.random()); px = r * Math.cos(t); py = r * Math.sin(t); }
+    else {
+      const c = Math.cos(t), s = Math.sin(t), long = Math.hypot(21 * c, 9 * s);
+      if (Math.random() * 21 > long) { i--; continue; }          // even spacing along the ellipse
+      const ex = 9 * c + across * 21 * c / long, ey = 21 * s + across * 9 * s / long, a = (i % 3) * Math.PI / 3;
+      px = ex * Math.cos(a) - ey * Math.sin(a); py = ex * Math.sin(a) + ey * Math.cos(a);
+    }
+    sx[i] = px / 24; sy[i] = py / 24; wait[i] = SPIN + Math.random() * SPREAD;
+  }
+  const sheet = document.createElement("canvas"), c = sheet.getContext("2d");
+  sheet.id = "opening"; sheet.setAttribute("aria-hidden", "true");
+  document.body.append(sheet);
+  canvas.style.visibility = "hidden";
+  let start = 0, id = 0;
+  const skips = ["pointerdown", "keydown", "wheel", "touchstart", "scroll", "resize"];
+  const finish = () => {
+    cancelAnimationFrame(id);
+    for (const s of skips) removeEventListener(s, finish);
+    canvas.style.visibility = ""; sheet.remove(); root.classList.remove("opening", "drawn");
+    const from = performance.now();
+    const show = now => { line = Math.min(1, Math.max(0, now - from) / 400); draw(); if (line < 1) requestAnimationFrame(show); };
+    show(from);
+  };
+  for (const s of skips) addEventListener(s, finish, { passive: true });
+  const d = Math.min(devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight;
+  sheet.width = w * d; sheet.height = h * d; c.setTransform(d, 0, 0, d, 0, 0);
+  const size = Math.min(w, h) * .3, small = R * Math.sqrt(1 / n) * .66, grain = Math.max(1, size / 110);
+  const step = now => {
+    start ||= now;
+    const t = now - start;
+    if (t >= END) return finish();
+    const box = stage.getBoundingClientRect(), turn = 2.4 * 6.2832 * (t / END) ** 2, co = Math.cos(turn), si = Math.sin(turn);
+    const leave = Math.min(1, Math.max(0, (t - SPIN) / (END - SPIN))), cover = 1 - Math.min(1, Math.max(0, (t - SPIN - 250) / 700));
+    c.clearRect(0, 0, w, h);
+    c.globalAlpha = cover; c.fillStyle = "#02d0d5"; c.fillRect(0, 0, w, h);
+    c.globalAlpha = Math.min(1, t / 250);
+    c.save(); c.beginPath();                                     // the edges close in on the picture's own frame
+    c.rect(box.left * leave, box.top * leave, w + (box.width - w) * leave, h + (box.height - h) * leave); c.clip();
+    const solid = 1 - Math.min(1, Math.max(0, (t - SPIN) / 300));
+    if (solid) {                                                 // smooth edges while the symbol is whole
+      c.save(); c.globalAlpha *= solid; c.translate(w / 2, h / 2); c.rotate(turn); c.scale(size / 24, size / 24);
+      c.strokeStyle = c.fillStyle = INK; c.lineWidth = 2.9;
+      for (const a of [0, 1, 2]) { c.beginPath(); c.ellipse(0, 0, 9, 21, a * Math.PI / 3, 0, 6.2832); c.stroke(); }
+      c.beginPath(); c.arc(0, 0, 4.2, 0, 6.2832); c.fill(); c.restore();
+    }
+    const mix = (v, k) => Math.round(v + (255 - v) * leave ** k);   // ink to white by way of teal, not grey
+    for (const flag of [0, 1]) {
+      c.fillStyle = flag ? INK : `rgb(${mix(5, 1.3)} ${mix(41, .5)} ${mix(43, .5)})`;
+      c.beginPath();
+      for (let i = 0; i < n; i++) {
+        if (bad[i] !== flag) continue;
+        const p = Math.min(1, Math.max(0, (t - wait[i]) / FLY)), e = p < .5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2;
+        const ax = w / 2 + (sx[i] * co - sy[i] * si) * size, ay = h / 2 + (sx[i] * si + sy[i] * co) * size;
+        const px = ax + (box.left + cx + x[i] * R - ax) * e, py = ay + (box.top + cy + y[i] * R - ay) * e;
+        const r = grain + (small * (flag ? 1.25 : 1) - grain) * e;
+        c.moveTo(px + r, py); c.arc(px, py, r, 0, 6.2832);
+      }
+      c.fill();
+    }
+    c.restore();
+    root.classList.add("drawn");                                 // the sheet now carries the cover
+    id = requestAnimationFrame(step);
+  };
+  id = requestAnimationFrame(step);
+}
+
+/* Without the opening, one move: the transactions start in time order, then the quantum model sorts them. */
 new ResizeObserver(size).observe(stage);
 const picked = document.querySelector("[name=order]:checked").value;   // browsers restore form state on reload
 x.set(ux); y.set(uy);
 size(); tell();
 if (still.matches) sortBy(picked, 0);
+else if (document.documentElement.classList.contains("opening")) { sortBy(picked, 0); opening(); }
 else setTimeout(() => { if (current === "quantum") sortBy(document.querySelector("[name=order]:checked").value, 1800); }, 700);
 
 /* ---- Found against reviewed, from the same rankings as the picture -------------------------- */

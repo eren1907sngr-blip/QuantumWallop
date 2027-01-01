@@ -25,6 +25,15 @@ a:hover{text-decoration-thickness:2px}
 .button:hover{background:#0c4649}
 .button.plain:hover{background:rgb(5 41 43/.1)}
 
+/* Opening: a teal cover until site.js has dissolved the symbol. It lifts by itself if the script never runs. */
+.opening::before,#opening{content:"";position:fixed;inset:0;width:100%;height:100%;z-index:8}
+.opening::before{background:var(--teal);animation:lift .3s 6s forwards}
+.drawn::before{display:none}
+@keyframes lift{to{opacity:0;visibility:hidden}}
+#opening{display:block}
+.grip{transition:opacity .4s}
+.opening .grip{opacity:0}
+
 /* Header */
 .top{background:var(--teal);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 24px;padding:16px var(--side)}
 .brand{display:flex;align-items:center;gap:12px;font-size:18px;text-decoration:none}
