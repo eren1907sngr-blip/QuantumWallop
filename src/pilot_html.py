@@ -10,60 +10,86 @@ from __future__ import annotations
 from datetime import date
 from html import escape
 
-from .pilot import COMBINED_NAME, CURVE_RATES, PilotResult, combined_sentence, value_sentence
+from .pilot import BOOSTING_NAME, COMBINED_NAME, CURVE_RATES, PilotResult, combined_sentence, value_sentence
 
 REPO_URL = "https://github.com/eren1907sngr-blip/QuantumWallop"
 _W, _H, _LEFT, _RIGHT, _TOP, _BOTTOM = 640, 340, 64, 22, 14, 60
 
 _DARK = """--surface: #191919; --ink: #efefef; --ink2: #9c9c9c; --grid: #333333;
-  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #c94fae;"""
+  --quantum: #02d0d5; --quantum-text: #02d0d5; --other: #7f9798;"""
 
-#: Report colours and layout, scoped to ``.qwr`` so the app can use them too.
+#: The atom from the logo.
+_MARK = ('<svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.6">'
+         + "".join(f'<ellipse cx="24" cy="24" rx="9" ry="21" transform="rotate({a} 24 24)"/>' for a in (0, 60, 120))
+         + '</g><circle cx="24" cy="24" r="4" fill="currentColor"/></svg>')
+
+#: Report colours and layout (teal is only for the quantum model), scoped to ``.qwr`` so the app can use them too.
 #: ``.dark`` is the class Gradio sets; the page itself follows the system theme.
 REPORT_CSS = f"""
-.qwr {{--surface: #ffffff; --ink: #191919; --ink2: #666666; --grid: #e4e4e4;
-  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #b8399e;
-  background: var(--surface); color: var(--ink); font-family: system-ui, sans-serif;}}
+.qwr {{--surface: #ffffff; --ink: #05292b; --ink2: #3d595b; --grid: #dbe2e2;
+  --quantum: #008f94; --quantum-text: #00757a; --other: #7f9798;
+  background: var(--surface); color: var(--ink); font-family: Figtree, system-ui, sans-serif;}}
 .dark .qwr {{{_DARK}}}
-.qwr figure {{margin: 0; padding: 12px 0;}}
-.qwr figcaption {{font-weight: 600; margin-bottom: 8px; color: var(--ink);}}
-.qwr svg {{width: 100%; height: auto; display: block;}}
-.qwr svg text {{fill: var(--ink2); font-size: 13px;}}
-.qwr .legend {{display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: var(--ink); margin-bottom: 8px;}}
-.qwr .legend i {{display: inline-block; width: 18px; height: 0; border-top: 3px solid; vertical-align: middle;
-  margin-right: 6px;}}
-.qwr .legend i.best {{border-top: 2px dashed var(--ink2);}}
+.qwr .head {{display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px 24px;}}
+.qwr .brand {{display: flex; align-items: center; gap: 8px; margin-bottom: 24px; font-weight: 600;}}
+.qwr .mark {{width: 24px; height: 24px; flex: none;}}
+.qwr figure {{margin: 0; padding: 24px 0 0;}}
+.qwr figcaption {{font-weight: 600; font-size: 1.15rem; margin-bottom: 8px; color: var(--ink);}}
+.qwr figure svg {{width: 100%; height: auto; display: block;}}
+.qwr figure svg text {{fill: var(--ink2); font-size: 13px;}}
+.qwr .legend {{display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 14px; color: var(--ink); margin-bottom: 12px;}}
+.qwr .legend i {{display: inline-block; width: 20px; height: 0; border-top: 2px solid; vertical-align: middle;
+  margin-right: 8px;}}
 .qwr .band {{fill: transparent;}}
 .qwr .band:hover {{fill: var(--ink); fill-opacity: 0.07;}}
-.qwr h1 {{font-weight: 700; font-size: 1.7rem; line-height: 1.2; margin: 0 0 4px; color: var(--ink);}}
-.qwr h2 {{font-weight: 650; font-size: 1.1rem; margin: 28px 0 8px; color: var(--ink);}}
+.qwr h1 {{font-weight: 600; font-size: 2rem; line-height: 1.15; margin: 0 0 4px; color: var(--ink);}}
+.qwr h2 {{font-weight: 600; font-size: 1.15rem; margin: 40px 0 8px; color: var(--ink);}}
 .qwr .sub, .qwr .small {{color: var(--ink2);}}
-.qwr .small {{font-size: 0.88rem;}}
-.qwr .lead {{font-size: 1.15rem; margin: 20px 0;}}
+.qwr .small {{font-size: 0.875rem;}}
+.qwr .lead {{font-size: 1.25rem; line-height: 1.45; margin: 24px 0 12px; text-wrap: pretty;}}
 .qwr .scroll {{overflow-x: auto; contain: inline-size;}}
-.qwr table {{border-collapse: collapse; width: 100%; font-size: 0.92rem;}}
-.qwr th, .qwr td {{padding: 8px 12px 8px 0; border-bottom: 1px solid var(--grid); text-align: right;
+.qwr table {{border-collapse: collapse; width: 100%; font-size: 0.9375rem;}}
+.qwr th, .qwr td {{padding: 8px 0 8px 16px; border-bottom: 1px solid var(--grid); text-align: right;
   font-variant-numeric: tabular-nums;}}
-.qwr th {{color: var(--ink2); font-weight: 600; vertical-align: bottom;}}
-.qwr th:first-child, .qwr td:first-child {{text-align: left;}}
+.qwr th {{color: var(--ink2); font-weight: 400; vertical-align: bottom;}}
+.qwr th:first-child, .qwr td:first-child {{text-align: left; padding-left: 0;}}
+.qwr .quantum td {{color: var(--quantum-text); font-weight: 600;}}
 .qwr li {{overflow-wrap: anywhere;}}
 .qwr a {{color: inherit; text-decoration: underline;}}
 .qwr ul {{list-style: disc; padding-left: 22px;}}
 @media (max-width: 640px) {{
-  .qwr svg text {{font-size: 22px;}}
+  .qwr figure svg text {{font-size: 22px;}}
+  .qwr figure svg .at {{display: none;}}
   .qwr table {{font-size: 0.8rem;}}
-  .qwr th, .qwr td {{padding-right: 5px;}}
+  .qwr th, .qwr td {{padding-left: 8px;}}
 }}
 """
 
 _PAGE_CSS = f"""
 @media screen and (prefers-color-scheme: dark) {{ .page .qwr {{{_DARK}}} body {{background: #191919;}} }}
 body {{margin: 0;}}
-main {{max-width: 720px; margin: 0 auto; padding: 32px 20px; line-height: 1.5;}}
-button {{font: inherit; padding: 8px 14px; border: 1px solid var(--ink2); border-radius: 8px; background: none;
+main {{max-width: 720px; margin: 0 auto; padding: 48px 20px; line-height: 1.5;}}
+button {{font: inherit; font-weight: 600; padding: 8px 16px; border: 1px solid var(--ink); border-radius: 8px; background: none;
   color: var(--ink); cursor: pointer;}}
+button:focus-visible, a:focus-visible {{outline: 2px solid currentColor; outline-offset: 4px;}}
 @media print {{ button {{display: none;}} main {{padding: 0;}} figure, table {{break-inside: avoid;}} }}
 """
+
+
+def _label(r: PilotResult, name: str) -> str:
+    """Short model name for readers; the QNN is always the first model."""
+    if name == next(iter(r.models)):
+        return "Quantum model"
+    return "Quantum and boosting merged" if name == COMBINED_NAME else name.replace(" (classical)", "")
+
+
+def _line(r: PilotResult, name: str) -> tuple[str, float, str]:
+    """Colour, width and CSS border style of a model's line: teal leads, the rest stay neutral."""
+    if name == next(iter(r.models)):
+        return "var(--quantum)", 4, "solid"
+    if name == COMBINED_NAME:
+        return "var(--ink)", 2.5, "dotted"
+    return "var(--ink)" if name == BOOSTING_NAME else "var(--other)", 2, "solid"
 
 
 def _x(rate: float) -> float:
@@ -91,21 +117,26 @@ def chart_html(r: PilotResult) -> str:
         parts.append(f'<text x="{_x(rate):.1f}" y="{_H - _BOTTOM + 24}" text-anchor="middle">{rate:.0%}</text>')
     parts.append(f'<text x="{(_LEFT + _W - _RIGHT) / 2}" y="{_H - 6}" text-anchor="middle">'
                  "Share of transactions reviewed, riskiest first</text>")
-    parts.append(f'<path d="{_path(best)}" fill="none" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="6 4"/>')
-    for i in reversed(range(len(names))):  # the QNN is first, so it is drawn last, on top
-        parts.append(f'<path d="{_path(r.curves[names[i]])}" fill="none" stroke="var(--s{i + 1})" stroke-width="2" '
+    parts.append(f'<path d="{_path(best)}" fill="none" stroke="var(--ink2)" stroke-width="1" stroke-dasharray="6 4"/>')
+    parts.append(f'<path d="M{_x(0.01):.1f} {_TOP}V{_H - _BOTTOM}" stroke="var(--ink)" stroke-width="1.5"/>'
+                 f'<text class="at" x="{_x(0.01) + 8:.1f}" y="{_TOP + 20}">The riskiest 1%</text>')
+    for name in reversed(names):  # the QNN is first, so it is drawn last, on top
+        color, width, style = _line(r, name)
+        dots = ' stroke-dasharray="0.1 6"' if style == "dotted" else ""
+        parts.append(f'<path d="{_path(r.curves[name])}" fill="none" stroke="{color}" stroke-width="{width}"{dots} '
                      'stroke-linejoin="round" stroke-linecap="round"/>')
     edges = [0.0, *[(a + b) / 2 for a, b in zip(CURVE_RATES, CURVE_RATES[1:], strict=False)], CURVE_RATES[-1]]
     for j, rate in enumerate(CURVE_RATES):  # hover bands: native tooltips need no script
         tip = "\n".join([f"Reviewing the riskiest {rate:.1%}"]
-                        + [f"{n}: {r.curves[n][j]:.1%} of fraud caught" for n in names]
+                        + [f"{_label(r, n)}: {r.curves[n][j]:.1%} of fraud caught" for n in names]
                         + [f"Best possible: {best[j]:.1%}"])
         parts.append(f'<rect class="band" x="{_x(edges[j]):.1f}" y="{_TOP}" width="{_x(edges[j + 1]) - _x(edges[j]):.1f}" '
                      f'height="{_H - _TOP - _BOTTOM}"><title>{escape(tip)}</title></rect>')
     parts.append("</svg>")
-    legend = "".join(f'<span><i style="border-color: var(--s{i + 1})"></i>{escape(n)}</span>' for i, n in enumerate(names))
-    legend += '<span><i class="best"></i>Best possible</span>'
-    return (f'<figure><figcaption>Known fraud caught, by how much your team reviews</figcaption>'
+    legend = "".join(f'<span><i style="border-top: {width}px {style} {color}"></i>{escape(_label(r, n))}</span>'
+                     for n in names for color, width, style in [_line(r, n)])
+    legend += '<span><i style="border-top: 1px dashed var(--ink2)"></i>Best possible</span>'
+    return (f'<figure><figcaption>Known fraud caught by share reviewed</figcaption>'
             f'<div class="legend">{legend}</div>{"".join(parts)}</figure>')
 
 
@@ -127,14 +158,16 @@ def headline(r: PilotResult) -> str:
 
 
 def report_body(r: PilotResult, extra: str = "") -> str:
-    """The report itself, for the app or the page. ``extra`` is trusted HTML placed under the headline."""
+    """The report itself, for the app or the page. ``extra`` is trusted HTML placed beside the title."""
     money = r.fraud_value > 0
-    value_head = "<th>Fraud amount<br>caught (top 1%)</th>" if money else ""
+    value_head = "<th>Fraud amount<br>in top 1%</th>" if money else ""
     value_cells = {n: f"<td>{m['1%']['value'] / r.fraud_value:.0%}</td>" if money else "" for n, m in r.models.items()}
     rows = "".join(
-        f"<tr><td>{escape(name)}</td><td>{m['1%']['caught']} of {r.fraud_test}</td>{value_cells[name]}<td>{m['1%']['precision']:.0%}</td>"
+        f"<tr{' class=quantum' if name == next(iter(r.models)) else ''}><td>{escape(_label(r, name))}</td><td>{m['1%']['caught']} of {r.fraud_test}</td>{value_cells[name]}<td>{m['1%']['precision']:.0%}</td>"
         f"<td>{m['5%']['recall']:.1%}</td><td>{m['pr_auc']:.3f}</td></tr>" for name, m in r.models.items())
-    facts = [f"Split: {r.split}.",
+    today = date.today()
+    facts = [f"{r.split[:1].upper()}{r.split[1:]}.",
+             f"Quantum model: {next(iter(r.models))}.",
              f"Trained on {r.n_train:,} transactions, tested on {r.n_test:,} the models had not seen.",
              f"{r.fraud_test:,} of the tested transactions ({r.fraud_test / r.n_test:.2%}) are known fraud.",
              f"{len(r.features)} columns used."]
@@ -145,17 +178,17 @@ def report_body(r: PilotResult, extra: str = "") -> str:
     value = value_sentence(r)
     items = "".join(f"<li>{escape(f)}</li>" for f in facts)
     return f"""<div class="qwr">
-<h1>QuantumWallop pilot report</h1>
-<div class="sub">{date.today():%B %d, %Y}</div>
+<div class="brand">{_MARK}QuantumWallop</div>
+<div class="head"><div><h1>Pilot report</h1>
+<div class="sub">{today.day} {today:%B %Y}</div></div>{extra}</div>
 <p class="lead">{escape(headline(r))}</p>
 {f'<p>{escape(value)}</p>' if value else ""}
 <p>{escape(combined_sentence(r))}</p>
-{extra}
 {chart_html(r)}
 <h2>Results by model</h2>
-<div class="scroll"><table><thead><tr><th>Model</th><th>Fraud caught<br>(top 1%)</th>{value_head}<th>Alerts that<br>were fraud</th>
-<th>Fraud caught<br>(top 5%)</th><th>PR-AUC</th></tr></thead><tbody>{rows}</tbody></table></div>
-<p class="small">PR-AUC summarises ranking quality over all thresholds: 1.0 is perfect, random equals the fraud rate.
+<div class="scroll"><table><thead><tr><th>Model</th><th>Fraud caught<br>in top 1%</th>{value_head}<th>Of those picked,<br>really fraud</th>
+<th>Fraud caught<br>in top 5%</th><th style="white-space: nowrap">PR-AUC</th></tr></thead><tbody>{rows}</tbody></table></div>
+<p class="small">PR-AUC sums up the whole ranking in one number. 1.0 is perfect, and a random order scores the fraud rate.
 The dashed line in the chart is the most any model could catch at that review size.</p>
 <h2>How this was tested</h2>
 <ul>{items}</ul>
