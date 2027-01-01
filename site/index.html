@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>QuantumWallop: see the fraud first</title>
-<meta name="claude:search" content="Website of QuantumWallop, an open-source fraud detection model with a quantum circuit inside. Opens with an interactive picture: 13,969 real Bitcoin transactions as dots, sorted by risk around a center, with a review line to drag. Then results against classical models, how the circuit works, GPU speed and how to run a pilot. Teal, white and black.">
-<meta name="description" content="An open-source fraud model with a quantum circuit inside. It ranks transactions by risk, so reviewers start where the fraud is.">
+<title>QuantumWallop: fraud detection with a small quantum circuit</title>
+<meta name="claude:search" content="Website of QuantumWallop, an open-source fraud detection model with a quantum circuit inside. Opens with an interactive picture: 13,969 real Bitcoin transactions as dots, sorted by risk around a center, with a review line to drag. Then a chart of fraud found against transactions reviewed, how the circuit works, GPU speed and how to test it on your own data. Teal picture on a quiet light page.">
+<meta name="description" content="Open-source fraud detection with a small quantum circuit. It puts the riskiest transactions first, so a review team knows where to start.">
 <meta name="theme-color" content="#02d0d5">
 <link rel="icon" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/logo-180.png">
@@ -22,8 +22,8 @@
   </a>
   <nav aria-label="Main">
     <a href="#results">Results</a>
-    <a href="#circuit">The circuit</a>
-    <a href="#pilot">Run a pilot</a>
+    <a href="#circuit">How it works</a>
+    <a href="#pilot">Test your data</a>
     <a href="https://github.com/eren1907sngr-blip/QuantumWallop">GitHub</a>
   </nav>
 </header>
@@ -31,11 +31,11 @@
 <main id="top">
 <section class="hero">
   <div class="intro">
-    <h1>See the fraud first</h1>
-    <p>QuantumWallop is an open-source fraud model with a quantum circuit inside. It ranks transactions by risk, so your reviewers start where the fraud is.</p>
+    <h1>Fraud detection with a small quantum circuit</h1>
+    <p>QuantumWallop puts the riskiest transactions first, so a review team knows where to start. The code and the trained models are open source.</p>
     <div class="actions">
-      <a class="button" href="#pilot">Run a pilot</a>
-      <a class="button plain" href="https://github.com/eren1907sngr-blip/QuantumWallop">Read the code</a>
+      <a class="button" href="#pilot">Test it on your data</a>
+      <a class="button plain" href="https://github.com/eren1907sngr-blip/QuantumWallop">View on GitHub</a>
     </div>
   </div>
 
@@ -46,7 +46,7 @@
 
   <form class="controls" id="controls">
     <fieldset>
-      <legend>Sort the transactions by</legend>
+      <legend>Sorted by</legend>
       <div class="choices">
         <label><input type="radio" name="order" value="arrival"><span>Time</span></label>
         <label><input type="radio" name="order" value="logistic"><span>Logistic regression</span></label>
@@ -54,67 +54,85 @@
         <label><input type="radio" name="order" value="boosting"><span>Gradient boosting</span></label>
       </div>
     </fieldset>
-    <label class="range" for="count">How many can your team review?</label>
+    <label class="range" for="count">Transactions your team reviews</label>
     <input type="range" id="count" min="20" max="2000" step="10" value="140">
-    <output id="readout" for="count" aria-live="polite">Review <b>140</b> and <b>140</b> of them are illicit. That is 16% of the 879 hidden in 13,969.</output>
-    <p class="note">Every dot is a real Bitcoin transaction from the later part of the public Elliptic dataset, which the models never saw in training. Black is illicit, white is legitimate, and the riskiest sit in the center.</p>
+    <output id="readout" for="count" aria-live="polite"><b>140</b> reviewed, <b>140</b> of them illicit. That is 16% of all 879 illicit transactions.</output>
+    <p class="note">Each dot is one of 13,969 real Bitcoin transactions from the Elliptic dataset, all later in time than the ones the models learned from. Dark dots are illicit. The riskiest are in the center.</p>
   </form>
 </section>
 
 <section class="results" id="results">
   <div class="wrap">
-    <h2>Level at the top of the list, behind further down</h2>
-    <p class="lead">In the riskiest 1% of Bitcoin transactions, the quantum model catches as much as any model can. Look deeper and gradient boosting, a strong classical method, finds more. So we also merge the two into one list.</p>
-    <div class="charts" id="charts"></div>
-    <p class="after">On card payments the models land within four cases of each other. That is too close to call a winner. All figures come from the run of 1 January 2027; <a href="https://github.com/eren1907sngr-blip/QuantumWallop/blob/leaderboard/LEADERBOARD.md">the leaderboard</a> retrains every model daily and shows the latest.</p>
+    <h2>Results on transactions it had not seen</h2>
+    <div class="split">
+      <figure>
+        <figcaption><h3>Bitcoin: illicit transactions found</h3><p id="curveText">After 140 reviewed: quantum model 140, gradient boosting 140, logistic regression 84</p></figcaption>
+        <svg id="curves" role="img" aria-label="Illicit transactions found against transactions reviewed. The quantum model and gradient boosting are equal at 140 reviewed. After that gradient boosting finds the most. Logistic regression starts behind and catches up with the quantum model near 1,900 reviewed."></svg>
+      </figure>
+      <div>
+        <h3>Card payments: fraud found</h3>
+        <p>Of 108 cases, in the riskiest 1%</p>
+        <table>
+          <tr><th scope="row">Quantum and boosting merged</th><td>96</td></tr>
+          <tr><th scope="row">Gradient boosting</th><td>95</td></tr>
+          <tr><th scope="row">Logistic regression</th><td>93</td></tr>
+          <tr><th scope="row">Small neural network</th><td>93</td></tr>
+          <tr class="q"><th scope="row">Quantum model</th><td>92</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="reading">
+      <p>On Bitcoin, the first 140 transactions the quantum model picks are all illicit. Gradient boosting, a strong classical method, does the same and finds more after that. Logistic regression starts behind and catches up with the quantum model at about 1,900 reviewed.</p>
+      <p>On card payments the models are four cases apart, which is too close to rank them. These are the numbers from 1 January 2027. The <a href="https://github.com/eren1907sngr-blip/QuantumWallop/blob/leaderboard/LEADERBOARD.md">leaderboard</a> retrains every model daily.</p>
+    </div>
   </div>
 </section>
 
 <section class="circuit" id="circuit">
   <div class="wrap">
-    <h2>Four qubits see each transaction twice</h2>
-    <p class="lead">A small classical layer squeezes each transaction into four numbers. Each number turns one qubit. The qubits are then linked, so the circuit can react to combinations and not only to single values. In a pilot, five of these circuits vote on every transaction. The published card and Bitcoin models use eight qubits.</p>
-    <div class="scroll" tabindex="0" role="region" aria-label="Circuit diagram, scrolls sideways on small screens">
-      <svg id="wires" viewBox="0 0 1180 330" role="img" aria-label="Four qubit lines. Each is turned by the transaction, turned by learned weights, and linked to the next qubit. The same three steps repeat, then every qubit is measured and a final layer gives one risk score."></svg>
-    </div>
-
-    <div class="speed">
+    <div class="side">
+      <h2>How the circuit works</h2>
       <div>
-        <h3>Bigger circuits need a GPU</h3>
-        <p>We simulate the circuit, so no quantum computer is needed. Four qubits run well on an ordinary processor. At 16 qubits, NVIDIA CUDA-Q on a T4 graphics card is about 360 times faster than on the processor.</p>
+        <p>A classical layer reduces each transaction to four numbers. Each number rotates one qubit, and the qubits are then linked, which lets the model use combinations of values. This runs twice before the qubits are measured.</p>
+        <p>A test on your data averages five of these circuits. The published card and Bitcoin models use eight qubits.</p>
       </div>
-      <dl>
-        <dt>Processor</dt><dd><i style="width:100%"></i><span>4.69 seconds</span></dd>
-        <dt>NVIDIA T4</dt><dd><i style="width:.277%"></i><span>0.013 seconds</span></dd>
-      </dl>
-      <p class="note">One pass through a 16-qubit circuit, drawn to scale. Measured on free Google Colab, December 2026.</p>
+    </div>
+    <div class="scroll" tabindex="0" role="region" aria-label="Circuit diagram, scrolls sideways on small screens">
+      <svg id="wires" viewBox="20 40 1146 280" role="img" aria-label="Four qubit lines. Each is rotated by the transaction, rotated by learned weights, and linked to the next qubit. The same three steps repeat, then every qubit is measured and a final layer gives one risk score."></svg>
+    </div>
+    <div class="side speed">
+      <h3>It runs in simulation</h3>
+      <div>
+        <p>No quantum computer is involved. Four qubits run well on an ordinary processor. Larger circuits are faster on a GPU: one pass through 16 qubits took 4.69 seconds on the processor and 0.013 seconds on an NVIDIA T4 with CUDA-Q, about 360 times faster.</p>
+        <p class="note">Measured on free Google Colab, December 2026</p>
+      </div>
     </div>
   </div>
 </section>
 
 <section class="pilot" id="pilot">
   <div class="wrap">
-    <h2>Find out what it would have caught</h2>
-    <p class="lead">Give it past transactions you already know the answer to. It trains on the earlier 70%, ranks the later 30%, and shows how much known fraud it would have put in front of your team.</p>
+    <h2>Test it on your own transactions</h2>
+    <p class="lead">Use past transactions where you already know which were fraud. The model trains on the earlier 70%, ranks the later 30%, and reports how much of the known fraud it ranked near the top.</p>
     <div class="ways">
       <div>
         <h3>In your browser</h3>
         <ol>
           <li>Export up to 50,000 past transactions as a CSV, with a column that says 1 for fraud and 0 for not.</li>
-          <li>Open the app, choose the Pilot tab and upload the file. It is processed in memory and not stored.</li>
-          <li>Download the report as a web page and send it to your team.</li>
+          <li>Upload it in the Pilot tab of the app. The file is processed in memory and not stored.</li>
+          <li>Download the report. It is a single web page you can forward.</li>
         </ol>
         <a class="button" href="https://quantumwallop.onrender.com">Open the app</a>
-        <p class="note">No data handy? The Pilot tab also opens finished reports on real Bitcoin and card data. If the app has been idle, it takes about a minute to start.</p>
+        <p class="note">The Pilot tab also has finished reports on public Bitcoin and card data. The app can take about a minute to start.</p>
       </div>
       <div>
         <h3>On your own servers</h3>
-        <p>If transactions must not leave your network, run the same app there with Docker. Replace <code>change-me</code> with your own key.</p>
+        <p>Docker runs the same app inside your network, so transactions stay there. Replace <code>change-me</code> with your own key.</p>
         <div class="code"><pre id="cmd">docker run -p 7860:7860 \
   -e API_KEY=change-me \
   ghcr.io/eren1907sngr-blip/quantumwallop</pre>
         <button type="button" id="copy">Copy command</button></div>
-        <p>It gives you the same pilot report and an API that scores transactions from your own system. <a href="https://quantumwallop.onrender.com/docs">Read the API docs</a>.</p>
+        <p>Your own systems can send it transactions through the <a href="https://quantumwallop.onrender.com/docs">API</a>.</p>
       </div>
     </div>
   </div>
