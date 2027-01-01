@@ -125,14 +125,10 @@
 
 <section class="pilot" id="pilot">
   <div class="wrap">
-    <div class="offer"><div>
-    <h2>Test it on your own transactions</h2>
-    <p class="lead">Use past transactions where you already know which were fraud. The model trains on the earlier 70%, ranks the later 30%, and reports how much of the known fraud it ranked near the top.</p>
-    </div>
-    <a class="report" href="report.html"><span class="paper"><img src="assets/report.webp" width="1200" height="1200" loading="lazy" alt="Pilot report with a chart of known fraud caught against the share of transactions reviewed"></span><span>Open a finished report on the Bitcoin data</span></a>
-    </div>
-    <div class="ways">
+    <div class="offer">
       <div>
+        <h2>Test it on your own transactions</h2>
+        <p class="lead">Use past transactions where you already know which were fraud. The model trains on the earlier 70%, ranks the later 30%, and reports how much of the known fraud it ranked near the top.</p>
         <h3>In your browser</h3>
         <ol>
           <li>Export up to 50,000 past transactions as a CSV, with a column that says 1 for fraud and 0 for not.</li>
@@ -142,15 +138,24 @@
         <a class="button" href="https://quantumwallop.onrender.com">Open the app</a>
         <p class="note">The app can take about a minute to start.</p>
       </div>
+      <a class="report" href="report.html"><span class="paper"><img src="assets/report.webp" width="1200" height="1200" loading="lazy" alt="Pilot report with a chart of known fraud caught against the share of transactions reviewed"></span><span>Open a finished report on the Bitcoin data</span></a>
+    </div>
+    <div class="servers">
       <div>
         <h3>On your own servers</h3>
-        <p>Docker runs the same app inside your network, so transactions stay there. Replace <code>change-me</code> with your own key.</p>
+        <p>Run QuantumWallop inside your own network with Docker. Replace change-me with your own API key.</p>
         <div class="code"><pre id="cmd">docker run -p 7860:7860 \
   -e API_KEY=change-me \
   ghcr.io/eren1907sngr-blip/quantumwallop</pre>
         <button type="button" id="copy"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy command</span></button></div>
-        <p>Your own systems can send it transactions through the <a href="https://quantumwallop.onrender.com/docs">API</a>.</p>
+        <p>Connect your own systems through the <a href="https://quantumwallop.onrender.com/docs">API</a>.</p>
       </div>
+      <svg class="network" viewBox="0 0 170 118" role="img" aria-label="A laptop, a phone and a tablet reach your server through your private network">
+        <image href="assets/network.png" width="170" height="118"/>
+        <g fill="none" stroke="currentColor" stroke-width="1"><path d="M41 15H57Q61 15 61 19V36M20 62H37M37 105H58Q62 105 62 101V89M115 62H129"/></g>
+        <path fill="currentColor" d="M58.4 35.500h5.200L61 40zM36.500 59.400v5.200L41 62zM59.400 89.5h5.200L62 85zM115.500 59.400v5.200L111 62zM128.500 59.400v5.200L133 62z"/>
+        <text x="76" y="61" text-anchor="middle">Private<tspan x="76" dy="9.5">network</tspan></text>
+      </svg>
     </div>
   </div>
 </section>
