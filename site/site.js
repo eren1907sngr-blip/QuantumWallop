@@ -277,13 +277,14 @@ const LIVE = "https://raw.githubusercontent.com/eren1907sngr-blip/QuantumWallop/
   new ResizeObserver(lines).observe(svg);
   mark();
 
-  /* The sentence beside the chart, from the numbers on show (140 = the riskiest 1%) */
+  /* The big number and the sentence under the chart, from the numbers on show (140 = the riskiest 1%) */
   const reading = () => {
     const { quantum: q, boosting: b, logistic: l } = found, K = 140;
-    const meet = q.findIndex((v, i) => i > K && l[i] >= v);
-    return (q[K] === K ? `The first ${K} transactions selected by the quantum model are all illicit.` : `Of the first ${K} transactions selected by the quantum model, ${q[K]} are illicit.`)
-      + (b[K] === q[K] ? " Gradient boosting matches this" + (b[MAX] > q[MAX] ? " and finds more after that." : ".") : ` Gradient boosting finds ${b[K]}.`)
-      + (l[K] >= q[K] ? "" : meet < 0 ? " Logistic regression stays behind." : ` Logistic regression catches up at about ${fmt(Math.round(meet / 100) * 100)} reviewed.`);
+    const meet = q.findIndex((v, i) => i > K && l[i] >= v), more = b[MAX] > q[MAX];
+    $("bitcoinHits").textContent = q[K];
+    $("bitcoinText").textContent = (q[K] === K && b[K] === K ? `The quantum model and gradient boosting both find all ${K}.` : `The quantum model finds ${q[K]} and gradient boosting ${b[K]}.`)
+      + (more ? " Gradient boosting finds more thereafter" : "")
+      + (l[K] >= q[K] ? "" : (more ? "; l" : " L") + (meet < 0 ? "ogistic regression stays behind" : `ogistic regression catches up at about ${fmt(Math.round(meet / 100) * 100)} reviewed`)) + (more || l[K] < q[K] ? "." : "");
   };
 
   const load = async () => {
@@ -297,7 +298,7 @@ const LIVE = "https://raw.githubusercontent.com/eren1907sngr-blip/QuantumWallop/
       $("live").textContent = `Live results. Models last trained ${when.toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).replace(" at ", ", ")} UTC`;
       $("live").classList.add("on");
       lines();
-      $("bitcoinText").textContent = reading();
+      reading();
     } catch { /* the saved results and their date stay */ }
   };
   new IntersectionObserver((list, watch) => { if (list.at(-1).isIntersecting) { watch.disconnect(); load(); } }, { rootMargin: "800px" }).observe(svg);
