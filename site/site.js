@@ -498,6 +498,26 @@ new IntersectionObserver(async (list, watch) => {
   try { (await import("./assets/scenes3d.js")).icons(document.querySelectorAll(".reading .pixel")); } catch { /* flat */ }
 }, { rootMargin: "700px" }).observe(document.querySelector(".reading"));
 
+/* The chips and the private network in 3D (scripts/circuit3d/chips.js and network.js), over their flat drawings */
+const inDepth = (name, mount) => near($(name), async () => {
+  const swap = deep => { $(name + "3d").hidden = $(name + "Hint").hidden = !deep; $(name).toggleAttribute("hidden", deep); };
+  try {
+    const scenes = await import("./assets/scenes3d.js");
+    await document.fonts.load("600 20px Figtree");
+    swap(true);
+    mount(scenes, $(name + "3d"), () => swap(false));
+  } catch { swap(false); }
+});
+{
+  const boxes = [...document.querySelectorAll(".speed dd")], seconds = boxes.map(b => +b.dataset.seconds), full = boxes.map(b => b.textContent);
+  const time = (i, t, done = false) => {                           // the clock of a run counts in its box
+    boxes[i].textContent = t === null || done ? full[i] : `${t.toFixed(full[i].split(".")[1].length - 2)} s`;
+    boxes[i].parentElement.classList.toggle("on", t !== null && !done);
+  };
+  inDepth("chips", (scenes, holder, lost) => scenes.chips(holder, $("chips"), seconds, { time }, () => { boxes.forEach((b, i) => time(i, null)); lost(); }));
+}
+inDepth("network", (scenes, holder, lost) => scenes.network(holder, lost));
+
 /* Copy icon and check mark: Lucide, ISC license */
 $("copy").addEventListener("click", async () => {
   const b = $("copy"), word = b.querySelector("span"), icon = b.querySelector("svg"), before = icon.innerHTML;
