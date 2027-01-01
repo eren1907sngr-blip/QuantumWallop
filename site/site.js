@@ -291,7 +291,7 @@ const signed = (v, d) => (v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(d);
   $("dials").innerHTML = [0, 1, 2, 3].map(q => `<label for="dial${q}">Value ${q + 1} <b></b><input type="range" id="dial${q}" min="${SPIN.lo}" max="${SPIN.hi}" step="1"></label>`).join("");
   const dials = [0, 1, 2, 3].map(q => $("dial" + q));
   const KIND = { caught: "An illicit transaction", legitimate: "A legitimate transaction", missed: "An illicit transaction the model missed" };
-  let now = [0, 0, 0, 0], run = 0;
+  let now = [0, 0, 0, 0], run = 0, scene = null;
 
   const show = angles => {
     now = angles;
@@ -304,6 +304,7 @@ const signed = (v, d) => (v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(d);
       dials[q].value = t * 180 / Math.PI;
     });
     $("score").textContent = score.toFixed(2);
+    scene?.set(angles, z, score);
     return score;
   };
   const choose = (key, ms) => {
@@ -316,6 +317,7 @@ const signed = (v, d) => (v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(d);
       if (p < 1) run = requestAnimationFrame(step);
     };
     step(start);
+    if (ms) scene?.send();
   };
   $("probe").addEventListener("change", e => choose(e.target.value, 600));
   $("probe").addEventListener("submit", e => e.preventDefault());
@@ -326,6 +328,20 @@ const signed = (v, d) => (v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(d);
     $("verdict").textContent = `Your own values. This circuit scores them ${score.toFixed(2)}.`;
   });
   choose(document.querySelector("[name=tx]:checked")?.value ?? "caught", 0);
+
+  const goFlat = () => { scene = null; $("scene").hidden = true; $("flat").hidden = false; $("turn").hidden = true; };
+  // The 3D circuit (scripts/circuit3d) loads when it is near; the flat drawing stays where it can't run
+  new IntersectionObserver(async (list, watch) => {
+    if (!list.at(-1).isIntersecting) return;
+    watch.disconnect();
+    try {
+      const { mount } = await import("./assets/circuit3d.js");
+      await document.fonts.load("600 20px Figtree");
+      $("scene").hidden = false; $("flat").hidden = true;
+      scene = mount($("scene"), CIRCUIT.weights, goFlat);
+      show(now);
+    } catch { goFlat(); }
+  }, { rootMargin: "900px" }).observe($("probe"));
 }
 
 /* Copy icon and check mark: Lucide, ISC license */
