@@ -9,3 +9,4 @@ pyyaml>=6.0
 gradio>=6.0
 fastapi>=0.110
 uvicorn>=0.29
+mcp>=2.4,<3; python_version >= "3.11"

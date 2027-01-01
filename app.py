@@ -29,6 +29,7 @@ import pandas as pd
 from src.api import build_api, mount_mascot_chat, mount_mascot_pet, serve_touch_icon
 from src.app_core import MAX_MESSAGE_CHARS, RoomStore, load_models, respond_in_room
 from src.leaderboard import dataset_report, fetch_leaderboard, leaderboard_markdown
+from src.mcp_server import mount_mcp
 from src.pilot import MAX_PILOT_ROWS, PilotError, PilotResult, report_markdown, run_pilot, sample_pilot_frame
 from src.pilot_html import REPORT_CSS, report_body, report_html
 from src.ranking import RANK_COLUMNS, Ranking, rank_new
@@ -329,7 +330,9 @@ page on your phone and laptop with the same room to chat on both</span>.</div></
             "Each result has `fraud_probability`, `risk` (high / elevated / low) and `drivers`. "
             "`GET /api/models` lists the models and their input columns.\n\n"
             "`POST /api/rank` trains on your own labelled `history` and returns the review order of new "
-            "`transactions`, for data with your own columns, numbers or text.")
+            "`transactions`, for data with your own columns, numbers or text.\n\n"
+            "**AI assistants (MCP).** Claude and other MCP clients can score, rank and run pilots here: add "
+            "`$URL/mcp` as a custom connector, or run `claude mcp add --transport http quantumwallop $URL/mcp`.")
     gr.Markdown("<sub>Research demo, not financial advice · "
                 "[GitHub](https://github.com/eren1907sngr-blip/QuantumWallop) · "
                 "[Contact / feedback](https://github.com/eren1907sngr-blip/QuantumWallop/issues) · "
@@ -354,6 +357,7 @@ _ui = dict(css=CSS, theme=gr.themes.Soft(), pwa=True,  # pwa: "Add to Home Scree
 _api = build_api(MODELS)
 mount_mascot_chat(_api, ASSETS / "mascot-chat")  # before Gradio, which takes every other path
 mount_mascot_pet(_api, ASSETS / "mascot-pet")
+mount_mcp(_api, MODELS)
 serve_touch_icon(_api, _logo)
 app = gr.mount_gradio_app(_api, demo.queue(), path="/", auth=_auth, max_file_size="20mb", **_ui)
 

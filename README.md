@@ -192,6 +192,36 @@ print(r.json()["results"][0])   # {"review_rank": ..., "quantum_score": ..., "bo
 Training happens inside the request and one at a time, so a busy server answers 503. The scores are not
 probabilities. In Python: `src.ranking.rank_new(history_df, new_df)`.
 
+### Use it from Claude (MCP server)
+
+The app is also an [MCP](https://modelcontextprotocol.io) server, so Claude and other AI assistants can use the models
+as tools. Nothing to install:
+
+- **Claude app or claude.ai:** Settings → Connectors → Add custom connector, URL `https://quantumwallop.onrender.com/mcp`.
+- **Claude Code:** `claude mcp add --transport http quantumwallop https://quantumwallop.onrender.com/mcp`
+
+Then ask, for example, "score a real fraud example with QuantumWallop", "which model is best on Bitcoin data, quantum or
+classical?" or "rank these new transactions using this labelled history" with your CSV text.
+
+| Tool | What it does |
+|---|---|
+| `quantumwallop_list_models` | Models, input columns, test results |
+| `quantumwallop_score_example` | Scores a held-out transaction whose true label is known |
+| `quantumwallop_score_transactions` | Scores rows that have a published model's columns |
+| `quantumwallop_rank_transactions` | Trains on your labelled history, returns the review order of new rows |
+| `quantumwallop_run_pilot` | Pilot report on your past transactions, or the finished one on public data |
+| `quantumwallop_get_leaderboard` | Latest benchmark of quantum and classical models |
+
+All tools are read-only and store nothing, but what you send goes through the AI assistant and the public demo server:
+use made-up or public data there. To keep the scoring on your own machine, and to point at CSV files instead of pasting
+them, run the server locally from a clone of this repo (Python 3.11+); the assistant still sees the results:
+
+```bash
+claude mcp add quantumwallop --env PYTHONPATH=$PWD -- python -m src.mcp_server
+```
+
+On your own server, `API_KEY` protects `/mcp` too (`Authorization: Bearer <key>` or `X-API-Key`).
+
 ### Pilot report (try it on your own history)
 
 The **Pilot** tab answers a fraud team's first question before any integration: "what would this
