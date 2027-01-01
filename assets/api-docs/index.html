@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QuantumWallop API</title>
+<meta name="description" content="Documentation of the QuantumWallop fraud scoring API.">
+<link rel="icon" href="favicon.png">
+<style>
+@font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{color-scheme:light;--teal:#02d0d5;--ink:#05292b;--soft:#3d595b;--deep:#00524f;--text:#00757a;--line:#d3dfdf;--edge:#7fb5b2;--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:#fff;color:var(--ink);font:17px/28px Figtree,system-ui,sans-serif}
+h1,h2,h3,p,ul,pre{margin:0}
+ul{padding:0;list-style:none}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+code,pre,textarea,.mono{font-family:var(--mono)}
+header{display:flex;align-items:stretch;justify-content:space-between;gap:24px;height:68px;padding:0 36px;border-bottom:1px solid var(--edge)}
+.brand{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:700;letter-spacing:-.01em;text-decoration:none}
+.brand svg{width:44px;height:44px;flex:none}
+header nav{display:flex;gap:36px}
+header nav a{display:flex;align-items:center;border-block:5px solid transparent;text-decoration:none}
+header nav a[aria-current]{font-weight:700;border-bottom-color:var(--teal)}
+header nav a:not([aria-current]):hover{border-bottom-color:var(--line)}
+.page{display:grid;grid-template-columns:284px minmax(0,1fr)}
+aside{padding:48px 24px 48px 32px;border-right:1px solid var(--line)}
+aside>div{position:sticky;top:32px}
+aside h2{font-size:22px;line-height:28px;margin-bottom:12px}
+aside ul+h2{margin-top:28px;padding-top:28px;border-top:1px solid var(--line)}
+aside a{display:flex;align-items:center;gap:12px;padding:7px 0;font-size:15px;text-decoration:none}
+aside a:hover{color:var(--text);text-decoration:underline;text-underline-offset:4px}
+.verb{display:inline-block;flex:none;width:58px;border-radius:5px;background:#9ce0d6;color:var(--ink);font:700 13px/24px Figtree,sans-serif;text-align:center}
+.verb.post{background:var(--deep);color:#fff}
+main{max-width:1280px;padding:40px 36px 96px 44px}
+.intro{display:flex;justify-content:space-between;align-items:center;gap:32px}
+h1{font-size:clamp(36px,4.2vw,56px);line-height:1.1;letter-spacing:-.025em;font-weight:700}
+h1 span{position:relative;white-space:nowrap}
+h1 svg{position:absolute;left:0;top:96%;width:100%;height:12px;overflow:visible}
+.version{margin-top:20px;color:var(--soft)}
+.terminal{width:318px;height:174px;image-rendering:pixelated;flex:none}
+main h2{font-size:32px;line-height:40px;letter-spacing:-.015em}
+#endpoints{margin:36px 0 16px}
+.schemas{display:flex;justify-content:space-between;align-items:center;gap:24px;margin:56px 0 20px}
+.schemas p{font:16px/24px var(--mono);color:var(--deep)}
+button{flex:none;height:44px;padding:0 20px;border:1.5px solid var(--deep);border-radius:7px;background:#fff;color:var(--ink);font:600 17px/1 Figtree,sans-serif;cursor:pointer}
+button:hover{background:#eaf8f6}
+button.send{background:var(--deep);color:#fff}
+button.send:hover{background:var(--ink)}
+button:disabled{opacity:.6;cursor:default}
+details{border:1.5px solid var(--edge);border-radius:7px;margin-top:10px;scroll-margin-top:20px}
+summary{display:flex;align-items:center;gap:8px 16px;min-height:52px;padding:8px 20px;cursor:pointer;list-style:none;border-radius:6px}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:#f3fbfa}
+summary .verb{width:80px;font-size:16px;line-height:32px}
+summary b{font:600 18px/28px var(--mono);overflow-wrap:anywhere}
+summary .title::before{content:"— ";margin-right:4px}
+summary .chevron{width:20px;height:20px;margin-left:auto;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+details[open]>summary .chevron{transform:rotate(180deg)}
+.braces{font:700 20px/28px var(--mono);color:#00857c;letter-spacing:-.05em}
+.kind{padding:0 12px;border-radius:5px;background:#dff4f1;color:#00706a;font:15px/28px var(--mono)}
+.body{padding:20px;border-top:1px solid var(--line)}
+.body>*+*{margin-top:16px}
+.body h3{font-size:17px;line-height:24px;margin-top:24px}
+.body p{max-width:72ch}
+.fields{width:100%;border-collapse:collapse;font-size:16px;line-height:24px}
+.fields th,.fields td{padding:10px 24px 10px 0;text-align:left;vertical-align:top;border-top:1px solid var(--line)}
+.fields th{width:1%;white-space:nowrap;font:600 15px/24px var(--mono)}
+.fields td:nth-child(2){width:36%;font:15px/24px var(--mono);color:var(--soft);overflow-wrap:anywhere}
+.fields small{display:block;font:14px/20px Figtree,sans-serif;color:var(--soft)}
+label{display:block;font-weight:600}
+textarea,input{display:block;width:100%;margin-top:6px;padding:12px 14px;border:1.5px solid var(--edge);border-radius:7px;background:#fff;color:var(--ink);font:15px/22px var(--mono)}
+textarea{height:200px;resize:vertical}
+input{max-width:420px}
+pre{max-height:420px;overflow:auto;padding:14px 16px;border-radius:7px;background:#eff6f5;font-size:15px;line-height:22px;white-space:pre-wrap;overflow-wrap:anywhere}
+.failed{padding:20px 0}
+@media(max-width:1120px){.terminal{width:212px;height:116px}}
+@media(max-width:860px){
+  .page{grid-template-columns:minmax(0,1fr)}
+  aside{display:none}
+  main{padding:32px 20px 72px}
+}
+@media(max-width:620px){
+  header{height:auto;flex-direction:column;gap:0;padding:10px 20px 0}
+  header nav{gap:28px}
+  header nav a{height:44px}
+  .terminal{display:none}
+  .schemas{align-items:flex-start;gap:12px}
+  .schemas p{font-size:14px}
+  summary{flex-wrap:wrap;position:relative;padding:10px 48px 10px 14px}
+  summary .chevron{position:absolute;right:16px;top:50%;margin-top:-10px}
+  summary .verb{width:64px;font-size:14px;line-height:26px}
+  summary b{font-size:16px}
+  summary .title{display:none}
+  .body{padding:16px 14px}
+  .fields tr{display:block;padding:10px 0;border-top:1px solid var(--line)}
+  .fields th,.fields td,.fields td:nth-child(2){display:block;width:auto;padding:0;border:0}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.chevron{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><svg viewBox="0 0 44 44" fill="none" stroke="#02d0d5" stroke-width="2.6" aria-hidden="true"><ellipse cx="22" cy="22" rx="8" ry="19.5"/><ellipse cx="22" cy="22" rx="8" ry="19.5" transform="rotate(60 22 22)"/><ellipse cx="22" cy="22" rx="8" ry="19.5" transform="rotate(120 22 22)"/><circle cx="22" cy="22" r="4.4" fill="#05292b" stroke="none"/></svg>QuantumWallop API</a>
+  <nav aria-label="Pages"><a href="#top" aria-current="page">Documentation</a><a href="/openapi.json">OpenAPI JSON</a></nav>
+</header>
+<div class="page" id="top">
+  <aside><div><h2>Scoring</h2><ul id="navPaths"></ul><h2>Schemas</h2><ul id="navSchemas"></ul></div></aside>
+  <main>
+    <div class="intro">
+      <div>
+        <h1><span>Quantum<svg viewBox="0 0 230 12" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9Q115 -3 227 9" fill="none" stroke="#02d0d5" stroke-width="5" stroke-linecap="round"/></svg></span>Wallop API</h1>
+        <p class="version" id="version">&nbsp;</p>
+        <p id="about">Hybrid quantum-classical fraud scoring. Research demo, not financial advice.</p>
+      </div>
+      <img class="terminal" src="terminal.png" width="318" height="174" alt="">
+    </div>
+    <h2 id="endpoints">Scoring endpoints</h2>
+    <div id="paths"></div>
+    <div class="schemas"><div><h2 id="schemas">Schemas</h2><p>Request and validation objects</p></div><button id="all" type="button">Expand all</button></div>
+    <div id="objects"></div>
+    <noscript><p class="failed">This page needs JavaScript. The same information is in <a href="/openapi.json">OpenAPI JSON</a>.</p></noscript>
+  </main>
+</div>
+<script>
+"use strict";
+/* Everything below the title is drawn from /openapi.json, so it always matches the running server. */
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids.filter(k => k !== null));
+  return node;
+};
+const chevron = () => {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = svg.appendChild(document.createElementNS(svg.namespaceURI, "path"));
+  svg.setAttribute("viewBox", "0 0 20 20"); svg.setAttribute("class", "chevron"); svg.setAttribute("aria-hidden", "true");
+  path.setAttribute("d", "M3 7l7 7 7-7");
+  return svg;
+};
+const plain = text => (text || "").replace(/``?/g, "").replace(/\s*\n\s*/g, " ").trim();
+const sentence = text => text.charAt(0) + text.slice(1).toLowerCase();
+const nameOf = ref => ref.split("/").pop();
+
+/* "list of numbers or object", from a JSON schema */
+const typeOf = s => {
+  if (!s) return "any";
+  if (s.$ref) return nameOf(s.$ref);
+  if (s.anyOf) return s.anyOf.map(typeOf).join(" or ");
+  if (s.type === "array") return s.items ? `list of (${typeOf(s.items)})`.replace(/\((\w+)\)/, "$1s") : "list";
+  return s.type || "any";
+};
+const limits = s => [
+  "default" in s && s.default !== null ? `Default: ${JSON.stringify(s.default)}` : "",
+  "minItems" in s ? `At least ${s.minItems}` : "", "maxItems" in s ? `At most ${s.maxItems.toLocaleString("en-US")}` : "",
+  "minimum" in s ? `From ${s.minimum}` : "", "maximum" in s ? `Up to ${s.maximum}` : "",
+  "maxLength" in s ? `At most ${s.maxLength.toLocaleString("en-US")} characters` : "",
+].filter(Boolean).join(". ");
+const fields = schema => el("table", { className: "fields" }, el("tbody", {}, ...Object.entries(schema.properties || {}).map(([name, s]) =>
+  el("tr", {}, el("th", { scope: "row" }, name, el("small", { textContent: (schema.required || []).includes(name) ? "Required" : "Optional" })),
+    el("td", { textContent: typeOf(s) }), el("td", {}, plain(s.description), el("small", { textContent: limits(s) }))))));
+
+/* A made-up history that is long enough to train on; the schema's own example only shows the shape. */
+const samples = {
+  "/api/rank": () => {
+    let seed = 7;
+    const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const row = fraud => ({ amount: Math.round((fraud ? 400 + 900 * rnd() : 5 + 200 * rnd()) * 100) / 100, hour: fraud ? Math.floor(5 * rnd()) : 8 + Math.floor(14 * rnd()), type: fraud && rnd() < .8 ? "transfer" : "purchase" });
+    return { history: Array.from({ length: 150 }, (_, i) => ({ ...row(i % 8 === 0), is_fraud: +(i % 8 === 0) })), transactions: [row(false), row(true), row(false)] };
+  },
+};
+const write = value => JSON.stringify(value, null, 2).replace(/\[\n\s+(-?[\d.][^[\]{}]*?)\n\s+\]/g, (_, list) => `[${list.replace(/\s+/g, " ")}]`).replace(/\{\n\s+([^{}[\]]*?)\n\s+\}/g, (_, list) => `{ ${list.replace(/\s+/g, " ")} }`);
+
+const endpoint = (path, verb, op, schemas) => {
+  const id = `${verb}-${path.split("/").pop()}`, ref = op.requestBody?.content["application/json"].schema.$ref, schema = ref && schemas[nameOf(ref)];
+  const wantsKey = (op.parameters || []).some(p => p.in === "header" && p.name.toLowerCase() === "x-api-key");
+  const body = schema && el("textarea", { spellcheck: false, value: write(samples[path]?.() ?? schema.examples?.[0] ?? {}) });
+  const key = wantsKey ? el("input", { type: "password", autocomplete: "off" }) : null;
+  const send = el("button", { className: "send", type: "button", textContent: "Send request" });
+  const answer = el("div", { hidden: true }), status = el("h3"), output = el("pre", { tabIndex: 0 });
+  status.setAttribute("role", "status");
+  answer.append(status, output);
+  send.onclick = async () => {
+    send.disabled = true; send.textContent = "Sending…";
+    try {
+      if (body) JSON.parse(body.value);
+      const start = performance.now();
+      const reply = await fetch(path, body ? { method: verb.toUpperCase(), body: body.value, headers: { "Content-Type": "application/json", ...(key?.value ? { "X-API-Key": key.value } : {}) } } : {});
+      const text = await reply.text();
+      status.textContent = `Answer: ${reply.status} ${reply.statusText}, ${((performance.now() - start) / 1000).toFixed(1)} s`;
+      try { output.textContent = write(JSON.parse(text)); } catch { output.textContent = text; }
+      output.hidden = false;
+    } catch (error) {
+      status.textContent = error instanceof SyntaxError ? `The request is not valid JSON. ${error.message}` : "The server did not answer. Check your connection and send again.";
+      output.hidden = true;
+    }
+    answer.hidden = false; send.disabled = false; send.textContent = "Send request";
+  };
+  const errors = Object.keys(op.responses || {}).filter(code => code !== "200").map(code => `${code}: ${op.responses[code].description}`);
+  $("navPaths").append(el("li", {}, el("a", { href: `#${id}` }, el("span", { className: `verb ${verb}`, textContent: verb.toUpperCase() }), el("span", { className: "mono", textContent: path }))));
+  return el("details", { id },
+    el("summary", {}, el("span", { className: `verb ${verb}`, textContent: verb.toUpperCase() }), el("b", { textContent: path }), el("span", { className: "title", textContent: sentence(op.summary || "") }), chevron()),
+    el("div", { className: "body" },
+      op.description ? el("p", { textContent: plain(op.description) }) : null,
+      schema ? el("h3", {}, "Request: ", el("a", { href: `#${nameOf(ref)}`, textContent: nameOf(ref) })) : null,
+      schema ? fields(schema) : null,
+      errors.length ? el("p", { textContent: `Errors. ${errors.join(". ")}` }) : null,
+      el("h3", { textContent: "Try it" }),
+      body ? el("label", {}, "Request body", body) : null,
+      key ? el("label", {}, "API key, only if this server asks for one", key) : null,
+      send, answer));
+};
+
+const object = (name, schema) => {
+  $("navSchemas").append(el("li", {}, el("a", { href: `#${name}`, textContent: name })));
+  return el("details", { id: name },
+    el("summary", {}, el("span", { className: "braces", textContent: "{}", ariaHidden: "true" }), el("b", { textContent: name }), el("span", { className: "kind", textContent: schema.type || "object" }), chevron()),
+    el("div", { className: "body" }, schema.description ? el("p", { textContent: plain(schema.description) }) : null, fields(schema)));
+};
+
+/* A link to a row opens it */
+const openTarget = () => {
+  const row = location.hash.length > 1 && $(decodeURIComponent(location.hash.slice(1)));
+  if (row && row.tagName === "DETAILS") { row.open = true; row.scrollIntoView(); }
+};
+const button = $("all"), rows = () => [...$("objects").children];
+const label = () => { button.textContent = rows().every(r => r.open) ? "Collapse all" : "Expand all"; };
+button.onclick = () => { const open = !rows().every(r => r.open); for (const r of rows()) r.open = open; label(); };
+addEventListener("hashchange", openTarget);
+addEventListener("click", e => { if (location.hash && e.target.closest("a")?.getAttribute("href") === location.hash) openTarget(); });
+
+fetch("/openapi.json").then(r => { if (!r.ok) throw 0; return r.json(); }).then(api => {
+  const schemas = api.components?.schemas || {};
+  $("version").textContent = `v${api.info.version} • OpenAPI ${api.openapi.split(".").slice(0, 2).join(".")}`;
+  $("about").textContent = api.info.description;
+  const list = Object.entries(api.paths).flatMap(([path, ops]) => Object.entries(ops).map(([verb, op]) => [path, verb, op]));
+  list.sort((a, b) => (a[1] !== "get") - (b[1] !== "get"));
+  $("paths").append(...list.map(([path, verb, op]) => endpoint(path, verb, op, schemas)));
+  $("objects").append(...Object.keys(schemas).sort().map(name => object(name, schemas[name])));
+  for (const r of rows()) r.addEventListener("toggle", label);
+  openTarget();
+}).catch(() => {
+  $("paths").append(el("p", { className: "failed" }, "The list of endpoints did not load. Reload the page, or open ", el("a", { href: "/openapi.json", textContent: "OpenAPI JSON" }), "."));
+});
+</script>
+</body>
+</html>

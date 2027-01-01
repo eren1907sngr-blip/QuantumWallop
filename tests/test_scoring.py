@@ -170,3 +170,15 @@ def test_mascot_pet_page_and_touch_icon(lm) -> None:
     assert all(client.get(f"/pet/{name}").status_code == 200 for name in files)
     assert client.get("/apple-touch-icon.png").headers["content-type"] == "image/png"
     assert not mount_mascot_pet(api, assets / "nope") and not serve_touch_icon(api, assets / "nope.png")
+
+
+def test_api_docs_page(lm) -> None:
+    client = TestClient(build_api({"card": lm}))
+    page = client.get("/docs")  # follows the redirect
+    assert page.status_code == 200 and page.url.path == "/docs/" and "Scoring endpoints" in page.text
+    assert all(client.get(f"/docs/{name}").status_code == 200 for name in ("terminal.png", "figtree.woff2", "favicon.png"))
+    spec = client.get("/openapi.json").json()
+    assert {"/api/score", "/api/rank", "/api/chat"} <= set(spec["paths"])
+    schemas = spec["components"]["schemas"]
+    for route, name in (("score", "ScoreRequest"), ("chat", "ChatRequest")):  # the examples on the page must work
+        assert client.post(f"/api/{route}", json=schemas[name]["examples"][0]).status_code == 200
