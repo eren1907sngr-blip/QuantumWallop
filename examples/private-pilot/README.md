@@ -25,7 +25,7 @@ You need Docker with Compose 2.24 or newer, and a Tailscale account.
    ```
 
 4. On a device in the same tailnet, open `https://quantumwallop.<your-tailnet>.ts.net`. The API is at the same
-   address: `/api/health`, `/api/score`, `/api/rank`.
+   address: `/api/health`, `/api/score`, `/api/rank`, and `/mcp` for AI assistants on a device in the tailnet.
 
 After the first start, delete the key from `.env`: the device's identity is kept in a Docker volume. Device logins
 expire after 180 days by default; tag the device or turn off its key expiry for a longer pilot.

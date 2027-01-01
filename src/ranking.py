@@ -12,6 +12,7 @@ Research demo, not financial advice. Everything runs in memory; nothing is store
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -39,6 +40,9 @@ from .pilot import (
 )
 from .scoring import MAX_ROWS
 from .text_columns import TextEncoder
+
+#: One training at a time for the REST API and the MCP server: small servers have one slow CPU.
+TRAINING_LOCK = threading.Lock()
 
 RANK_COLUMNS = ("review_rank", "quantum_score", "boosting_score")
 
