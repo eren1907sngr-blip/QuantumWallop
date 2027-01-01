@@ -1,6 +1,6 @@
 {
-  "updated_at": "2027-01-01T22:54:31Z",
-  "commit": "3c414b7",
+  "updated_at": "2027-01-01T23:07:20Z",
+  "commit": "4319bb9",
   "seed": 42,
   "datasets": {
     "elliptic": {
@@ -310,7 +310,7 @@
         },
         "amount_column": null,
         "fraud_value": 0.0,
-        "seconds": 17.5,
+        "seconds": 17.7,
         "notes": []
       },
       "split": "by time ('time_step'): train on the earliest 70%, test on the latest 30%",
@@ -328,7 +328,7 @@
           "recall_5pct": 0.6712172923777019,
           "pr_auc": 0.7530047444285184,
           "roc_auc": 0.9259044107869645,
-          "seconds": 10.5,
+          "seconds": 10.7,
           "rank": 1
         },
         {
@@ -584,7 +584,7 @@
         },
         "amount_column": "Amount",
         "fraud_value": 14566.579999999998,
-        "seconds": 12.2,
+        "seconds": 12.4,
         "notes": []
       },
       "split": "by time ('row_order'): train on the earliest 70%, test on the latest 30%",
@@ -602,7 +602,7 @@
           "recall_5pct": 0.8981481481481481,
           "pr_auc": 0.7343817262908444,
           "roc_auc": 0.9747178081942068,
-          "seconds": 0.1,
+          "seconds": 0.0,
           "amount_1pct": 0.8989927628860037,
           "rank": 1
         },
@@ -654,7 +654,7 @@
           "recall_5pct": 0.9074074074074074,
           "pr_auc": 0.7589296889309147,
           "roc_auc": 0.9698078530636479,
-          "seconds": 2.6,
+          "seconds": 2.7,
           "amount_1pct": 0.8303253062832869,
           "rank": 5
         },
@@ -667,7 +667,7 @@
           "recall_5pct": 0.8981481481481481,
           "pr_auc": 0.681320418184527,
           "roc_auc": 0.9729540958447374,
-          "seconds": 3.2,
+          "seconds": 3.4,
           "amount_1pct": 0.8281381079155163,
           "rank": 6
         },
@@ -842,7 +842,7 @@
         },
         "amount_column": null,
         "fraud_value": 0.0,
-        "seconds": 3.2,
+        "seconds": 3.3,
         "notes": []
       },
       "split": "by time ('timestamp'): train on the earliest 70%, test on the latest 30%",
@@ -872,7 +872,7 @@
           "recall_5pct": 0.8333333333333334,
           "pr_auc": 0.8166757588641075,
           "roc_auc": 0.8943612535612534,
-          "seconds": 2.6,
+          "seconds": 2.7,
           "rank": 2
         },
         {
