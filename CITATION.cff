@@ -8,7 +8,7 @@ authors:
     affiliation: "Atmaca"
 repository-code: "https://github.com/eren1907sngr-blip/QuantumWallop"
 url: "https://quantumwallop.atmaca.company"
-license: MIT
+license-url: "https://github.com/eren1907sngr-blip/QuantumWallop/blob/main/LICENSE"
 date-released: "2026-12-21"
 keywords:
   - quantum machine learning

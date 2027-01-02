@@ -6,7 +6,7 @@
 
 Part of the [Atmaca](https://atmaca.company) brand · Project page: https://quantumwallop.atmaca.company
 
-QuantumWallop is an open-source research project that pairs a small classical neural network with a
+QuantumWallop is a source-available research project that pairs a small classical neural network with a
 **variational quantum circuit (VQC)** to flag fraudulent card payments and illicit Bitcoin transactions. It is built to run
 **100% in the cloud**: datasets stream from OpenML / Hugging Face, training runs on free
 Google Colab or GitHub Codespaces CPUs, and trained weights are published to the Hugging Face Hub.
@@ -319,6 +319,8 @@ docker run -p 7860:7860 -v $PWD/model.pt:/models/model.pt -e QW_CHECKPOINT=/mode
            -e HF_REPO_ID_BITCOIN=none ghcr.io/eren1907sngr-blip/quantumwallop:latest
 ```
 
+Running it for a company, a pilot included, needs written permission from Atmaca ([license](#license)).
+
 The image is built and published by `.github/workflows/docker.yml` on every push to `main`.
 
 To let a team use it without opening a port, run it on a private Tailscale network:
@@ -547,4 +549,12 @@ repository is financial, investment or legal advice. Use at your own risk.
 
 ## License
 
-[MIT](LICENSE)
+[Atmaca Protected Software License 2.0](LICENSE), since 2 January 2027. In short (the license text is what counts):
+
+- You may read, run and privately modify QuantumWallop for non-commercial personal, educational, evaluation and research use.
+- Commercial use, hosting it for others, and republishing it or a modified version need written permission from
+  [Atmaca](https://atmaca.company). That includes a company using it in its daily business.
+
+The code is public, but this is not an open-source license, and it is not the Apple Public Source License, which shares
+the abbreviation APSL-2.0. Versions published before that date were released under the MIT License. Parts made by others
+keep their own licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

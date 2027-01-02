@@ -1,21 +1,171 @@
-MIT License
+ATMACA PROTECTED SOFTWARE LICENSE
+Version 2.0 — APSL-2.0
 
-Copyright (c) 2026 Eren / Atmaca
+Copyright © 2026–2027 Eren Senegör / ATMACA.
+All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. Definitions
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+For the purposes of this License:
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+* Software means the original source code, object code, documentation, proprietary algorithms, designs, and associated materials distributed under this License.
+* Licensor means the applicable copyright holder.
+* Licensee means any individual or legal entity exercising permissions granted under this License.
+* Commercial Use means use intended for commercial advantage, business operations, revenue generation, or monetary compensation, whether directly or indirectly.
+* Derivative Work means any adaptation, modification, translation, or other work derived from protected elements of the Software.
+
+2. Ownership and Intellectual Property
+
+All intellectual property rights in the Software remain with their respective lawful owners.
+No ownership, title, copyright, trademark, patent, or other intellectual property right is transferred to the Licensee under this License.
+All rights not expressly granted are reserved.
+
+3. Limited License Grant
+
+Subject to compliance with this License, the Licensor grants a limited, non-exclusive, non-transferable, non-sublicensable, royalty-free license to access, inspect, execute, and privately modify the Software solely for non-commercial personal, educational, evaluation, and research purposes.
+No additional rights are granted without prior written authorization from the Licensor.
+
+4. Commercial Restrictions
+
+Without prior written authorization from the Licensor, the Licensee shall not:
+
+* Sell, resell, rent, lease, or commercially distribute the Software.
+* Incorporate the Software into commercial products or services.
+* Monetize the Software directly or indirectly.
+* Use the Software in commercial business operations.
+* Offer the Software through hosted services, APIs, SaaS platforms, or managed services for commercial purposes.
+* White-label or commercially rebrand the Software.
+* Use protected portions of the Software to develop or operate competing commercial products.
+* Commercially exploit any Derivative Work.
+
+These restrictions apply regardless of the method of commercialization or compensation.
+
+5. Redistribution and Sublicensing
+
+The Licensee shall not publicly redistribute, sublicense, publish, mirror, or otherwise make the Software or its Derivative Works available to third parties without prior written authorization from the Licensor.
+This restriction is subject to applicable mandatory law and binding platform terms.
+
+6. Copyright and Attribution
+
+All authorized copies and modifications must retain the original copyright notices, authorship information, licensing terms, and intellectual property declarations.
+The Licensee shall not:
+
+* Remove or conceal copyright notices.
+* Falsify authorship or ownership.
+* Misrepresent the origin of the Software.
+* Claim exclusive ownership over protected portions of the Software.
+* Relicense the Software without authorization.
+
+7. Derivative Works and Modifications
+
+Renaming, refactoring, translating, restructuring, porting, modifying, or integrating protected portions of the Software into another system does not remove the licensing obligations applicable to those portions.
+The Licensee may not use modifications or Derivative Works as a means of avoiding the restrictions imposed by this License.
+Copyright ownership of independently created contributions shall be determined under applicable law and any separate written agreements.
+
+8. Anti-Circumvention
+
+The Licensee shall not directly or indirectly evade, bypass, circumvent, or facilitate the circumvention of any restriction imposed by this License.
+Prohibited circumvention includes, where applicable:
+
+* Using subsidiaries, affiliates, contractors, agents, or intermediaries.
+* Employing alternative corporate or distribution structures.
+* Distributing protected components separately to evade restrictions.
+* Modifying or disguising the Software to conceal unauthorized use.
+* Using automated systems to reproduce protected portions of the Software for prohibited purposes.
+* Transferring prohibited activities to another party.
+
+No arrangement shall authorize conduct otherwise prohibited under this License.
+
+9. Artificial Intelligence and Automated Extraction
+
+Without prior written authorization, the Licensee shall not reproduce or incorporate protected portions of the Software into:
+
+* Commercial artificial intelligence training datasets.
+* Machine learning training or fine-tuning pipelines.
+* Commercial code-generation systems.
+* Commercial model-distillation processes.
+* Automated systems intended to reproduce or commercially exploit protected portions of the Software.
+
+These restrictions apply to the extent permitted by applicable law.
+
+10. Trademark and Brand Protection
+
+This License does not grant permission to use the ATMACA name, trademarks, logos, mascots, visual identity, or other protected brand assets, except where reasonably necessary for accurate attribution or otherwise permitted by law.
+The Licensee shall not falsely imply any affiliation, partnership, sponsorship, endorsement, or authorization by ATMACA or its copyright holders.
+
+11. Patents and Other Intellectual Property
+
+No express or implied patent license is granted under this License.
+Access to the Software does not constitute authorization to exploit separately protected inventions, trademarks, trade secrets, or other intellectual property.
+
+12. Technical Protection Measures
+
+The Licensee shall not circumvent applicable technical protection measures, access controls, licensing mechanisms, or authentication systems for the purpose of performing activities prohibited under this License.
+Nothing in this section restricts activities expressly permitted by mandatory applicable law.
+
+13. Third-Party Components
+
+Third-party libraries, dependencies, datasets, and components remain governed by their respective licenses.
+Nothing in this License shall override rights independently granted under applicable third-party licenses.
+
+14. No Implied License
+
+No permission or intellectual property right shall arise by implication, estoppel, public availability, or otherwise, except as expressly granted under this License or applicable law.
+Access to a public repository does not constitute unrestricted permission to exploit the Software.
+
+15. Termination
+
+The rights granted under this License automatically terminate upon a material violation of its terms.
+Following termination, the Licensee must cease all unauthorized use, reproduction, modification, and distribution of the Software.
+Reinstatement of terminated permissions requires written authorization from the Licensor, unless otherwise required by applicable law.
+
+16. Enforcement and Legal Remedies
+
+The Licensor reserves the right to pursue all remedies available under applicable law, including:
+
+* Injunctive relief.
+* Removal of infringing materials.
+* Monetary damages.
+* Recovery of profits attributable to infringement, where available.
+* Recovery of legal fees and enforcement costs, where permitted.
+
+These remedies are subject to the requirements and limitations of applicable law.
+
+17. No Waiver
+
+Failure or delay by the Licensor to enforce any provision of this License shall not constitute a waiver of that provision or any associated right.
+
+18. Severability
+
+If any provision of this License is held invalid, unlawful, or unenforceable, the remaining provisions shall continue in effect to the maximum extent permitted by law.
+
+19. Survival
+
+Provisions concerning ownership, intellectual property, attribution, trademarks, termination, enforcement, warranty disclaimers, and liability limitations shall survive termination to the extent applicable.
+
+20. Disclaimer of Warranty
+
+THE SOFTWARE IS PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, ACCURACY, SECURITY, RELIABILITY, AND NON-INFRINGEMENT.
+THE LICENSEE ASSUMES ALL RISKS ASSOCIATED WITH THE USE OF THE SOFTWARE.
+
+21. Limitation of Liability
+
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE AUTHORS, COPYRIGHT HOLDERS, AND LICENSORS SHALL NOT BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR OTHER DAMAGES ARISING FROM OR RELATING TO THE SOFTWARE, ITS USE, OR THE INABILITY TO USE IT.
+
+22. Mandatory Legal Rights
+
+Nothing in this License shall exclude, restrict, or override rights, exceptions, or limitations that cannot lawfully be excluded under applicable law.
+
+23. Reservation of Rights
+
+All rights not expressly granted under this License remain reserved by the Licensor.
+No provision shall be interpreted as placing the Software into the public domain.
+
+24. Commercial Licensing and Authorization
+
+Requests for commercial licensing, redistribution, partnership, sublicensing, or other exceptions must be submitted to the Licensor for written authorization.
+Official website: https://atmaca.company
+
+Copyright © 2026–2027 Eren Senegör / ATMACA.
+ATMACA Protected Software License v2.0.
+All rights reserved.
