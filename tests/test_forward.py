@@ -287,3 +287,19 @@ def test_fast_circuit_matches_pennylane(n_qubits: int, n_layers: int, reupload: 
     assert torch.allclose(*out, atol=1e-5)
     for a, b in zip(*grads, strict=True):
         assert torch.allclose(a, b, atol=1e-5)
+
+
+def test_risk_levels_can_be_added_to_a_trained_model(tmp_path):
+    """Adding risk levels later gives the same levels as training does, and leaves the weights alone."""
+    from src.config import parse_config
+    from src.push_to_hub import add_risk_levels
+    from src.train import train
+    metrics = train(parse_config("t", ["--source", "synthetic", "--epochs", "1", "--max_samples", "600",
+                                       "--output_dir", str(tmp_path)]))
+    before = torch.load(tmp_path / "model.pt", weights_only=True)
+    torch.save({**before, "risk_levels": {}}, tmp_path / "model.pt")
+    levels = add_risk_levels(tmp_path)
+    after = torch.load(tmp_path / "model.pt", weights_only=True)
+    assert levels["high"]["cutoff"] == pytest.approx(metrics["risk_levels"]["high"]["cutoff"], abs=1e-5)
+    assert after["risk_levels"]["elevated"]["cutoff"] == pytest.approx(before["risk_levels"]["elevated"]["cutoff"], abs=1e-5)
+    assert all(torch.equal(v, after["state_dict"][k]) for k, v in before["state_dict"].items())

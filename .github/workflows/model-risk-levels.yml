@@ -1,0 +1,26 @@
+# Measures where "high" and "elevated" risk start for the published card model and adds that to it on Hugging Face.
+# The weights stay as they are. Manual run only; needs the repository secret HF_TOKEN.
+name: Update risk levels on Hugging Face
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  levels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch
+      - run: pip install -r requirements.txt
+      - name: Measure and upload
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_REPO_ID: ${{ vars.HF_REPO_ID || 'EroSngr1907/QuantumWallop' }}
+        run: python -m src.push_to_hub --risk_levels_only --output_dir outputs

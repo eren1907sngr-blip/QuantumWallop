@@ -66,6 +66,16 @@ def predict(model: nn.Module, X: np.ndarray) -> np.ndarray:
     return torch.cat([torch.sigmoid(model(part)) for part in torch.as_tensor(X, dtype=torch.float32).split(4096)]).numpy()
 
 
+def measure_risk_levels(model: nn.Module, data: DataBundle) -> tuple[dict[str, dict[str, float]], dict[str, dict[str, float]]]:
+    """Cut-offs from the validation rows, and the same with how well they hold on the test rows."""
+    levels = risk_cutoffs(data.y_val, predict(model, data.X_val))
+    p_test, y_test = predict(model, data.X_test), data.y_test.astype(int)
+    return levels, {
+        name: {**v, "test_share": float((p_test >= v["cutoff"]).mean()),
+               "test_fraud_caught": float((p_test[y_test == 1] >= v["cutoff"]).mean()) if y_test.any() else float("nan")}
+        for name, v in levels.items()}
+
+
 def save_checkpoint(path: Path, model: HybridQNN, data: DataBundle, metrics: dict[str, Any],
                     risk_levels: dict[str, dict[str, float]] | None = None) -> None:
     """Save weights + model config + preprocessing parameters (plain tensors, no pickled objects)."""
@@ -146,13 +156,7 @@ def train(cfg: dict[str, dict[str, Any]]) -> dict[str, Any]:
     test = evaluate(model, test_loader, loss_fn, business=True)
     metrics = {"test": test, "best_epoch": best["metrics"]["best_epoch"], "history": history,
                "pos_weight": data.pos_weight, "config": cfg}
-    # Cut-offs come from the validation rows; the test rows only tell how well they hold.
-    levels = risk_cutoffs(data.y_val, predict(model, data.X_val))
-    p_test, y_test = predict(model, data.X_test), data.y_test.astype(int)
-    metrics["risk_levels"] = {
-        name: {**v, "test_share": float((p_test >= v["cutoff"]).mean()),
-               "test_fraud_caught": float((p_test[y_test == 1] >= v["cutoff"]).mean()) if y_test.any() else float("nan")}
-        for name, v in levels.items()}
+    levels, metrics["risk_levels"] = measure_risk_levels(model, data)
     save_checkpoint(ckpt_path, model, data, metrics, levels)
     (out_dir / "config.json").write_text(json.dumps(model.cfg.to_dict(), indent=2))
     (out_dir / "metrics.json").write_text(json.dumps(metrics, indent=2, default=str))
