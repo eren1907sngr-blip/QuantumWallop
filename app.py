@@ -19,7 +19,6 @@ limit_threads()  # must run before PyTorch and scikit-learn load
 
 import os
 import tempfile
-from functools import lru_cache
 from pathlib import Path
 
 import gradio as gr
@@ -32,7 +31,8 @@ from src.leaderboard import dataset_report, fetch_leaderboard
 from src.mcp_server import mount_mcp
 from src.pilot import MAX_PILOT_ROWS, PilotError, PilotResult, report_markdown, run_pilot, sample_pilot_frame
 from src.pilot_html import REPORT_CSS, report_body, report_html
-from src.ranking import RANK_COLUMNS, Ranking, rank_new
+from src.ranking import RANK_COLUMNS, Ranking, rank_new, training_slot
+from src.samples import sample_pilot, sample_ranking
 from src.scoring import MAX_ROWS, raw_feature_names, score_frame
 
 MODELS = load_models()
@@ -118,6 +118,11 @@ def score_file(file, model_key: str):
     return _show(preview), _show(str(path)), summary
 
 
+def _teller(progress: gr.Progress):
+    """The training code's progress callback for a Gradio progress bar."""
+    return lambda share, message: progress(share, desc=message)
+
+
 def _rank_outputs(r: Ranking):
     """Preview, downloadable CSV and summary for a ranked upload."""
     path = Path(tempfile.mkdtemp()) / "quantumwallop_review_list.csv"
@@ -139,25 +144,16 @@ def rank_files(history, new, label_col: str, time_col: str, progress=gr.Progress
     try:
         past, fresh = (pd.read_csv(f if isinstance(f, str) else f.name, nrows=n + 1)
                        for f, n in ((history, MAX_PILOT_ROWS), (new, MAX_ROWS)))
-        ranked = rank_new(past, fresh, (label_col or "").strip() or None, (time_col or "").strip() or None,
-                          progress=lambda f, msg: progress(f, desc=msg))
+        with training_slot(tell := _teller(progress)):
+            ranked = rank_new(past, fresh, (label_col or "").strip() or None, (time_col or "").strip() or None, progress=tell)
     except Exception as exc:  # bad file / wrong columns: show the reason in the UI
         return _show(None), _show(None), f"Couldn't rank these files: {exc}"
     return _rank_outputs(ranked)
 
 
-@lru_cache(maxsize=1)
-def _sample_ranking() -> Ranking:
-    df = sample_pilot_frame(amounts=True)
-    ranked = rank_new(df.iloc[:5000], df.iloc[5000:].drop(columns="is_fraud"))
-    ranked.notes.append("This is synthetic sample data, not real transactions.")
-    return ranked
-
-
-def rank_sample(progress=gr.Progress()):  # noqa: B008 (Gradio API)
-    """Score CSV tab: the ranking on synthetic data (trained once per server start)."""
-    progress(0, desc="Training on the sample data")
-    return _rank_outputs(_sample_ranking())
+def rank_sample():
+    """Score CSV tab: the ranking on synthetic data, trained ahead of time (``src/samples.py``)."""
+    return _rank_outputs(sample_ranking())
 
 
 def _pilot_outputs(result: PilotResult):
@@ -176,10 +172,10 @@ def pilot_report(file, label_col: str, time_col: str, amount_col: str, progress=
     try:
         df = pd.read_csv(file if isinstance(file, str) else file.name, nrows=MAX_PILOT_ROWS + 1)
         progress(0, desc="Reading file")
-        result = run_pilot(df, label_column=(label_col or "").strip() or None,
-                           time_column=(time_col or "").strip() or None,
-                           amount_column=(amount_col or "").strip() or None,
-                           progress=lambda f, msg: progress(f, desc=msg))
+        with training_slot(tell := _teller(progress)):
+            result = run_pilot(df, label_column=(label_col or "").strip() or None,
+                               time_column=(time_col or "").strip() or None,
+                               amount_column=(amount_col or "").strip() or None, progress=tell)
     except PilotError as exc:
         return f"Can't run a pilot on this file: {exc}", "", None
     except Exception as exc:  # unreadable file
@@ -187,18 +183,9 @@ def pilot_report(file, label_col: str, time_col: str, amount_col: str, progress=
     return _pilot_outputs(result)
 
 
-@lru_cache(maxsize=1)
-def _sample_result() -> PilotResult:
-    """The sample pilot never changes, so it is trained once per server start."""
-    result = run_pilot(sample_pilot_frame(amounts=True))
-    result.notes.append("This is synthetic sample data, not real transactions.")
-    return result
-
-
-def pilot_try_sample(progress=gr.Progress()):  # noqa: B008 (Gradio API)
-    """Pilot tab: one-click pilot on the synthetic sample, so visitors see a report without a file."""
-    progress(0, desc="Training on the sample data")
-    return _pilot_outputs(_sample_result())
+def pilot_try_sample():
+    """Pilot tab: one-click report on the synthetic sample, so visitors see one without a file."""
+    return _pilot_outputs(sample_pilot())
 
 
 def pilot_real_data(name: str):

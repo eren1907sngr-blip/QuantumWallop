@@ -32,6 +32,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from torch import nn
 
+from .adam import Adam
 from .metrics import rate_label
 from .model import HybridQNN, ModelConfig
 from .text_columns import TextEncoder
@@ -168,7 +169,7 @@ def _train_qnn(X: np.ndarray, y: np.ndarray, n_qubits: int, n_layers: int, epoch
     pos = max(1, int(y.sum()))
     pos_weight = ((len(y) - pos) / pos) ** 0.5  # sqrt balancing: what worked best on the public data
     loss_fn = nn.BCEWithLogitsLoss(pos_weight=torch.tensor(pos_weight, dtype=torch.float32))
-    opt = torch.optim.Adam(model.parameters(), lr=0.01)
+    opt = Adam(model.parameters(), lr=0.01)
     Xt, yt = torch.tensor(X, dtype=torch.float32), torch.tensor(y, dtype=torch.float32)
     gen = torch.Generator().manual_seed(seed)
     model.train()
