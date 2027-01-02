@@ -38,7 +38,7 @@ def test_run_pilot_time_split_and_report(sample: pd.DataFrame) -> None:
     assert "timestamp" in r.split
     assert r.n_train + r.n_test == len(sample)
     assert "transaction_id" in r.dropped_columns and "is_fraud" not in r.features
-    assert len(r.models) == 4
+    assert len(r.models) == 5
     for m in r.models.values():
         assert 0.0 <= m["pr_auc"] <= 1.0
         assert m["1%"]["alerts"] == round(0.01 * r.n_test)
@@ -108,9 +108,9 @@ def test_html_report_has_chart_and_escapes_column_names(sample: pd.DataFrame) ->
 
 def test_headline_says_when_a_classical_model_wins(sample: pd.DataFrame) -> None:
     r = run_pilot(sample, epochs=1, ensemble=1)
-    qnn, boosting, logistic, combined = (m["1%"] for m in r.models.values())
+    qnn, boosting, forest, logistic, combined = (m["1%"] for m in r.models.values())
     combined["caught"] = 99  # part quantum, so never "the best classical model"
-    qnn["caught"], boosting["caught"], logistic["caught"] = 3, 7, 5
+    qnn["caught"], boosting["caught"], forest["caught"], logistic["caught"] = 3, 7, 6, 5
     assert "fewer than the best classical model (Gradient boosting: 7)" in headline(r)
     qnn["caught"] = 7
     assert "the same as" in headline(r)

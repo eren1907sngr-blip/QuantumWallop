@@ -80,7 +80,7 @@ def _label(r: PilotResult, name: str) -> str:
     """Short model name for readers; the QNN is always the first model."""
     if name == next(iter(r.models)):
         return "Quantum model"
-    return "Quantum and boosting merged" if name == COMBINED_NAME else name.replace(" (classical)", "")
+    return "Combined review list" if name == COMBINED_NAME else name.replace(" (classical)", "")
 
 
 def _line(r: PilotResult, name: str) -> tuple[str, float, str]:
@@ -173,7 +173,7 @@ def report_body(r: PilotResult, extra: str = "") -> str:
              f"{len(r.features)} columns used."]
     if r.dropped_columns:
         more = " ..." if len(r.dropped_columns) > 10 else ""
-        facts.append(f"Columns not used (row IDs, or text with no usable link to fraud): {', '.join(r.dropped_columns[:10])}{more}.")
+        facts.append(f"Columns not used (IDs, customer details, or text with no usable link to fraud): {', '.join(r.dropped_columns[:10])}{more}.")
     facts += r.notes
     value = value_sentence(r)
     items = "".join(f"<li>{escape(f)}</li>" for f in facts)
