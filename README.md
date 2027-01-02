@@ -549,12 +549,11 @@ repository is financial, investment or legal advice. Use at your own risk.
 
 ## License
 
-[Atmaca Protected Software License 2.0](LICENSE), since 2 January 2027. In short (the license text is what counts):
+[Atmaca Protected Software License 2.0](LICENSE) (ATMACA-PSL-2.0), since 2 January 2027. In short (the license text is what counts):
 
 - You may read, run and privately modify QuantumWallop for non-commercial personal, educational, evaluation and research use.
 - Commercial use, hosting it for others, and republishing it or a modified version need written permission from
   [Atmaca](https://atmaca.company). That includes a company using it in its daily business.
 
-The code is public, but this is not an open-source license, and it is not the Apple Public Source License, which shares
-the abbreviation APSL-2.0. Versions published before that date were released under the MIT License. Parts made by others
-keep their own licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The code is public, but this is not an open-source license. Versions published before that date were released under the
+MIT License. Parts made by others keep their own licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

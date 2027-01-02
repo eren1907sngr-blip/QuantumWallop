@@ -9,8 +9,8 @@ Part of the Atmaca brand; project page https://quantumwallop.atmaca.company.
 - **No hardcoded local paths.** Paths come from `config.yaml` / CLI flags; secrets from env vars
   (`HF_TOKEN`, `HF_REPO_ID`). Never commit tokens.
 - **Weights go to Hugging Face Hub**, not git (`outputs/`, `*.pt` are gitignored).
-- **License: Atmaca Protected Software License 2.0** (`LICENSE`, source-available, non-commercial). Don't call the project open
-  source, and don't write `APSL-2.0` as a license id in metadata: that id is Apple's. New third-party code goes into
+- **License: Atmaca Protected Software License 2.0** (ATMACA-PSL-2.0, `LICENSE`, source-available, non-commercial). Don't call the project open
+  source, and don't shorten the license to `APSL-2.0`: that id is Apple's. New third-party code goes into
   `THIRD_PARTY_NOTICES.md`.
 - **Keep simulation cheap.** Defaults: `n_qubits=4`, `n_layers=2`, stratified subsample of 20k rows.
 

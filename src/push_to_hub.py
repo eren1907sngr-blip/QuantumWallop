@@ -22,7 +22,7 @@ GITHUB_URL = "https://github.com/eren1907sngr-blip/QuantumWallop"
 HOMEPAGE = "https://quantumwallop.atmaca.company"
 LICENSE_FILE = Path(__file__).resolve().parent.parent / "LICENSE"
 #: Model card fields for a license Hugging Face does not list.
-LICENSE_FIELDS = "license: other\nlicense_name: atmaca-protected-software-license-2.0\nlicense_link: LICENSE"
+LICENSE_FIELDS = "license: other\nlicense_name: atmaca-psl-2.0\nlicense_link: LICENSE"
 
 
 def _source_detail(data_cfg: dict[str, Any]) -> str:
@@ -152,7 +152,7 @@ model.load_state_dict(ckpt["state_dict"])
 
 ## License
 
-Atmaca Protected Software License 2.0 (see `LICENSE`): free for non-commercial personal, educational, evaluation and
+Atmaca Protected Software License 2.0 (ATMACA-PSL-2.0, see `LICENSE`): free for non-commercial personal, educational, evaluation and
 research use. Commercial use needs written permission from [Atmaca](https://atmaca.company).
 
 ## Disclaimer
@@ -188,11 +188,11 @@ def relicense_card(card: str) -> str:
     """Return a published model card with the current license in its header and a license section; the rest stays."""
     head, body = re.fullmatch(r"---\n(.*?\n)---\n(.*)", card, flags=re.S).groups()
     fields = [line for line in head.splitlines() if not re.match(r"license(_name|_link)?:", line)]
-    if "## License\n" not in body:
-        fresh = render_model_card("", {"in_features": 0, "n_qubits": 0, "n_layers": 0, "entangler": "strong"}, {})
-        section = re.search(r"## License\n.*?(?=## Disclaimer)", fresh, flags=re.S).group()
-        before, found, after = body.partition("## Disclaimer")
-        body = before + section + found + after if found else f"{body.rstrip()}\n\n{section.rstrip()}\n"
+    fresh = render_model_card("", {"in_features": 0, "n_qubits": 0, "n_layers": 0, "entangler": "strong"}, {})
+    section = re.search(r"## License\n.*?(?=## Disclaimer)", fresh, flags=re.S).group()
+    body = re.sub(r"## License\n.*?(?=## |\Z)", "", body, flags=re.S)
+    before, found, after = body.partition("## Disclaimer")
+    body = before + section + found + after if found else f"{body.rstrip()}\n\n{section.rstrip()}\n"
     return "---\n" + "\n".join([LICENSE_FIELDS, *fields]) + "\n---\n" + body
 
 
@@ -202,7 +202,7 @@ def update_license(repo_id: str, token: str) -> str:
     api = HfApi(token=token)
     for path, content in (("LICENSE", LICENSE_FILE.read_bytes()), ("README.md", relicense_card(card).encode())):
         api.upload_file(repo_id=repo_id, path_or_fileobj=content, path_in_repo=path,
-                        commit_message="Switch to the Atmaca Protected Software License 2.0")
+                        commit_message="Use the Atmaca Protected Software License 2.0 (ATMACA-PSL-2.0)")
     return f"https://huggingface.co/{repo_id}"
 
 
