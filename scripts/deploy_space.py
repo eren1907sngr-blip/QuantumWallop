@@ -28,7 +28,7 @@ sdk: gradio
 app_file: app.py
 pinned: false
 license: other
-license_name: atmaca-protected-software-license-2.0
+license_name: atmaca-psl-2.0
 license_link: https://github.com/eren1907sngr-blip/QuantumWallop/blob/main/LICENSE
 short_description: Chat with a hybrid quantum-classical fraud detector
 ---
