@@ -1,7 +1,8 @@
-"""Draw the pixel art of the app: ``assets/app/hello.png``, ``csv.png`` and ``terminal.png``.
+"""Draw the pixel art of the app in ``assets/app``.
 
-``hello.png`` is a strip of 16 frames (the mascot waving), ``csv.png`` the picture in the upload boxes and
-``terminal.png`` the one on the API page. The app shows them at whole multiples of their size::
+``hello.png`` is a strip of 16 frames (the mascot waving), ``csv.png`` the picture in the upload boxes,
+``terminal.png`` the window on the API and MCP pages, ``connect.png`` the MCP page's strip of 16 frames (the mascot
+joining two computers) and ``tools.png`` its three icons. The app shows them at whole multiples of their size::
 
     python scripts/draw_app_art.py
 """
@@ -34,26 +35,28 @@ def outlined(im: Image.Image, width: int = 1) -> Image.Image:
     return out
 
 
-def ellipse(tilt: int, a: float, b: float) -> Image.Image:
+def ellipse(tilt: int, a: float, b: float, size: tuple[int, int] = (W, H), at: tuple[int, int] = (CX, CY)) -> Image.Image:
     """A filled, tilted ellipse around the body as a mask."""
-    mask = Image.new("L", (W, H))
+    (w, h), (cx, cy) = size, at
+    mask = Image.new("L", size)
     c, s = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
-    for y in range(H):
-        for x in range(W):
-            u, v = (x - CX) * c + (y - CY) * s, (y - CY) * c - (x - CX) * s
+    for y in range(h):
+        for x in range(w):
+            u, v = (x - cx) * c + (y - cy) * s, (y - cy) * c - (x - cx) * s
             if (u / a) ** 2 + (v / b) ** 2 <= 1:
                 mask.putpixel((x, y), 255)
     if tilt == 90:  # only its upper half shows: the legs stand where the lower one would be
-        mask.paste(0, (0, CY, W, H))
+        mask.paste(0, (0, cy, w, h))
     return mask
 
 
 ORBITS = ((90, 33, 11), (28, 35, 11), (-28, 35, 11))
 
 
-def rings(im: Image.Image, f: int) -> None:
+def rings(im: Image.Image, f: int, orbits: tuple = ORBITS, at: tuple[int, int] = (CX, CY)) -> None:
     """Three orbits: white inside, a teal rim, a dark line, and one electron on each."""
-    masks = [(ellipse(t, a, b), ellipse(t, a - 1.6, b - 1.6), ellipse(t, a - 2.8, b - 2.8)) for t, a, b in ORBITS]
+    cx, cy = at
+    masks = [tuple(ellipse(t, a - cut, b - cut, im.size, at) for cut in (0, 1.6, 2.8)) for t, a, b in orbits]
     for outer, _, _ in masks:
         im.paste(WHITE, (0, 0), outer)
     for _, inner, core in masks:
@@ -61,11 +64,11 @@ def rings(im: Image.Image, f: int) -> None:
     for outer, inner, _ in masks:
         im.paste("#0a5f60", (0, 0), ImageChops.subtract(outer, inner))
     d = ImageDraw.Draw(im)
-    for k, (tilt, a, b) in enumerate(ORBITS):
+    for k, (tilt, a, b) in enumerate(orbits):
         t, r = 2 * math.pi * (f / FRAMES + k / 3), math.radians(tilt)
         u, v = (a - 2) * math.cos(t), (b - 2) * math.sin(t)
-        x, y = round(CX + u * math.cos(r) - v * math.sin(r)), round(CY + u * math.sin(r) + v * math.cos(r))
-        if tilt == 90 and y > CY:
+        x, y = round(cx + u * math.cos(r) - v * math.sin(r)), round(cy + u * math.sin(r) + v * math.cos(r))
+        if tilt == 90 and y > cy:
             continue
         d.ellipse((x - 3, y - 3, x + 3, y + 3), fill=TEAL, outline=INK)
         d.rectangle((x - 1, y - 1, x, y), fill=WHITE)
@@ -176,13 +179,120 @@ def terminal() -> Image.Image:
     return im
 
 
+def computer(im: Image.Image, left: int, cursor: bool) -> None:
+    """A computer with a prompt on its screen, 48 pixels wide."""
+    pc = Image.new("RGBA", im.size)
+    d = ImageDraw.Draw(pc)
+    d.rectangle((left + 2, 30, left + 45, 61), fill=TEAL)
+    d.rectangle((left + 42, 30, left + 45, 61), fill=SHADE)
+    d.rectangle((left + 2, 59, left + 45, 61), fill=SHADE)
+    d.rectangle((left + 12, 64, left + 35, 69), fill=SHADE)
+    d.rectangle((left + 3, 72, left + 44, 77), fill=TEAL)
+    d.rectangle((left + 3, 76, left + 44, 77), fill=SHADE)
+    d.rectangle((left + 7, 34, left + 38, 55), fill=INK)
+    for k, (x, y) in enumerate(((0, 0), (2, 2), (4, 4), (2, 6), (0, 8))):
+        d.rectangle((left + 11 + x, 39 + y, left + 12 + x, 40 + y), fill=WHITE if k != 2 else LIGHT)
+    if cursor:
+        d.rectangle((left + 19, 48, left + 25, 49), fill=WHITE)
+    d.line((left + 5, 32, left + 20, 32), fill=LIGHT)
+    d.rectangle((left + 34, 74, left + 39, 74), fill=INK)
+    ground = ImageDraw.Draw(im)
+    ground.rectangle((left - 4, 79, left + 51, 81), fill="#9bdcd6")
+    ground.rectangle((left + 1, 82, left + 46, 83), fill="#9bdcd6")
+    im.alpha_composite(outlined(pc, 2))
+
+
+def connect(f: int) -> Image.Image:
+    """One frame: the mascot holds a cable to the computer on each side, and a signal runs along them."""
+    im = Image.new("RGBA", (220, 88))
+    d = ImageDraw.Draw(im)
+    cx, cy, r = 110, 47, 15
+    computer(im, 6, f % 8 < 5)
+    computer(im, 166, (f + 4) % 8 < 5)
+    petals = Image.new("RGBA", im.size)
+    rings(petals, f, ((90, 31, 11), (32, 30, 11), (-32, 30, 11)), (cx, cy))
+    im.alpha_composite(outlined(petals))
+    d.rectangle((cx - 24, 81, cx + 24, 83), fill="#9bdcd6")
+    for x, toe in ((cx - 8, -4), (cx + 6, 4)):
+        d.rectangle((x, cy + r - 2, x + 2, 80), fill=INK)
+        d.rectangle((min(x, x + toe), 79, max(x + 2, x + 2 + toe), 81), fill=INK)
+    for side in (-1, 1):  # cable, hand and plug
+        path = [(cx + side * (r - 1), cy + 3), (cx + side * 30, cy + 6), (cx + side * 41, cy + 4), (cx + side * 58, cy + 7)]
+        d.line(path, fill=INK, width=3, joint="curve")
+        plug = Image.new("RGBA", im.size)
+        p = ImageDraw.Draw(plug)
+        x = cx + side * 42
+        p.rectangle((x - 3, cy + 1, x + 3, cy + 7), fill=TEAL)
+        p.rectangle((x - 2, cy, x + 2, cy + 8), fill=TEAL)
+        p.rectangle((x - 1, cy + 2, x, cy + 3), fill=WHITE)
+        im.alpha_composite(outlined(plug, 2))
+        step = (f % 8) / 7  # from the mascot to the computer
+        sx = round(cx + side * (r + 3 + step * (51 - r)))
+        if not x - 6 <= sx <= x + 6:
+            d.rectangle((sx - 1, cy + 4, sx + 1, cy + 6), fill=LIGHT)
+    ball = Image.new("RGBA", im.size)
+    for y in range(-r, r + 1):
+        for x in range(-r, r + 1):
+            if x * x + y * y <= (r + .3) ** 2:
+                q = math.hypot(x - 3, y + 3)
+                ball.putpixel((cx + x, cy + y), tuple(bytes.fromhex((TEAL if q < 14.5 else SHADE)[1:])) + (255,))
+    im.alpha_composite(outlined(ball, 2))
+    d.line((cx + 4, cy - 12, cx + 8, cy - 10), fill=LIGHT)
+    for x in (cx - 6, cx + 5):
+        d.rectangle((x, cy + (-1 if f == 13 else -4), x + 1, cy), fill=INK)
+    d.line([(cx - 5, cy + 4), (cx - 3, cy + 6), (cx + 3, cy + 6), (cx + 5, cy + 4)], fill=INK, width=2)
+    if f % 8 < 5:
+        for line in ((cx, 1, cx, 8), (cx - 19, 7, cx - 14, 12), (cx + 19, 7, cx + 14, 12)):
+            d.line(line, fill=INK, width=3)
+    return im
+
+
+def tools() -> Image.Image:
+    """Bars, trophy and flask next to each other, 30 x 30 each."""
+    im = Image.new("RGBA", (90, 30))
+    for k in range(3):
+        one = Image.new("RGBA", (30, 30))
+        d = ImageDraw.Draw(one)
+        if k == 0:
+            for x, top in ((3, 18), (12, 11), (21, 4)):
+                d.rectangle((x, top, x + 5, 26), fill=TEAL)
+                d.line((x + 5, top, x + 5, 26), fill=SHADE)
+                d.line((x, top, x, 26), fill=LIGHT)
+        elif k == 1:
+            for x in (3, 22):  # handles
+                d.rectangle((x, 6, x + 4, 12), fill=SHADE)
+            d.rectangle((8, 3, 21, 13), fill=TEAL)
+            d.rectangle((10, 14, 19, 16), fill=TEAL)
+            d.rectangle((13, 17, 16, 22), fill=SHADE)
+            d.rectangle((9, 23, 20, 26), fill=TEAL)
+            d.line((10, 5, 10, 11), fill=LIGHT)
+        else:
+            d.rectangle((10, 3, 19, 5), fill=TEAL)
+            d.rectangle((12, 6, 17, 11), fill=WHITE)
+            for y in range(12, 27):
+                half = min(11, 3 + (y - 12) * 2 // 3)
+                d.line((15 - half, y, 14 + half, y), fill=WHITE if y < 17 else TEAL)
+            d.line((8, 25, 21, 25), fill=SHADE)
+            d.rectangle((12, 19, 13, 20), fill=LIGHT)
+            d.rectangle((16, 22, 17, 23), fill=LIGHT)
+        one = outlined(one, 2)
+        if k == 1:  # the holes in the handles
+            ImageDraw.Draw(one).rectangle((4, 8, 5, 10), fill=(0, 0, 0, 0))
+            ImageDraw.Draw(one).rectangle((24, 8, 25, 10), fill=(0, 0, 0, 0))
+        im.paste(one, (30 * k, 0))
+    return im
+
+
 def main() -> None:
-    """Write the three files."""
+    """Write the files."""
     OUT.mkdir(parents=True, exist_ok=True)
     strip = Image.new("RGBA", (W * FRAMES, H))
     for f in range(FRAMES):
         strip.paste(hello(f), (W * f, 0))
-    for name, im in (("hello", strip), ("csv", csv_icon()), ("terminal", terminal())):
+    joined = Image.new("RGBA", (220 * FRAMES, 88))
+    for f in range(FRAMES):
+        joined.paste(connect(f), (220 * f, 0))
+    for name, im in (("hello", strip), ("csv", csv_icon()), ("terminal", terminal()), ("connect", joined), ("tools", tools())):
         im.quantize(64).save(OUT / f"{name}.png", optimize=True)
 
 
