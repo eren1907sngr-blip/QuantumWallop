@@ -1,0 +1,22 @@
+{
+ "n_history": 5000,
+ "fraud_history": 113,
+ "features": [
+  "feature_0",
+  "feature_1",
+  "feature_2",
+  "feature_3",
+  "feature_4",
+  "feature_5",
+  "feature_6",
+  "feature_7",
+  "feature_8",
+  "feature_9",
+  "feature_10",
+  "feature_11",
+  "amount"
+ ],
+ "notes": [
+  "This is synthetic sample data, not real transactions; the models were trained on it ahead of time."
+ ]
+}

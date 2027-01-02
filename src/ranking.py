@@ -13,7 +13,9 @@ Research demo, not financial advice. Everything runs in memory; nothing is store
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable
+import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -41,8 +43,25 @@ from .pilot import (
 from .scoring import MAX_ROWS
 from .text_columns import TextEncoder
 
-#: One training at a time for the REST API and the MCP server: small servers have one slow CPU.
+#: One training at a time for the app, the REST API and the MCP server: small servers have one slow CPU and little
+#: memory. The API and MCP refuse at once when it is taken; the app waits (``training_slot``).
 TRAINING_LOCK = threading.Lock()
+MAX_WAIT = 300.0  #: seconds a visitor waits for another training before the app gives up
+
+
+@contextmanager
+def training_slot(progress: Callable[[float, str], None] | None = None) -> Iterator[None]:
+    """Wait for the single training slot, hold it while training, and say why nothing moves yet."""
+    deadline = time.monotonic() + MAX_WAIT
+    while not TRAINING_LOCK.acquire(timeout=1.0):
+        if time.monotonic() > deadline:
+            raise PilotError("The server is still training for other visitors. Try again in a few minutes.")
+        if progress:
+            progress(0.0, "Waiting for another training to finish")
+    try:
+        yield
+    finally:
+        TRAINING_LOCK.release()
 
 RANK_COLUMNS = ("review_rank", "quantum_score", "boosting_score")
 

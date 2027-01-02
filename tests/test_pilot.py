@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
+import torch
 
 from src.pilot import (
     CURVE_RATES,
@@ -143,3 +144,57 @@ def test_report_shows_money_only_when_amounts_exist(sample: pd.DataFrame) -> Non
     assert "Fraud amount" in report_html(r) and "in known fraud" in report_markdown(r)
     with pytest.raises(PilotError, match="not numeric"):
         run_pilot(df, amount_column="transaction_id", epochs=1, ensemble=1)
+
+
+def test_adam_matches_torch() -> None:
+    from src.adam import Adam
+
+    X, target = torch.randn(64, 5, generator=torch.Generator().manual_seed(1)), torch.ones(64, 1)
+    weights = []
+    for optimizer in (Adam, torch.optim.Adam):
+        torch.manual_seed(0)
+        layer = torch.nn.Linear(5, 1)
+        opt = optimizer(layer.parameters(), lr=0.05)
+        for _ in range(40):
+            opt.zero_grad()
+            torch.nn.functional.mse_loss(torch.tanh(layer(X)), target).backward()
+            opt.step()
+        weights.append(torch.cat([p.detach().ravel() for p in layer.parameters()]))
+    assert torch.allclose(weights[0], weights[1], atol=1e-6)
+
+
+def test_training_leaves_pytorchs_compiler_unloaded() -> None:
+    """It costs about 75 MB, which the 512 MB demo server does not have."""
+    import subprocess
+    import sys
+
+    code = ("import sys; from src.pilot import run_pilot, sample_pilot_frame; "
+            "run_pilot(sample_pilot_frame(1500), epochs=1, ensemble=1); "
+            "sys.exit('torch._dynamo' in sys.modules or 'sympy' in sys.modules)")
+    assert subprocess.run([sys.executable, "-c", code], check=False, timeout=120).returncode == 0
+
+
+def test_training_slot_waits_and_gives_up(monkeypatch: pytest.MonkeyPatch) -> None:
+    from src import ranking
+
+    said: list[str] = []
+    monkeypatch.setattr(ranking, "MAX_WAIT", 1.5)
+    with (ranking.training_slot(), pytest.raises(PilotError, match="other visitors"),
+          ranking.training_slot(lambda _, text: said.append(text))):
+        pass
+    assert said and "Waiting" in said[0]
+    with ranking.training_slot():  # free again
+        pass
+
+
+def test_stored_samples_match_the_code() -> None:
+    """The sample buttons show stored results; ``python -m src.samples`` writes them again."""
+    from src.samples import sample_pilot, sample_ranking
+
+    frame = sample_pilot_frame(amounts=True)
+    ranked, report = sample_ranking(), sample_pilot()
+    assert sorted(ranked.table["transaction_id"]) == sorted(frame["transaction_id"][5000:])
+    assert list(ranked.table["review_rank"]) == list(range(1, 1001))
+    assert report.n_rows == len(frame) and "QuantumWallop QNN" in report_html(report)
+    for notes in (ranked.notes, report.notes):
+        assert "synthetic" in " ".join(notes) and "ahead of time" in " ".join(notes)
