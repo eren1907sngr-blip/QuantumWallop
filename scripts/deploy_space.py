@@ -63,7 +63,7 @@ def main() -> None:
         api.upload_folder(repo_id=space, repo_type="space", folder_path=tmp,
                           commit_message="Space metadata")
     api.upload_folder(repo_id=space, repo_type="space", folder_path=str(ROOT),
-                      allow_patterns=["app.py", "config.yaml", "src/*.py", "assets/*.png"],
+                      allow_patterns=["app.py", "config.yaml", "src/*.py", "assets/*.png", "assets/app/*", "assets/api-docs/*"],
                       commit_message="Deploy QuantumWallop chat app")
     print(f"Deployed: https://huggingface.co/spaces/{space}")
 
