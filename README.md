@@ -197,6 +197,7 @@ probabilities. In Python: `src.ranking.rank_new(history_df, new_df)`.
 The app is also an [MCP](https://modelcontextprotocol.io) server, so Claude and other AI assistants can use the models
 as tools. Nothing to install:
 
+- The app's [MCP page](https://app.quantumwallop.atmaca.company/#mcp) has both with copy buttons.
 - **Claude app or claude.ai:** Settings → Connectors → Add custom connector, URL `https://app.quantumwallop.atmaca.company/mcp`.
 - **Claude Code:** `claude mcp add --transport http quantumwallop https://app.quantumwallop.atmaca.company/mcp`
 

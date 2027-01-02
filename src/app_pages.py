@@ -1,4 +1,4 @@
-"""Look of the web app: menu, page headers, leaderboard and API page as HTML, plus the style sheet.
+"""Look of the web app: menu, page headers, leaderboard, API and MCP page as HTML, plus the style sheet.
 
 ``app.py`` builds the working parts with Gradio and places them between these pieces. Everything in
 ``assets/app`` is put into the page itself, so the app also looks right behind ``QW_SHARE`` or offline.
@@ -33,7 +33,7 @@ _ICONS = {
     "chat": '<path d="M21 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/>',
     "file": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7zM14 2v6h6M8 13h8M8 17h8M8 9h2"/>',
     "flask": '<path d="M9 2v7.5L3.6 19a2 2 0 0 0 1.7 3h13.4a2 2 0 0 0 1.7-3L15 9.5V2M8 2h8M6.5 15.5h11"/>',
-    "bars": '<path d="M4 14h3v7H4zM10.5 9h3v12h-3zM17 4h3v17h-3z"/>',
+    "trophy": '<path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3v2a4 4 0 0 0 4 4M17 5h4v2a4 4 0 0 1-4 4M12 15v4M7 21h10M9 21c0-1.5 1-2 3-2s3 .5 3 2"/>',
     "code": '<path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/>',
     "feedback": '<path d="M12 21a9 9 0 1 0-8-4.9L3 21l4.9-1A9 9 0 0 0 12 21zM12 8v4M12 16h.01"/>',
     "info": '<circle cx="12" cy="12" r="10"/><path d="M12 16v-5M12 8h.01"/>',
@@ -45,7 +45,7 @@ _ICONS = {
 
 #: Menu entries: address after ``#``, label, icon.
 PAGES = (("chat", "Chat", "chat"), ("score", "Score CSV", "file"), ("pilot", "Pilot", "flask"),
-         ("leaderboard", "Leaderboard", "bars"), ("api", "API", "code"))
+         ("leaderboard", "Leaderboard", "trophy"), ("api", "API", "code"), ("mcp", "MCP", "layers"))
 
 #: Leaderboard tabs: dataset name, tab label, heading.
 BOARDS = (("elliptic", "Bitcoin", "Bitcoin transactions · Elliptic"),
@@ -207,3 +207,23 @@ def api_page(example: dict[str, Any] | None = None) -> str:
             "<p>Train on labeled history and rank new transactions.</p></div></div></div>"
             '<h2>Connect AI assistants (MCP)</h2><div class="card side"><i class="terminal" aria-hidden="true"></i><div>'
             "<p>Add <code>$URL/mcp</code> as a custom connector.</p>" + _code(connect, connect) + "</div></div>" + footer())
+
+
+# ---------------------------------------------------------------- MCP page
+def mcp_page() -> str:
+    """How to use the MCP server (``src/mcp_server.py``) from an AI assistant."""
+    url = '<span data-address>https://app.quantumwallop.atmaca.company</span>/mcp'  # app.js puts this server's address in
+    connect = "claude mcp add --transport http quantumwallop $URL/mcp"
+    tools = (("Score transactions", "Get model scores for a batch of transactions."),
+             ("Rank transactions", "Train on labeled history and rank new transactions."),
+             ("Run a pilot", "Try a small, labeled experiment to evaluate performance."))
+    return (title("Connect your AI assistant", "Use QuantumWallop through the Model Context Protocol.",
+                  '<i class="connect" role="img" aria-label="The mascot connecting two computers"></i>')
+            + f'<div class="card server"><h2>MCP server</h2><div><pre tabindex="0">{url}</pre>'
+            f'<button type="button" data-copy="$URL/mcp">{icon("copy")}<span>Copy</span></button></div></div>'
+            f'<div class="pair"><div class="card side">{icon("layers")}<div><h3>Custom connector</h3>'
+            "<p>Add the server URL to your MCP-compatible client.</p></div></div>"
+            '<div class="card claude"><div><i class="terminal" aria-hidden="true"></i><h3>Claude Code</h3></div>'
+            + _code(f"claude mcp add --transport http quantumwallop {url}", connect) + '</div></div><div class="tools">'
+            + "".join(f'<div class="card"><i aria-hidden="true"></i><div><h3>{name}</h3><p>{what}</p></div></div>'
+                      for name, what in tools) + "</div>" + footer())

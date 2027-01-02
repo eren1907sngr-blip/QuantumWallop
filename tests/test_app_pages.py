@@ -42,7 +42,14 @@ def test_api_page_copies_a_working_request() -> None:
     assert "[[1.5, 2.5]]" in page and "$URL/mcp" in page and "not financial advice" in page
 
 
+def test_mcp_page_copies_this_servers_address() -> None:
+    page = ui.mcp_page()
+    assert 'data-copy="$URL/mcp"' in page and "claude mcp add --transport http quantumwallop $URL/mcp" in page
+    assert page.count("<span data-address>") == 2 and "not financial advice" in page
+
+
 def test_every_page_is_in_the_menu() -> None:
     script = (ui.ASSETS / "app" / "app.js").read_text()
     for key, label, _ in ui.PAGES:
         assert f'href="#{key}"' in ui.menu() and label in ui.menu() and f'"{key}"' in script
+        assert f"html[data-page={key}] #page-{key}" in ui.app_css()

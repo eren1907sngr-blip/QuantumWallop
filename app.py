@@ -344,6 +344,9 @@ with gr.Blocks(title="QuantumWallop") as demo:
     with gr.Column(elem_id="page-api", elem_classes="page"):
         html(ui.api_page(score_example(MODELS)))
 
+    with gr.Column(elem_id="page-mcp", elem_classes="page"):
+        html(ui.mcp_page())
+
     msg.submit(send, [room, msg], [chat, msg])
     send_btn.click(send, [room, msg], [chat, msg])
     for b in chips:
