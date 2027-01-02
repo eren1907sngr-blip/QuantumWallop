@@ -1,6 +1,6 @@
 {
-  "updated_at": "2027-01-02T13:45:41Z",
-  "commit": "fc633b5",
+  "updated_at": "2027-01-02T13:50:46Z",
+  "commit": "d5316f6",
   "seed": 42,
   "datasets": {
     "elliptic": {
@@ -342,7 +342,7 @@
         },
         "amount_column": null,
         "fraud_value": 0.0,
-        "seconds": 12.1,
+        "seconds": 15.8,
         "notes": []
       },
       "split": "by time ('time_step'): train on the earliest 70%, test on the latest 30%",
@@ -360,7 +360,7 @@
           "recall_5pct": 0.6712172923777019,
           "pr_auc": 0.7505392223220407,
           "roc_auc": 0.9237666770089978,
-          "seconds": 2.3,
+          "seconds": 3.0,
           "rank": 1
         },
         {
@@ -372,7 +372,7 @@
           "recall_5pct": 0.676905574516496,
           "pr_auc": 0.7493528700713644,
           "roc_auc": 0.9076528905077389,
-          "seconds": 3.2,
+          "seconds": 4.3,
           "rank": 2
         },
         {
@@ -396,7 +396,7 @@
           "recall_5pct": 0.59613196814562,
           "pr_auc": 0.6780498996206443,
           "roc_auc": 0.8704450939544295,
-          "seconds": 3.6,
+          "seconds": 5.0,
           "rank": 4
         },
         {
@@ -408,7 +408,7 @@
           "recall_5pct": 0.6757679180887372,
           "pr_auc": 0.7595272069898611,
           "roc_auc": 0.9288743980372167,
-          "seconds": 1.9,
+          "seconds": 2.6,
           "rank": 5
         },
         {
@@ -420,7 +420,7 @@
           "recall_5pct": 0.5199089874857793,
           "pr_auc": 0.5255603940945994,
           "roc_auc": 0.8265752282917511,
-          "seconds": 0.7,
+          "seconds": 1.0,
           "rank": 6
         },
         {
@@ -432,7 +432,7 @@
           "recall_5pct": 0.608646188850967,
           "pr_auc": 0.5484819323455254,
           "roc_auc": 0.8891352507493845,
-          "seconds": 8.2,
+          "seconds": 12.3,
           "rank": 7
         },
         {
@@ -444,7 +444,7 @@
           "recall_5pct": 0.44141069397042093,
           "pr_auc": 0.4411361357471773,
           "roc_auc": 0.9037771236325745,
-          "seconds": 3.0,
+          "seconds": 3.5,
           "rank": 8
         }
       ]
@@ -662,7 +662,7 @@
         },
         "amount_column": "Amount",
         "fraud_value": 14566.579999999998,
-        "seconds": 31.1,
+        "seconds": 41.0,
         "notes": []
       },
       "split": "by time ('row_order'): train on the earliest 70%, test on the latest 30%",
@@ -680,7 +680,7 @@
           "recall_5pct": 0.9074074074074074,
           "pr_auc": 0.7924515110242403,
           "roc_auc": 0.9840297471634336,
-          "seconds": 1.7,
+          "seconds": 2.2,
           "amount_1pct": 0.8989927628860036,
           "rank": 1
         },
@@ -706,7 +706,7 @@
           "recall_5pct": 0.9074074074074074,
           "pr_auc": 0.8191548134491227,
           "roc_auc": 0.9513795573645693,
-          "seconds": 24.8,
+          "seconds": 32.4,
           "amount_1pct": 0.8306589467122688,
           "rank": 3
         },
@@ -719,7 +719,7 @@
           "recall_5pct": 0.9074074074074074,
           "pr_auc": 0.8068787875337444,
           "roc_auc": 0.9789969088783161,
-          "seconds": 0.7,
+          "seconds": 0.9,
           "amount_1pct": 0.8296806800223525,
           "rank": 4
         },
@@ -732,7 +732,7 @@
           "recall_5pct": 0.9074074074074074,
           "pr_auc": 0.8045819335012052,
           "roc_auc": 0.9855236591033577,
-          "seconds": 2.3,
+          "seconds": 2.9,
           "amount_1pct": 0.8726763591728464,
           "rank": 5
         },
@@ -745,7 +745,7 @@
           "recall_5pct": 0.9074074074074074,
           "pr_auc": 0.7589296889309147,
           "roc_auc": 0.9698078530636479,
-          "seconds": 3.2,
+          "seconds": 4.3,
           "amount_1pct": 0.8303253062832869,
           "rank": 6
         },
@@ -758,7 +758,7 @@
           "recall_5pct": 0.8888888888888888,
           "pr_auc": 0.6754707068450461,
           "roc_auc": 0.9747019120510343,
-          "seconds": 3.9,
+          "seconds": 5.5,
           "amount_1pct": 0.8284868514091848,
           "rank": 7
         },
@@ -771,7 +771,7 @@
           "recall_5pct": 0.8981481481481481,
           "pr_auc": 0.7465473370445329,
           "roc_auc": 0.9559714811255814,
-          "seconds": 0.8,
+          "seconds": 1.2,
           "amount_1pct": 0.8272930227960166,
           "rank": 8
         }
@@ -967,7 +967,7 @@
         },
         "amount_column": null,
         "fraud_value": 0.0,
-        "seconds": 4.5,
+        "seconds": 6.3,
         "notes": []
       },
       "split": "by time ('timestamp'): train on the earliest 70%, test on the latest 30%",
@@ -997,7 +997,7 @@
           "recall_5pct": 0.82,
           "pr_auc": 0.8249111909072303,
           "roc_auc": 0.902377207977208,
-          "seconds": 0.7,
+          "seconds": 1.0,
           "rank": 2
         },
         {
@@ -1009,7 +1009,7 @@
           "recall_5pct": 0.82,
           "pr_auc": 0.8193834784138397,
           "roc_auc": 0.91242849002849,
-          "seconds": 0.3,
+          "seconds": 0.4,
           "rank": 3
         },
         {
@@ -1021,7 +1021,7 @@
           "recall_5pct": 0.82,
           "pr_auc": 0.8213394538773544,
           "roc_auc": 0.9030353276353276,
-          "seconds": 1.0,
+          "seconds": 1.3,
           "rank": 4
         },
         {
@@ -1033,7 +1033,7 @@
           "recall_5pct": 0.8266666666666667,
           "pr_auc": 0.8150165715734206,
           "roc_auc": 0.9064182336182336,
-          "seconds": 3.2,
+          "seconds": 4.6,
           "rank": 5
         },
         {
@@ -1045,7 +1045,7 @@
           "recall_5pct": 0.8133333333333334,
           "pr_auc": 0.8056855521676142,
           "roc_auc": 0.9128900284900284,
-          "seconds": 0.2,
+          "seconds": 0.3,
           "rank": 6
         },
         {
@@ -1057,7 +1057,7 @@
           "recall_5pct": 0.8066666666666666,
           "pr_auc": 0.7792211636113,
           "roc_auc": 0.9055555555555554,
-          "seconds": 0.6,
+          "seconds": 0.9,
           "rank": 7
         },
         {
