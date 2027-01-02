@@ -28,8 +28,8 @@ Bitcoin transactions ([Elliptic dataset](#crypto-fraud-elliptic-bitcoin-transact
 transactions, trained on time steps 1 to 34 and tested on 35 to 49 (16,670 transactions the model never saw).
 QNN: 8 qubits, 4 layers, 15 epochs, `--lr 0.002 --pos_weight_exponent 0.5`, CPU simulation. Mean over seeds 42, 1, 2,
 range in brackets. The model on [Hugging Face](https://huggingface.co/EroSngr1907/QuantumWallop-Elliptic) now uses the
-[data re-uploading](#data-re-uploading---reupload-true) circuit (seed 42): test PR-AUC 0.625, ROC-AUC 0.877, and it
-catches 14.2% of illicit transactions in its top 1% of alerts (~92% precision).
+[data re-uploading](#data-re-uploading---reupload-true) circuit (seed 42, retrained 2027-01-02): test PR-AUC 0.674, ROC-AUC 0.880, and it
+catches 15.2% of illicit transactions in its top 1% of alerts (~99% precision).
 
 | Model | Test ROC-AUC | Test PR-AUC |
 |---|---|---|
@@ -284,6 +284,24 @@ on real data. The two real public datasets have no customer column: there the nu
 (96 of 108 on card payments, 140 of 140 on Elliptic), and PR-AUC of the combined list went from 0.734 to 0.795 and from
 0.741 to 0.746 by adding the forest and calmer boosting settings.
 
+**On real bank payments.** [FraudNLP](https://github.com/pboulieris/FraudNLP) holds 105,303 online and mobile banking
+payments of a European bank from 2020, 101 of them confirmed fraud
+([Boulieris et al., Machine Learning, 2023](https://link.springer.com/article/10.1007/s10994-023-06354-5)). It has no
+customer column, but its authors had the customers and give four comparisons per payment: how usual the device, address,
+app and receiver are for that customer. So this tests the idea, not our own signals. Combined list, same models and
+settings, with and without those four columns:
+
+| | Without the customer comparison | With it |
+|---|---|---|
+| All payments: fraud caught in the riskiest 1% (5 random splits, 150 chances) | 104 (69%) | **122 (81%)** |
+| Only the first 2,826 payments, where all fraud sits: PR-AUC (10 random splits) | 0.491 | **0.597** |
+
+The file lists all fraud in its first 2,826 rows, and normal payments there differ a little from the rest, so the second
+row checks that the gain is not just that. Sorting by amount alone catches 92 of the 150. Gradient boosting alone gains as
+much (101 to 124), the quantum model alone goes from 90 to 105. There is no date column, so the splits are random, not by
+time, and the 101 frauds repeat across splits. The dataset states no license: `scripts/bank_benchmark.py` reads your own
+copy, and nothing from it is stored here or used in the published models.
+
 #### Text columns
 
 Payment exports say a lot in words. Each text column becomes one number per row: the smoothed fraud rate its value
@@ -463,8 +481,8 @@ On the Bitcoin data re-uploading closes most of the gap to XGBoost (top-1% catch
 the card data it does not help, so the plain circuit stays the default there. Classical baselines are
 unchanged (XGBoost card PR-AUC 0.84 to 0.89, top 1% 87.8% to 91.9%).
 
-Training is not bit-for-bit reproducible on CPU threads: the published seed-42 re-uploading model, trained again
-from `main`, scored PR-AUC 0.625 and top-1% 14.2% (the experiment run with the same seed gave 0.677 and 15.3%).
+Training is not bit-for-bit reproducible on CPU threads: the seed-42 re-uploading model scored PR-AUC 0.677,
+0.625 and 0.674 in three trainings (top 1%: 15.3%, 14.2%, 15.2%); the last one is published.
 Treat single runs as noisy and compare means.
 
 The Elliptic data is provided by Elliptic for research use; check its licence before any commercial use.

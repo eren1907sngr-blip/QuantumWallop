@@ -218,18 +218,58 @@ def update_license(repo_id: str, token: str) -> str:
     return f"https://huggingface.co/{repo_id}"
 
 
+def add_risk_levels(output_dir: Path) -> dict[str, Any]:
+    """Measure the risk levels of an already trained model in ``output_dir``; its weights stay as they are."""
+    import torch
+
+    from .data import load_data
+    from .model import HybridQNN, ModelConfig
+    from .train import measure_risk_levels
+
+    ckpt = torch.load(output_dir / "model.pt", weights_only=True)
+    metrics = json.loads((output_dir / "metrics.json").read_text())
+    cfg = metrics["config"]
+    data = load_data(cfg["data"], n_qubits=int(cfg["model"]["n_qubits"]), seed=int(cfg["train"]["seed"]))
+    mean = torch.tensor(data.scaler.mean_, dtype=torch.float32)
+    if not torch.allclose(mean, ckpt["preprocessing"]["scaler_mean"], rtol=1e-3, atol=1e-3):
+        raise ValueError("the data split differs from the one this model was trained on")
+    model = HybridQNN(ModelConfig(**ckpt["config"]))
+    model.load_state_dict(ckpt["state_dict"])
+    ckpt["risk_levels"], metrics["risk_levels"] = measure_risk_levels(model, data)
+    ckpt["metrics"] = {**ckpt["metrics"], "risk_levels": metrics["risk_levels"]}
+    torch.save(ckpt, output_dir / "model.pt")
+    (output_dir / "metrics.json").write_text(json.dumps(metrics, indent=2))
+    return metrics["risk_levels"]
+
+
+def update_risk_levels(repo_id: str, token: str, output_dir: Path) -> str:
+    """Add measured risk levels to an already published model."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    published = HfApi(token=token).list_repo_files(repo_id)
+    for name in ("model.pt", "config.json", "metrics.json", "baselines.json"):
+        if name in published:
+            hf_hub_download(repo_id, name, token=token, local_dir=output_dir)
+    print("risk levels:", json.dumps(add_risk_levels(output_dir)))
+    return push(output_dir, repo_id, token)
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Push QuantumWallop to Hugging Face Hub")
     parser.add_argument("--output_dir", default="outputs")
     parser.add_argument("--private", action="store_true")
     parser.add_argument("--license_only", action="store_true",
                         help="only put the current license on the published model")
+    parser.add_argument("--risk_levels_only", action="store_true",
+                        help="only measure the risk levels of the published model and add them")
     args = parser.parse_args(argv)
     token, repo_id = os.environ.get("HF_TOKEN"), os.environ.get("HF_REPO_ID")
     if not token or not repo_id:
         raise SystemExit("Set HF_TOKEN and HF_REPO_ID environment variables first.")
     if args.license_only:
         print("License updated:", update_license(repo_id, token))
+        return
+    if args.risk_levels_only:
+        print("Risk levels added:", update_risk_levels(repo_id, token, Path(args.output_dir)))
         return
     print("Uploaded:", push(Path(args.output_dir), repo_id, token, args.private))
 
