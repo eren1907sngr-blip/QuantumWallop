@@ -48,6 +48,12 @@ def test_mcp_page_copies_this_servers_address() -> None:
     assert page.count("<span data-address>") == 2 and "not financial advice" in page
 
 
+def test_mascot_page_has_its_three_moods() -> None:
+    page = ui.mascot_page()
+    for text in ("Meet the mascot", "Ready", "Thinking", "On alert", "pose big ready"):
+        assert text in page
+
+
 def test_every_page_is_in_the_menu() -> None:
     script = (ui.ASSETS / "app" / "app.js").read_text()
     for key, label, _ in ui.PAGES:

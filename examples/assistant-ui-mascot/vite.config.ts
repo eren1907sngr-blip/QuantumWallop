@@ -9,5 +9,5 @@ const proxy = {
   "/api": { target, changeOrigin: true, ...(key && { headers: { "X-API-Key": key } }) },
 };
 
-// Relative asset paths let the build be served from any folder, such as /mascot/ on the QuantumWallop server.
+// Relative asset paths let the build be served from any folder, such as /chat/ on your server.
 export default defineConfig({ base: "./", plugins: [react()], server: { proxy }, preview: { proxy } });

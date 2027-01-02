@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from src.api import build_api, mount_mascot_chat, mount_mascot_pet, serve_touch_icon
+from src.api import build_api, mount_mascot_pet, redirect_mascot, serve_touch_icon
 from src.app_core import _from_checkpoint
 from src.scoring import raw_feature_names, risk_level, score_frame, score_rows
 
@@ -145,16 +145,12 @@ def test_chat_api(lm, monkeypatch) -> None:
     assert client.post("/api/chat", json={"message": "hi"}).status_code == 401
 
 
-def test_mascot_chat_page(lm, monkeypatch) -> None:
-    folder = Path(__file__).parents[1] / "assets" / "mascot-chat"
-    for name in ("APP_PASSWORD", "API_KEY"):
-        monkeypatch.delenv(name, raising=False)
+def test_old_mascot_chat_opens_the_mascot_page(lm) -> None:
     api = build_api({"card": lm})
-    assert mount_mascot_chat(api, folder)
-    page = TestClient(api).get("/mascot")  # follows the redirect
-    assert page.status_code == 200 and page.url.path == "/mascot/" and "QuantumWallop" in page.text
-    monkeypatch.setenv("APP_PASSWORD", "s3cret")
-    assert not mount_mascot_chat(build_api({"card": lm}), folder)
+    redirect_mascot(api)
+    for path in ("/mascot", "/mascot/"):
+        answer = TestClient(api).get(path, follow_redirects=False)
+        assert answer.status_code == 307 and answer.headers["location"] == "/#mascot"
 
 
 def test_mascot_pet_page_and_touch_icon(lm) -> None:

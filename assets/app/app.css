@@ -40,13 +40,14 @@ button:active{transform:scale(.985)}
 #menu .brand svg{display:block;width:72px;height:72px;margin:0 auto 6px;fill:#fff;stroke:var(--teal);stroke-width:1.9}
 #menu .brand g{fill:none}
 #menu .brand circle{stroke:#04363b;stroke-width:0}
+#menu .brand b span{color:var(--teal)}
 #menu .brand b{font-size:25px;line-height:32px;font-weight:700;letter-spacing:-.01em}
 #menu nav{display:grid;gap:6px;padding:0 16px}
 #menu nav a,#menu .links a{display:flex;align-items:center;gap:20px;height:48px;padding:0 18px;border-radius:10px;font-size:18px}
 #menu nav a:hover{background:rgb(255 255 255/.09)}
 html[data-page=chat] #menu [data-page=chat],html[data-page=score] #menu [data-page=score],html[data-page=pilot] #menu [data-page=pilot],
 html[data-page=leaderboard] #menu [data-page=leaderboard],html[data-page=api] #menu [data-page=api],
-html[data-page=mcp] #menu [data-page=mcp]{background:var(--teal);color:var(--ink)!important;font-weight:700}
+html[data-page=mcp] #menu [data-page=mcp],html[data-page=mascot] #menu [data-page=mascot]{background:var(--teal);color:var(--ink)!important;font-weight:700}
 #menu .links{position:absolute;z-index:1;inset:auto 24px 20px;padding-top:12px;border-top:1px solid rgb(18 232 210/.35)}
 #menu .links a{height:38px;padding:0 10px;font-size:16px;gap:18px}
 #menu .links a:hover{text-decoration:underline;text-underline-offset:4px}
@@ -62,7 +63,7 @@ html[data-page=mcp] #menu [data-page=mcp]{background:var(--teal);color:var(--ink
 /* ---------------------------------------------------------------- pages */
 .gradio-container .page{display:none;box-sizing:border-box;max-width:calc(var(--side) + 1240px);min-height:100dvh;padding:36px 40px 24px calc(var(--side) + 40px)}
 html[data-page=chat] #page-chat,html[data-page=score] #page-score,html[data-page=pilot] #page-pilot,
-html[data-page=leaderboard] #page-leaderboard,html[data-page=api] #page-api,html[data-page=mcp] #page-mcp{display:flex}
+html[data-page=leaderboard] #page-leaderboard,html[data-page=api] #page-api,html[data-page=mcp] #page-mcp,html[data-page=mascot] #page-mascot{display:flex}
 .page p{font-size:16px;line-height:24px}
 .page h1,.page h2,.page h3,.page p{margin:0;color:inherit}
 .page h1{font-size:clamp(32px,3.1vw,44px);line-height:1.12;font-weight:800;letter-spacing:-.022em}
@@ -273,7 +274,23 @@ html[data-page=leaderboard] #page-leaderboard,html[data-page=api] #page-api,html
 #page-mcp .tools h3{font-size:22px;line-height:28px}
 #page-mcp .tools p{font-size:16px;line-height:24px}
 
+/* ---------------------------------------------------------------- mascot */
+.pose{--z:3;display:block;width:calc(84px*var(--z));height:calc(76px*var(--z));margin:0 auto;background:url(poses.png) 0 calc(var(--row,0)*-76px*var(--z))/calc(1344px*var(--z)) auto;image-rendering:pixelated;animation:pose 1.92s steps(16) infinite}
+.pose.big{--z:5;margin-top:-22px}
+.pose.thinking{--row:1}.pose.alert{--row:2}
+@keyframes pose{to{background-position-x:calc(-1344px*var(--z))}}
+.meet{text-align:center;color:#033f45}
+.page .meet h1{display:flex;align-items:center;justify-content:center;gap:28px;font-size:clamp(34px,5vw,68px)}
+.meet h1 svg{width:42px;height:auto;flex:none;fill:var(--teal);shape-rendering:crispEdges;transform:scaleX(-1)}
+.meet h1 svg:last-child{transform:none}
+.page .meet h2{margin-top:10px;font-size:clamp(23px,2.9vw,38px);color:var(--ink)}
+.gradio-container .meet ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:1120px;margin:28px auto 0;padding:0;list-style:none}
+.gradio-container .meet li{margin:0;padding:0}
+.page .meet h3{display:inline-block;margin:14px 0 8px;padding:7px 26px;border-radius:24px;background:var(--teal);color:var(--ink);font-size:23px;line-height:30px;font-weight:700}
+.page .meet p{font-size:19px;line-height:26px;color:var(--ink)}
+
 /* ---------------------------------------------------------------- smaller screens */
+@media(min-width:861px) and (max-height:900px){.pose.big{--z:4;margin-top:-16px}.gradio-container .meet ul{margin-top:12px}.page .meet h1{font-size:clamp(34px,4.4vw,58px)}}
 @media(max-width:1240px){
   :root,.gradio-container{--side:232px}
   .gradio-container .page{padding-right:28px;padding-left:calc(var(--side) + 28px)}
@@ -293,7 +310,7 @@ html[data-page=leaderboard] #page-leaderboard,html[data-page=api] #page-api,html
 @media(max-width:860px){
   #menu{inset:auto 0 0;width:auto;height:calc(60px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);overflow:hidden;background:var(--night)}
   #menu .brand,#menu .links{display:none}
-  #menu nav{grid-template-columns:repeat(6,auto);gap:1px;padding:5px 4px}
+  #menu nav{grid-template-columns:repeat(7,auto);gap:0;padding:5px 3px}
   #menu nav a{flex-direction:column;justify-content:center;gap:2px;height:50px;padding:0;border-radius:8px;font-size:11.5px;line-height:14px}
   #menu nav .i{width:21px;height:21px}
   .gradio-container .page{min-height:0;padding:20px 16px calc(80px + env(safe-area-inset-bottom));gap:16px!important}
@@ -351,6 +368,15 @@ html[data-page=leaderboard] #page-leaderboard,html[data-page=api] #page-api,html
   .tools{grid-template-columns:minmax(0,1fr);gap:12px}
   .tools .card{flex-direction:row;gap:16px}
 }
+@media(max-width:860px){
+  .page .meet h1{gap:12px;font-size:clamp(28px,8.6vw,44px);white-space:nowrap}.meet h1 svg{width:clamp(18px,6vw,32px)}
+  .pose.big{--z:3;margin-top:-6px}
+  .gradio-container .meet ul{grid-template-columns:minmax(0,1fr);max-width:420px;gap:10px;margin-top:10px}
+  .gradio-container .meet li{display:grid;grid-template-columns:168px minmax(0,1fr);column-gap:14px;text-align:left}
+  .meet li .pose{--z:2;grid-row:1/3;margin:0}
+  .page .meet h3{align-self:end;justify-self:start;margin:0 0 6px;padding:4px 16px;font-size:18px;line-height:26px;white-space:nowrap}
+  .page .meet p{font-size:17px;line-height:23px}
+}
 @keyframes connect-phone{to{background-position-x:-3520px}}
 @keyframes wave-phone{to{background-position-x:-1408px}}
-@media(prefers-reduced-motion:reduce){.mascot,.connect{animation:none}button{transition:none}}
+@media(prefers-reduced-motion:reduce){.mascot,.connect,.pose{animation:none}button{transition:none}}

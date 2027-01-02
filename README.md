@@ -503,7 +503,8 @@ gradient boosting stayed well ahead of both. Numbers and limits are in the examp
 
 [`examples/assistant-ui-mascot`](examples/assistant-ui-mascot) is a chat built on
 [assistant-ui](https://github.com/assistant-ui/assistant-ui). The mascot scans while the model works, raises an alarm
-on high risk and celebrates on low risk. Try it at https://app.quantumwallop.atmaca.company/mascot/.
+on high risk and celebrates on low risk. It runs from its folder; the app's own
+[Mascot page](https://app.quantumwallop.atmaca.company/#mascot) introduces the character.
 
 The mascot also lives on a phone: open https://app.quantumwallop.atmaca.company/pet/ and add it to the Home Screen. It gets its
 own icon, opens full screen and works offline. It walks around, yawns and falls

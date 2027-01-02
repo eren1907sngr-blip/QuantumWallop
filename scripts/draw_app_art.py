@@ -283,6 +283,128 @@ def tools() -> Image.Image:
     return im
 
 
+POSE_W, POSE_H = 84, 76
+POSES = ("ready", "thinking", "alert")
+BODY = {"ready": (TEAL, SHADE, DEEP, LIGHT), "alert": ("#ff5f63", "#e0454f", "#b93242", "#ffd3d3")}
+YELLOW, LINE, LIMB_SHADE = "#f8ca28", "#065a62", "#d5e6e6"
+
+
+def pose(name: str, f: int) -> Image.Image:
+    """One frame of the Mascot page: the atom with its cap, ready, thinking or on alert."""
+    im = Image.new("RGBA", (POSE_W, POSE_H))
+    on = f % 8 < 5
+    cx, cy, ground = 42, 43 + (name != "alert" and f % 8 in (2, 3, 4)), 73
+    base, shade, deep, light = BODY.get(name, BODY["ready"])
+
+    d = ImageDraw.Draw(im)
+    for tilt in (math.radians(29), math.radians(-29)):  # two orbits, seen as four loops
+        points = []
+        for i in range(1440):
+            t = i * math.pi / 720
+            x, y = 39 * math.cos(t), 11.5 * math.sin(t)
+            p = (round(cx + x * math.cos(tilt) - y * math.sin(tilt)), round(43 + x * math.sin(tilt) + y * math.cos(tilt)))
+            if not points or p != points[-1]:
+                points.append(p)
+        for x, y in points:
+            d.rectangle((x, y, x, y + 1), fill=LINE)
+
+    def part() -> tuple[Image.Image, ImageDraw.ImageDraw]:
+        layer = Image.new("RGBA", im.size)
+        return layer, ImageDraw.Draw(layer)
+
+    legs, q = part()
+    for side in (-1, 1):
+        x = cx + side * 8
+        q.rectangle((x - 2, cy + 12, x + 2, ground - 1), fill=WHITE)
+        q.rectangle((min(x - 2, x + side * 7), ground - 4, max(x + 2, x + side * 7), ground - 1), fill=WHITE)
+        q.line((x + 2, cy + 12, x + 2, ground - 6), fill=LIMB_SHADE)
+    im.alpha_composite(outlined(legs))
+
+    def arm(points: list[tuple[int, int]], fist: bool = True) -> None:
+        layer, q = part()
+        q.line(points, fill=WHITE, width=3, joint="curve")
+        if fist:
+            x, y = points[-1]
+            q.rectangle((x - 2, y - 3, x + 2, y + 2), fill=WHITE)
+            q.rectangle((x - 3, y - 2, x + 3, y + 1), fill=WHITE)
+            q.line((x - 1, y + 2, x + 1, y + 2), fill=LIMB_SHADE)
+        im.alpha_composite(outlined(layer))
+
+    if name != "thinking":  # both hands up, waving
+        sway = (0, 1, 1, 0, 0, -1, -1, 0)[f % 8] if name == "ready" else (0 if on else 2)
+        for side in (-1, 1):
+            arm([(cx + side * 12, cy + 6), (cx + side * 20, cy + 1), (cx + side * 24, cy - 6),
+                 (cx + side * (25 + (sway if name == "ready" else 0)), cy - 12 + (sway if name == "alert" else 0))])
+    else:
+        arm([(cx + 14, cy + 2), (cx + 21, cy + 8), (cx + 20, cy + 14)])
+
+    cap, q = part()
+    tone = (base, shade, light) if name != "alert" else (("#ff4f55", "#c9303f", "#ffd3d3") if on else ("#d93a48", "#a82838", "#ff9a9f"))
+    if name != "thinking":
+        q.rectangle((cx - 7, cy - 24, cx + 6, cy - 14), fill=tone[0])
+        q.rectangle((cx - 5, cy - 26, cx + 4, cy - 25), fill=tone[0])
+        q.rectangle((cx + 4, cy - 24, cx + 6, cy - 14), fill=tone[1])
+        q.rectangle((cx - 4, cy - 23, cx - 3, cy - 20), fill=tone[2])
+        q.rectangle((cx - 2, cy - 23, cx - 2, cy - 22), fill=tone[2])
+        im.alpha_composite(outlined(cap))
+
+    ball, q = part()
+    for y in range(-17, 18):
+        for x in range(-16, 17):
+            if (x / 16.3) ** 2 + (y / 17.3) ** 2 <= 1:
+                r = math.hypot(x + 3, (y + 4) * .95)
+                q.point((cx + x, cy + y), fill=base if r < 14.5 else shade if r < 18 else deep)
+    im.alpha_composite(outlined(ball))
+    d = ImageDraw.Draw(im)
+    for k in range(4):
+        d.rectangle((cx - 10 + k, cy - 9 - k, cx - 9 + k, cy - 9 - k), fill=light)
+    if name == "alert":  # the siren's metal ring
+        d.rectangle((cx - 9, cy - 18, cx + 8, cy - 15), fill=INK)
+        d.rectangle((cx - 8, cy - 17, cx + 7, cy - 16), fill="#b9c6c8")
+    elif name == "ready":
+        d.line((cx - 7, cy - 17, cx + 6, cy - 17), fill=INK)
+
+    blink = f == 13 and name != "alert"
+    look = {"ready": (2, 2), "alert": (2, 2), "thinking": (3, 0) if f < 10 else (0, 0)}[name]
+    for x in (cx - 11, cx + 4):
+        if blink:
+            d.rectangle((x, cy - 3, x + 6, cy - 2), fill=INK)
+            continue
+        d.rectangle((x, cy - 6, x + 6, cy), fill=WHITE)
+        d.rectangle((x + look[0], cy - 6 + look[1], x + look[0] + 2, cy - 4 + look[1]), fill=INK)
+    if name == "ready":
+        d.rectangle((cx - 6, cy + 4, cx + 5, cy + 6), fill=INK)
+        d.rectangle((cx - 5, cy + 7, cx + 4, cy + 8), fill=INK)
+        d.rectangle((cx - 3, cy + 9, cx + 2, cy + 9), fill=INK)
+        d.rectangle((cx - 2, cy + 7, cx + 2, cy + 8), fill="#f4666f")
+    elif name == "alert":
+        d.rectangle((cx - 2, cy + 4, cx + 1, cy + 9), fill=INK)
+        d.rectangle((cx - 3, cy + 5, cx + 2, cy + 8), fill=INK)
+    else:
+        d.rectangle((cx - 1, cy + 5, cx + 1, cy + 6), fill=INK)
+        tap = f % 8 in (4, 5)
+        arm([(cx - 13, cy + 5), (cx - 17, cy + 12), (cx - 11, cy + 14)], fist=False)
+        arm([(cx - 11, cy + 14), (cx - 6, cy + 10 + tap)])
+        d = ImageDraw.Draw(im)
+        mark = ("011110", "110011", "000011", "000110", "001100", "001100", "000000", "001100", "001100")
+        for j, row in enumerate(mark):
+            for i, bit in enumerate(row):
+                if bit == "1":
+                    top = 3 + j * 2 - (f % 16 >= 8)
+                    d.rectangle((cx - 6 + i * 2, top, cx - 5 + i * 2, top + 1), fill=LINE)
+    if name != "thinking" and on:
+        for side in (-1, 1):
+            for points in (((11, 25), (15, 31)), ((14, 22), (21, 25))):
+                (x0, y0), (x1, y1) = points
+                d.line((cx + side * x0, cy - y0, cx + side * x1, cy - y1), fill=YELLOW, width=2)
+    if name == "alert":
+        up = 0 if on else 1
+        for x in (1, 80):
+            d.rectangle((x, 24 + up, x + 2, 34 + up), fill=YELLOW)
+            d.rectangle((x, 37 + up, x + 2, 39 + up), fill=YELLOW)
+    return im
+
+
 def main() -> None:
     """Write the files."""
     OUT.mkdir(parents=True, exist_ok=True)
@@ -292,7 +414,12 @@ def main() -> None:
     joined = Image.new("RGBA", (220 * FRAMES, 88))
     for f in range(FRAMES):
         joined.paste(connect(f), (220 * f, 0))
-    for name, im in (("hello", strip), ("csv", csv_icon()), ("terminal", terminal()), ("connect", joined), ("tools", tools())):
+    poses = Image.new("RGBA", (POSE_W * FRAMES, POSE_H * len(POSES)))
+    for row, name in enumerate(POSES):
+        for f in range(FRAMES):
+            poses.paste(pose(name, f), (POSE_W * f, POSE_H * row))
+    for name, im in (("hello", strip), ("csv", csv_icon()), ("terminal", terminal()), ("connect", joined), ("tools", tools()),
+                     ("poses", poses)):
         im.quantize(64).save(OUT / f"{name}.png", optimize=True)
 
 

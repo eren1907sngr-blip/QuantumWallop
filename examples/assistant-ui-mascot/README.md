@@ -30,12 +30,9 @@ QUANTUMWALLOP_URL=http://localhost:7860 npm run dev
 If that server sets `API_KEY`, pass the same value as `QUANTUMWALLOP_API_KEY`. The dev server adds it to requests, so it
 does not reach the browser.
 
-## The copy on the QuantumWallop server
+## Host a build
 
-The server also serves this chat at `/mascot/`, from the build committed in `assets/mascot-chat/` (its host installs
-Python packages only). After changing the chat, run `npm run build:server` and commit the result; CI fails if the two
-differ. The page is off when the server sets `APP_PASSWORD` or `API_KEY`, because it has no login. To host a build
-anywhere else, put a proxy from `/api` to a QuantumWallop server in front of it.
+`npm run build` writes `dist/`. Put a proxy from `/api` to a QuantumWallop server in front of it.
 
 ## Use the mascot in your own assistant-ui app
 
