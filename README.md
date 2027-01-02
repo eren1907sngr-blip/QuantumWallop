@@ -175,6 +175,11 @@ r = requests.post(f"{URL}/api/score", json={"model": "card", "transactions": [tx
 print(r.json()["results"][0])   # {"fraud_probability": ..., "risk": ..., "drivers": [...]}
 ```
 
+`risk` is `high`, `elevated` or `low`. Fraud is rare, so a score of 0.05 can already be among the riskiest 5%; the levels
+therefore start where past transactions say they should, measured on validation data when the model is trained:
+`elevated` is the riskiest 5% (more where fraud is more common) and never starts later than 0.4. `/api/models` lists the
+exact `risk_cutoffs`. About one card fraud in ten still looks like a normal payment to the model and is rated `low`.
+
 Transactions can be lists of raw values (in the order `/api/models` gives) or `{feature: value}` objects.
 Set `API_KEY` on the server to require an `X-API-Key` header. Run locally with `python app.py` or
 `uvicorn app:app`.

@@ -158,6 +158,7 @@ def build_mcp(models: dict[str, LoadedModel], allow_files: bool = False) -> MCPS
             test = lm.metrics.get("test", {}) if isinstance(lm.metrics, dict) else {}
             out[key] = {"label": lm.label, "source": lm.source, "n_qubits": cfg.n_qubits, "n_layers": cfg.n_layers,
                         "n_features": len(names), "features": names if include_features else [*names[:3], "..."],
+                        "risk_cutoffs": dict(zip(("high", "elevated"), lm.cutoffs, strict=True)),
                         "test_metrics": {k: test[k] for k in ("roc_auc", "pr_auc", "fraud_caught_at_alert_rate")
                                          if k in test}}
         return _clean({"models": out, "disclaimer": DISCLAIMER})
@@ -198,9 +199,10 @@ def build_mcp(models: dict[str, LoadedModel], allow_files: bool = False) -> MCPS
     ) -> dict[str, Any]:
         """Score transactions that already have the columns of a published model, riskiest first.
 
-        Returns counts per risk level and, per row, fraud_probability, risk (high >= 0.7, elevated >= 0.4, low)
-        and the columns that moved the score most. `row` is the 0-based position in the input. For data with other
-        columns, use quantumwallop_rank_transactions.
+        Returns counts per risk level and, per row, fraud_probability, risk (high, elevated or low)
+        and the columns that moved the score most. The score from which a
+        row is high or elevated differs per model: risk_cutoffs in quantumwallop_list_models. `row` is the 0-based
+        position in the input. For data with other columns, use quantumwallop_rank_transactions.
         """
         lm = pick(model)
         if bool(transactions) == bool(csv):

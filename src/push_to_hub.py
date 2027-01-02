@@ -77,6 +77,18 @@ def _alert_rate_section(test: dict[str, Any], baselines: dict[str, Any] | None) 
             + header + "\n|---|" + "---|" * len(rates) + "\n" + "\n".join(rows) + "\n")
 
 
+def _risk_level_section(metrics: dict[str, Any]) -> str:
+    """Where the app's risk levels start, and how they hold on the test split (empty for older runs)."""
+    levels = metrics.get("risk_levels")
+    if not levels:
+        return ""
+    rows = [f"| {name} | {v['cutoff']:.4f} | {v['test_share']:.1%} | {v['test_fraud_caught']:.1%} |"
+            for name, v in levels.items()]
+    return ("\nRisk levels start at scores measured on the validation split:\n\n"
+            "| Risk level | From score | Test transactions at or above | Test fraud at or above |\n|---|---|---|---|\n"
+            + "\n".join(rows) + "\n")
+
+
 def render_model_card(repo_id: str, config: dict[str, Any], metrics: dict[str, Any],
                       baselines: dict[str, dict[str, float]] | None = None) -> str:
     """Build the Hugging Face model card (README.md) from training outputs."""
@@ -136,7 +148,7 @@ Classical models trained on exactly the same split, for an honest comparison:
 |---|---|---|
 | HybridQNN (quantum) | {_fmt(test.get('roc_auc', '-'))} | {_fmt(test.get('pr_auc', '-'))} |
 {baseline_rows}
-{_alert_rate_section(test, baselines)}
+{_alert_rate_section(test, baselines)}{_risk_level_section(metrics)}
 ## Usage
 
 ```python

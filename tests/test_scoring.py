@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -11,7 +12,8 @@ from fastapi.testclient import TestClient
 
 from src.api import build_api, mount_mascot_pet, redirect_mascot, serve_touch_icon
 from src.app_core import _from_checkpoint
-from src.scoring import raw_feature_names, risk_level, score_frame, score_rows
+from src.metrics import risk_cutoffs
+from src.scoring import raw_feature_names, score_frame, score_rows
 
 
 @pytest.fixture(scope="module")
@@ -32,13 +34,30 @@ def test_score_rows(lm) -> None:
     res = score_rows(lm, rows)
     assert len(res) == 7
     for r in res:
-        assert 0 <= r["fraud_probability"] <= 1 and r["risk"] == risk_level(r["fraud_probability"])
+        assert 0 <= r["fraud_probability"] <= 1 and r["risk"] == lm.risk(r["fraud_probability"])
         assert len(r["drivers"]) == 3 and r["drivers"][0]["feature"] in lm.feature_names
     # Batch scores equal one-by-one scores (rows are independent).
     single = score_rows(lm, rows[3])[0]["fraud_probability"]
     assert abs(single - res[3]["fraud_probability"]) < 1e-5
     with pytest.raises(ValueError):
         score_rows(lm, rows[:, :-1])
+
+
+def test_risk_levels_come_from_validation_scores(lm) -> None:
+    y = np.zeros(1000, dtype=int)
+    y[:4] = 1
+    probs = np.linspace(0.3, 0, 1000)  # every score is far below 0.7, the old fixed cut-off
+    levels = risk_cutoffs(y, probs)
+    assert [(probs >= v["cutoff"]).sum() for v in levels.values()] == [5, 50]  # 0.5% and 5%
+    assert levels["high"]["fraud_caught"] == 1
+    assert risk_cutoffs(y, 0.6 + probs)["elevated"]["cutoff"] == 0.4  # never stricter than the plain reading
+    often = risk_cutoffs(np.arange(1000) % 5 == 0, probs)  # 20% fraud: the shares grow with it
+    assert np.isclose(often["high"]["share"], 0.1) and np.isclose(often["elevated"]["share"], 0.3)
+
+    high, elevated = lm.cutoffs
+    assert high >= elevated and lm.risk_levels["high"]["cutoff"] == high
+    assert [lm.risk(p) for p in (high, elevated, elevated - 1e-6)][1:] == ["elevated" if high > elevated else "high", "low"]
+    assert replace(lm, risk_levels={}).cutoffs == (0.7, 0.4)  # models published before this
 
 
 def test_score_frame(lm) -> None:
