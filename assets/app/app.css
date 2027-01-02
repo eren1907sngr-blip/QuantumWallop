@@ -281,8 +281,8 @@ html[data-page=leaderboard] #page-leaderboard,html[data-page=api] #page-api{disp
   .hello>div{padding:4px 0 4px 14px;border-left-width:4px}
   .page .hello h2{font-size:22px}.page .hello p{font-size:16px}
   .chips{gap:10px!important}
-  .page .chips button{gap:8px;min-height:46px!important;padding:0 8px;font-size:13.5px;white-space:nowrap}
-  .page .chips button::before{padding:6px 7px}
+  .page .chips button{gap:7px;min-height:46px!important;padding:0 7px;font-size:12.5px;white-space:nowrap}
+  .page .chips button::before{padding:6px 5px}
   .note{align-items:flex-start;gap:12px;padding:12px 14px;font-size:15px}.note span{padding-left:12px}
   .ask{gap:10px!important}
   #message input,#message textarea{height:52px!important;padding:12px 12px 12px 48px;font-size:16px;background-position:14px 50%;background-size:23px}
