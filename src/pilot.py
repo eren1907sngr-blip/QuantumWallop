@@ -25,7 +25,7 @@ import numpy as np
 import pandas as pd
 import torch
 from scipy.stats import rankdata
-from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.model_selection import train_test_split
@@ -33,6 +33,7 @@ from sklearn.preprocessing import StandardScaler
 from torch import nn
 
 from .adam import Adam
+from .customer_history import CustomerColumns, history_features, hour_features, seconds
 from .metrics import rate_label
 from .model import HybridQNN, ModelConfig
 from .text_columns import TextEncoder
@@ -44,8 +45,9 @@ TIME_CANDIDATES = ("timestamp", "time", "date", "datetime", "created_at", "time_
 #: Column names tried when the caller does not name the transaction amount column.
 AMOUNT_CANDIDATES = ("amount", "transaction_amount", "transactionamt", "amt", "amount_usd", "usd_amount", "total_amount")
 BOOSTING_NAME = "Gradient boosting (classical)"
-#: The QNN ensemble and gradient boosting used together (see ``combine_scores``).
-COMBINED_NAME = "Combined (quantum + gradient boosting)"
+FOREST_NAME = "Random forest (classical)"
+#: The QNN ensemble, gradient boosting and the random forest used together (see ``combine_scores``).
+COMBINED_NAME = "Combined (quantum + boosting + forest)"
 MAX_PILOT_ROWS = 50_000
 NO_FEATURES = ("No usable columns found. Add numbers (amounts, counts, scores...) or text whose values repeat "
                "(transaction type, country, card type...).")
@@ -210,13 +212,13 @@ def labelled_rows(df: pd.DataFrame, label: str) -> tuple[pd.DataFrame, np.ndarra
     return df, y, notes
 
 
-def numeric_features(df: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
-    """Usable numeric columns, and the names of the text / row-id columns left out."""
+def numeric_features(df: pd.DataFrame, not_numbers: list[str] | None = None) -> tuple[pd.DataFrame, list[str]]:
+    """Usable numeric columns, and the names of the text, row-id and ``not_numbers`` columns left out."""
     numeric: dict[str, pd.Series] = {}
     dropped: list[str] = []
     for c in df.columns:
         col = coerce_numeric(df[c])
-        if col is None or _is_identifier(c, df[c]):
+        if col is None or c in (not_numbers or []) or _is_identifier(c, df[c]):
             dropped.append(c)
             continue
         col = col.replace([np.inf, -np.inf], np.nan).clip(-1e12, 1e12)
@@ -260,8 +262,8 @@ def prepare_split(df: pd.DataFrame, label_column: str | None = None, time_column
             auto_time_note = f"Column '{tcol}' isn't a date or number, so the split is random."
             tcol = None
     df, y_all, label_notes = labelled_rows(df, label)
-    feats, dropped = numeric_features(df.drop(columns=[label] + ([tcol] if tcol else [])))
-    numeric, X_all = list(feats.columns), feats.to_numpy(dtype=float)
+    columns = CustomerColumns(df.drop(columns=[c for c in (label, tcol, acol) if c]))
+    feats, dropped = numeric_features(df.drop(columns=[label] + ([tcol] if tcol else [])), columns.not_numbers())
     notes = ([auto_time_note] if auto_time_note else []) + label_notes
 
     amounts = None
@@ -271,6 +273,11 @@ def prepare_split(df: pd.DataFrame, label_column: str | None = None, time_column
             amounts = parsed.replace([np.inf, -np.inf], np.nan).fillna(0.0).clip(0, 1e12).to_numpy()
         elif amount_column:
             raise PilotError(f"Amount column '{acol}' is not numeric.")
+    own = feats.shape[1]
+    times = seconds(df[tcol]) if tcol else None
+    if times is not None:  # compare each row with the same customer's earlier rows
+        feats = pd.concat([feats, hour_features(df[tcol]), history_features(df[columns.groups], times, amounts)], axis=1)
+    numeric, X_all = list(feats.columns), feats.to_numpy(dtype=float)
 
     if tcol:
         order = np.argsort(_sort_key(df[tcol]).to_numpy(), kind="stable")
@@ -287,13 +294,14 @@ def prepare_split(df: pd.DataFrame, label_column: str | None = None, time_column
         raise PilotError(f"Need at least {MIN_FRAUD_PER_SPLIT} fraud cases in both the earlier and later part "
                          f"(found {int(y_tr.sum())} and {int(y_te.sum())}).")
 
-    texts, encoder = df[text_candidates(df, dropped)], TextEncoder()
+    texts, encoder = df[[c for c in text_candidates(df, dropped) if c not in columns.not_text()]], TextEncoder()
     X_tr = np.hstack([X_all[tr], encoder.fit_transform(texts.iloc[tr], y_tr, seed)])
-    if not X_tr.shape[1]:
+    if not own and not encoder.columns:
         raise PilotError(NO_FEATURES)
     X_tr, X_te = impute_and_scale(X_tr, np.hstack([X_all[te], encoder.transform(texts.iloc[te])]))
-    dropped = [c for c in dropped if c not in encoder.columns]
-    notes += encoder.notes()
+    used = encoder.columns + (columns.groups if times is not None else [])
+    dropped = [c for c in dropped if c not in used]
+    notes += encoder.notes() + columns.notes(compared=times is not None)
     return PreparedSplit(X_tr, y_tr, X_te, y_te,
                          numeric + encoder.columns, dropped, split, len(df), notes, acol if amounts is not None else None,
                          amounts[te] if amounts is not None else None)
@@ -353,7 +361,7 @@ def run_pilot(df: pd.DataFrame, label_column: str | None = None, time_column: st
     data re-uploading by default: on Elliptic it beat the plain circuit (PR-AUC 0.63 vs 0.52 here).
     ``ensemble`` QNNs are trained and averaged (default 5): chosen on a validation period of Elliptic,
     where the average lifted PR-AUC from 0.68 (single QNN) to 0.92.
-    The report also shows both models as one list: ``combine_scores`` of the QNN and gradient boosting.
+    The report also shows both models as one list: ``combine_scores`` of the QNN, gradient boosting and a random forest.
     With an amount column (named, or found as "amount", "amt"...) the report also adds up the money.
     """
     t0 = time.time()
@@ -374,7 +382,7 @@ def build_result(s: PreparedSplit, scores: dict[str, np.ndarray], seconds: float
                          dropped_columns=s.dropped_columns, split=s.split, notes=list(s.notes))
     if s.amount_test is not None:
         result.amount_column, result.fraud_value = s.amount_column, float((s.amount_test * s.y_test).sum())
-    combined = combine_scores(next(iter(scores.values())), scores[BOOSTING_NAME])
+    combined = combine_scores(next(iter(scores.values())), scores[BOOSTING_NAME], scores[FOREST_NAME])
     for name, p in {**scores, COMBINED_NAME: combined}.items():
         result.models[name] = _evaluate(s.y_test, p)
         result.curves[name] = _catch_curve(s.y_test, p)
@@ -388,16 +396,19 @@ def classical_models(seed: int = 42) -> dict[str, Any]:
     """The classical models every pilot is compared with."""
     return {
         BOOSTING_NAME: HistGradientBoostingClassifier(
-            max_iter=300, learning_rate=0.1, class_weight="balanced", random_state=seed),
+            max_iter=200, learning_rate=0.05, max_leaf_nodes=15, min_samples_leaf=40, l2_regularization=5.0,
+            random_state=seed),
+        FOREST_NAME: RandomForestClassifier(
+            80, min_samples_leaf=2, max_samples=0.5, class_weight="balanced_subsample", random_state=seed),
         "Logistic regression (classical)": LogisticRegression(class_weight="balanced", max_iter=2000),
     }
 
 
 def combined_sentence(r: PilotResult) -> str:
-    """What the quantum model and gradient boosting catch as one review list."""
+    """What the quantum model, gradient boosting and the random forest catch as one review list."""
     m = r.models[COMBINED_NAME]["1%"]
     amount = f", {m['value'] / r.fraud_value:.0%} of the fraud amount" if r.fraud_value > 0 else ""
-    return (f"One review list built from both the quantum model and gradient boosting would have caught "
+    return (f"One review list built from the quantum model, gradient boosting and a random forest would have caught "
             f"{m['caught']} of {r.fraud_test:,}{amount}.")
 
 
@@ -441,7 +452,7 @@ def report_markdown(r: PilotResult) -> str:
         "PR-AUC summarises ranking quality over all thresholds (1.0 = perfect; random = the fraud rate).",
     ]
     if r.dropped_columns:
-        lines += ["", f"Columns not used (row IDs, or text with no usable link to fraud): {', '.join(r.dropped_columns[:10])}"
+        lines += ["", f"Columns not used (IDs, customer details, or text with no usable link to fraud): {', '.join(r.dropped_columns[:10])}"
                   + (" ..." if len(r.dropped_columns) > 10 else "") + "."]
     for note in r.notes:
         lines += ["", f"Note: {note}"]

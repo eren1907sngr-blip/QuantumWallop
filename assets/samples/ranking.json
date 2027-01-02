@@ -14,7 +14,9 @@
   "feature_9",
   "feature_10",
   "feature_11",
-  "amount"
+  "amount",
+  "time of day (sine)",
+  "time of day (cosine)"
  ],
  "notes": [
   "This is synthetic sample data, not real transactions; the models were trained on it ahead of time."

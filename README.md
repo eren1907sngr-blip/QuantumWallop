@@ -180,12 +180,12 @@ Set `API_KEY` on the server to require an `X-API-Key` header. Run locally with `
 `uvicorn app:app`.
 
 **Your own columns.** The published models only accept their own columns. To rank transactions from another system,
-send labelled history with them: the QNN ensemble and gradient boosting train on it and return one review order
+send labelled history with them: the QNN ensemble, gradient boosting and a random forest train on it and return one review order
 (`review_rank`, 1 = review first), in the "Your own columns" part of the Score CSV tab or over HTTP:
 
 ```python
 r = requests.post(f"{URL}/api/rank", json={"history": past, "transactions": new})  # lists of {column: value}
-print(r.json()["results"][0])   # {"review_rank": ..., "quantum_score": ..., "boosting_score": ...}
+print(r.json()["results"][0])   # {"review_rank": ..., "quantum_score": ..., "boosting_score": ..., "forest_score": ...}
 ```
 
 `history` needs a 0/1 label column and at least 10 fraud cases (up to 50,000 rows); `transactions` takes up to 5,000.
@@ -229,8 +229,9 @@ The **Pilot** tab answers a fraud team's first question before any integration: 
 have caught on our data?" Upload past transactions (up to 50,000 rows) with a 0/1 fraud
 label. Numbers and [repeating text](#text-columns) (transaction type, country, channel...) are both used. With a time column the models train on the earliest 70% and are tested on the latest 30%, as in
 production. The report shows how many known fraud cases land in the riskiest 1% and 5%, the share of
-alerts that were fraud, and PR-AUC, for the QNN, gradient boosting, logistic regression and a combined
-quantum + gradient boosting list on the same split. Nothing is stored. A chart shows how much fraud each model catches as the team
+alerts that were fraud, and PR-AUC, for the QNN, gradient boosting, a random forest, logistic regression and a
+combined list on the same split. Customer and card columns are used to compare each payment with the
+[customer's own history](#customer-history). Nothing is stored. A chart shows how much fraud each model catches as the team
 reviews more transactions, and the report downloads as a single web page you can forward or print to PDF.
 With an amount column it also adds up the money: how much of the total
 fraud amount sits in the riskiest 1%. No data at hand? **Real Bitcoin data** and **Real card payments** open the finished report on the public
@@ -254,6 +255,30 @@ On the public Elliptic data (46,564 transactions, time split, 21 s on CPU):
 At the 1% alert budget the quantum ensemble now ties gradient boosting at the ceiling: no model can do
 better there. Gradient boosting still ranks better deeper in the list (top 5%, PR-AUC).
 
+#### Customer history
+
+A single payment often looks normal; fraud shows when it is compared with what the same customer did before. When an
+export has a time column and a column that names a customer, card, account, device or merchant, each payment also gets:
+how many earlier payments that customer made, how recent they were, and how the amount compares with the customer's usual
+and highest amount (`src/customer_history.py`). Only earlier rows are used. Time of day is added when the times have one.
+
+Card numbers and zip codes are no longer read as quantities, and details that only tell customers apart (street, birth
+date, home coordinates) are left out. Before, the models learned by heart who had been defrauded once.
+
+Effect on two public **simulated** datasets that name their customers, the combined list, riskiest 1% reviewed. Settings
+were chosen on other customers than the ones counted here:
+
+| Fraud cases caught | Before | Now |
+|---|---|---|
+| Sparkov card payments, 6 groups of customers, 599 frauds in the test periods | 61 (10%) | **450 (75%)** |
+| BankSim payments, 4 groups of customers, 665 frauds (at most 600 fit in the top 1%) | 506 | **520** |
+
+Random forest or gradient boosting alone does about as well as the combined list here, and better on PR-AUC; the gain
+comes from the new signals, not from the quantum part. Simulated fraud is easier to spot than real fraud, so expect less
+on real data. The two real public datasets have no customer column: there the number caught in the top 1% did not change
+(96 of 108 on card payments, 140 of 140 on Elliptic), and PR-AUC of the combined list went from 0.734 to 0.795 and from
+0.741 to 0.746 by adding the forest and calmer boosting settings.
+
 #### Text columns
 
 Payment exports say a lot in words. Each text column becomes one number per row: the smoothed fraud rate its value
@@ -262,7 +287,7 @@ cannot reveal its own label. Columns whose values hardly repeat (names, card num
 like chance are left out and listed in the report. If one value is almost always fraud, such as `status = reversed`,
 the report warns that it may have been filled in after the fraud was found.
 
-Effect of using the `type` column on two public samples of PaySim, a **simulated** mobile-money log (about 100,000
+Effect of using the `type` column (measured in December 2026, when the combined list had no random forest) on two public samples of PaySim, a **simulated** mobile-money log (about 100,000
 rows each, time split, average of 4 seeds, riskiest 1% reviewed):
 
 | Fraud cases caught | [Sample A](https://huggingface.co/datasets/Lakshya3666/fraud-detection-eda) (of 80), numbers only | with text | [Sample B](https://huggingface.co/datasets/hamza08456098/FraudData) (of 71), numbers only | with text |
@@ -274,10 +299,10 @@ rows each, time split, average of 4 seeds, riskiest 1% reviewed):
 On this data gradient boosting alone is ahead of the combined list and far ahead of the QNN. On other small synthetic
 exports whose text says little about fraud, the results stay about the same.
 
-#### Combined list: quantum + gradient boosting
+#### Combined list: quantum + boosting + forest
 
-The report also merges the two rankings into one review list (geometric mean of each transaction's position
-in both lists, `src.pilot.combine_scores`). On the real card data (284,807 payments, time split) this closes
+The report also merges the rankings of the QNN, gradient boosting and a random forest into one review list (geometric mean of each transaction's position
+in every list, `src.pilot.combine_scores`). The numbers below are from December 2026, before the forest was added. On the real card data (284,807 payments, time split) this closes
 the gap in the **amount** of fraud caught. Average of 4 seeds, reviewing the riskiest 1% of the latest 30%:
 
 | Card payments, top 1% | Fraud cases caught (of 108) | Fraud amount caught | PR-AUC |

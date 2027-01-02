@@ -32,6 +32,7 @@ from .metrics import rate_label
 from .pilot import (
     BOOSTING_NAME,
     COMBINED_NAME,
+    FOREST_NAME,
     PILOT_RATES,
     PilotResult,
     PreparedSplit,
@@ -141,7 +142,8 @@ def benchmark_dataset(name: str, seed: int = 42) -> dict[str, Any]:
     rows = []
     done: dict[str, np.ndarray] = {}
     models = _models(seed)
-    models[COMBINED_NAME] = (True, lambda _: combine_scores(done[qnn_name(4, 5)], done[BOOSTING_NAME]))  # runs last
+    models[COMBINED_NAME] = (True, lambda _: combine_scores(
+        done[qnn_name(4, 5)], done[BOOSTING_NAME], done[FOREST_NAME]))  # runs last
     for model, (quantum, fn) in models.items():
         t0 = time.time()
         scores = done[model] = fn(s)

@@ -232,8 +232,8 @@ def build_mcp(models: dict[str, LoadedModel], allow_files: bool = False) -> MCPS
     ) -> dict[str, Any]:
         """Train on someone's own labelled history, then put their new transactions in review order.
 
-        Works with any columns (numbers and repeating text). Trains a quantum ensemble and gradient boosting, which
-        takes seconds to minutes, and trains again for every call and page, so ask for enough rows at once. Scores
+        Works with any columns (numbers and repeating text); a customer or card column plus a time column helps most. Trains a
+        quantum ensemble, gradient boosting and a random forest, which takes seconds to minutes, and trains again for every call and page, so ask for enough rows at once. Scores
         only compare rows of the same call; they are not fraud probabilities. `row` is the 0-based position in new_csv.
         """
         history, new = read_csv(history_csv, MAX_PILOT_ROWS, allow_files), read_csv(new_csv, MAX_ROWS, allow_files)

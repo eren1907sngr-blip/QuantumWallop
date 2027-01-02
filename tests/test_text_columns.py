@@ -54,14 +54,18 @@ def test_warns_about_columns_filled_in_after_the_fraud(export: pd.DataFrame) -> 
     assert enc.suspects == [("status", "reversed")] and "remove the column" in enc.notes()[0]
 
 
+#: Added when the time column holds clock times.
+HOURS = ("time of day (sine)", "time of day (cosine)")
+
+
 def test_pilot_uses_text_and_reports_the_rest(export: pd.DataFrame) -> None:
     r = run_pilot(export, epochs=1, ensemble=1)
-    assert r.features == ["amount", "type"] and r.dropped_columns == ["country", "customer"]
+    assert r.features == ["amount", *HOURS, "type"] and r.dropped_columns == ["country", "customer"]
     without = run_pilot(export.drop(columns="type"), epochs=1, ensemble=1)
     name = "Gradient boosting (classical)"
     assert r.models[name]["5%"]["caught"] > without.models[name]["5%"]["caught"]
     assert "Columns not used" in report_markdown(r) and "country, customer" in report_html(r)
-    assert run_pilot(export.drop(columns="amount"), epochs=1, ensemble=1).features == ["type"]  # text alone is enough
+    assert run_pilot(export.drop(columns="amount"), epochs=1, ensemble=1).features == [*HOURS, "type"]  # text alone is enough
     with pytest.raises(PilotError, match="No usable columns"):
         run_pilot(export[["date", "customer", "is_fraud"]])
 
@@ -69,7 +73,7 @@ def test_pilot_uses_text_and_reports_the_rest(export: pd.DataFrame) -> None:
 def test_ranking_uses_text(export: pd.DataFrame) -> None:
     new = export.iloc[2500:].drop(columns="is_fraud").rename(columns={"type": "Type "})
     r = rank_new(export.iloc[:2500], new, epochs=1, ensemble=1)
-    assert r.features == ["amount", "type"]
+    assert r.features == ["amount", "type", *HOURS]
     assert (r.table["Type "].head(25) == "transfer").mean() > 0.9
     no_type = rank_new(export.iloc[:2500], new.drop(columns="Type "), epochs=1, ensemble=1)
-    assert no_type.features == ["amount"]  # the new file lacks it, so it isn't learned from either
+    assert no_type.features == ["amount", *HOURS]  # the new file lacks it, so it isn't learned from either
