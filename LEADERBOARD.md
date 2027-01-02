@@ -1,6 +1,6 @@
 # QuantumWallop live leaderboard
 
-Updated **2027-01-02 13:50:46 UTC** from commit `d5316f6`. Every model trains on the earlier transactions and is tested on the later ones. Ranked by known fraud caught when reviewing the riskiest 1%, then PR-AUC.
+Updated **2027-01-02 14:07:01 UTC** from commit `8f9f352`. Every model trains on the earlier transactions and is tested on the later ones. Ranked by known fraud caught when reviewing the riskiest 1%, then PR-AUC.
 
 ## Bitcoin transactions (Elliptic, 46,564 labelled)
 
@@ -10,12 +10,12 @@ Updated **2027-01-02 13:50:46 UTC** from commit `d5316f6`. Every model trains on
 |---|---|---|---|---|---|
 | 1 | Gradient boosting (classical) | 140 (15.9%) | 100% | 67.1% | 0.751 |
 | 2 | Random forest (classical) | 140 (15.9%) | 100% | 67.7% | 0.749 |
-| 3 | **Combined (quantum + boosting + forest)** | 140 (15.9%) | 100% | 67.5% | 0.747 |
-| 4 | **QuantumWallop QNN (4 qubits, ensemble of 5, quantum)** | 140 (15.9%) | 100% | 59.6% | 0.678 |
+| 3 | **Combined (quantum + boosting + forest)** | 140 (15.9%) | 100% | 67.6% | 0.747 |
+| 4 | **QuantumWallop QNN (4 qubits, ensemble of 5, quantum)** | 140 (15.9%) | 100% | 59.3% | 0.679 |
 | 5 | XGBoost (classical) | 139 (15.8%) | 99% | 67.6% | 0.760 |
-| 6 | **QuantumWallop QNN (4 qubits, quantum)** | 115 (13.1%) | 82% | 52.0% | 0.526 |
+| 6 | **QuantumWallop QNN (4 qubits, quantum)** | 120 (13.7%) | 86% | 54.4% | 0.560 |
 | 7 | Small neural network, 8 hidden (classical) | 86 (9.8%) | 61% | 60.9% | 0.548 |
-| 8 | Logistic regression (classical) | 85 (9.7%) | 61% | 44.1% | 0.441 |
+| 8 | Logistic regression (classical) | 84 (9.6%) | 60% | 44.1% | 0.440 |
 
 ## Credit-card payments (European cardholders, 284,807)
 
@@ -24,12 +24,12 @@ Updated **2027-01-02 13:50:46 UTC** from commit `d5316f6`. Every model trains on
 | Rank | Model | Fraud caught (top 1%) | Fraud amount caught (top 1%) | Alerts that were fraud | Caught in top 5% | PR-AUC |
 |---|---|---|---|---|---|---|
 | 1 | Gradient boosting (classical) | 96 (88.9%) | 89.9% | 11% | 90.7% | 0.792 |
-| 2 | **Combined (quantum + boosting + forest)** | 95 (88.0%) | 85.5% | 11% | 90.7% | 0.795 |
+| 2 | **Combined (quantum + boosting + forest)** | 95 (88.0%) | 85.5% | 11% | 90.7% | 0.793 |
 | 3 | Random forest (classical) | 93 (86.1%) | 83.1% | 11% | 90.7% | 0.819 |
 | 4 | Logistic regression (classical) | 93 (86.1%) | 83.0% | 11% | 90.7% | 0.807 |
 | 5 | XGBoost (classical) | 93 (86.1%) | 87.3% | 11% | 90.7% | 0.805 |
 | 6 | Small neural network, 8 hidden (classical) | 93 (86.1%) | 83.0% | 11% | 90.7% | 0.759 |
-| 7 | **QuantumWallop QNN (4 qubits, ensemble of 5, quantum)** | 92 (85.2%) | 82.8% | 11% | 88.9% | 0.675 |
+| 7 | **QuantumWallop QNN (4 qubits, ensemble of 5, quantum)** | 92 (85.2%) | 82.8% | 11% | 89.8% | 0.681 |
 | 8 | **QuantumWallop QNN (4 qubits, quantum)** | 91 (84.3%) | 82.7% | 11% | 89.8% | 0.747 |
 
 ## Synthetic sample (20,000 rows)
