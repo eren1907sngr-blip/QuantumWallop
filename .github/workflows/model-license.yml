@@ -1,0 +1,28 @@
+# Puts the repository's LICENSE on the published Hugging Face models (model card header, license section and
+# LICENSE file). Weights and results stay as they are. Manual run only; needs the repository secret HF_TOKEN.
+name: Update license on Hugging Face
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  license:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install "huggingface_hub>=0.23"
+      - name: Update both models
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          BASE_REPO: ${{ vars.HF_REPO_ID || 'EroSngr1907/QuantumWallop' }}
+        run: |
+          for repo in "$BASE_REPO" "$BASE_REPO-Elliptic"; do
+            HF_REPO_ID="$repo" python -m src.push_to_hub --license_only
+          done

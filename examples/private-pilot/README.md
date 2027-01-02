@@ -8,6 +8,8 @@ it, and analysts get a normal `https://` address. Research demo, not financial a
 analyst's laptop --(encrypted, tailnet only)--> tailscale container --(localhost)--> quantumwallop container
 ```
 
+Using it for a company, a pilot included, needs written permission from Atmaca: see the [license](../../LICENSE).
+
 ## Start it
 
 You need Docker with Compose 2.24 or newer, and a Tailscale account.

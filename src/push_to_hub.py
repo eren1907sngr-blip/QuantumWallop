@@ -12,13 +12,17 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 from typing import Any
 
-from huggingface_hub import HfApi
+from huggingface_hub import HfApi, hf_hub_download
 
 GITHUB_URL = "https://github.com/eren1907sngr-blip/QuantumWallop"
 HOMEPAGE = "https://quantumwallop.atmaca.company"
+LICENSE_FILE = Path(__file__).resolve().parent.parent / "LICENSE"
+#: Model card fields for a license Hugging Face does not list.
+LICENSE_FIELDS = "license: other\nlicense_name: atmaca-protected-software-license-2.0\nlicense_link: LICENSE"
 
 
 def _source_detail(data_cfg: dict[str, Any]) -> str:
@@ -80,7 +84,7 @@ def render_model_card(repo_id: str, config: dict[str, Any], metrics: dict[str, A
     baseline_rows = _baseline_rows(baselines) or NO_BASELINES_ROW
     data_cfg = metrics.get("config", {}).get("data", {})
     return f"""---
-license: mit
+{LICENSE_FIELDS}
 library_name: pytorch
 tags:
   - quantum-machine-learning
@@ -146,6 +150,11 @@ model.load_state_dict(ckpt["state_dict"])
 # Apply ckpt["preprocessing"] (scaler mean/scale, then PCA) to raw features before inference.
 ```
 
+## License
+
+Atmaca Protected Software License 2.0 (see `LICENSE`): free for non-commercial personal, educational, evaluation and
+research use. Commercial use needs written permission from [Atmaca](https://atmaca.company).
+
 ## Disclaimer
 
 Research and educational use only. This model is a simulated quantum ML experiment, not a
@@ -170,6 +179,30 @@ def push(output_dir: Path, repo_id: str, token: str, private: bool = False) -> s
     api.upload_folder(repo_id=repo_id, folder_path=str(output_dir),
                       allow_patterns=["model.pt", "config.json", "metrics.json", "baselines.json", "README.md"],
                       commit_message="Upload QuantumWallop weights and model card")
+    api.upload_file(repo_id=repo_id, path_or_fileobj=str(LICENSE_FILE), path_in_repo="LICENSE",
+                    commit_message="Add the license")
+    return f"https://huggingface.co/{repo_id}"
+
+
+def relicense_card(card: str) -> str:
+    """Return a published model card with the current license in its header and a license section; the rest stays."""
+    head, body = re.fullmatch(r"---\n(.*?\n)---\n(.*)", card, flags=re.S).groups()
+    fields = [line for line in head.splitlines() if not re.match(r"license(_name|_link)?:", line)]
+    if "## License\n" not in body:
+        fresh = render_model_card("", {"in_features": 0, "n_qubits": 0, "n_layers": 0, "entangler": "strong"}, {})
+        section = re.search(r"## License\n.*?(?=## Disclaimer)", fresh, flags=re.S).group()
+        before, found, after = body.partition("## Disclaimer")
+        body = before + section + found + after if found else f"{body.rstrip()}\n\n{section.rstrip()}\n"
+    return "---\n" + "\n".join([LICENSE_FIELDS, *fields]) + "\n---\n" + body
+
+
+def update_license(repo_id: str, token: str) -> str:
+    """Put the current license on an already published model without touching its weights or results."""
+    card = Path(hf_hub_download(repo_id, "README.md", token=token)).read_text(encoding="utf-8")
+    api = HfApi(token=token)
+    for path, content in (("LICENSE", LICENSE_FILE.read_bytes()), ("README.md", relicense_card(card).encode())):
+        api.upload_file(repo_id=repo_id, path_or_fileobj=content, path_in_repo=path,
+                        commit_message="Switch to the Atmaca Protected Software License 2.0")
     return f"https://huggingface.co/{repo_id}"
 
 
@@ -177,10 +210,15 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Push QuantumWallop to Hugging Face Hub")
     parser.add_argument("--output_dir", default="outputs")
     parser.add_argument("--private", action="store_true")
+    parser.add_argument("--license_only", action="store_true",
+                        help="only put the current license on the published model")
     args = parser.parse_args(argv)
     token, repo_id = os.environ.get("HF_TOKEN"), os.environ.get("HF_REPO_ID")
     if not token or not repo_id:
         raise SystemExit("Set HF_TOKEN and HF_REPO_ID environment variables first.")
+    if args.license_only:
+        print("License updated:", update_license(repo_id, token))
+        return
     print("Uploaded:", push(Path(args.output_dir), repo_id, token, args.private))
 
 

@@ -36,6 +36,9 @@ does not reach the browser.
 
 ## Use the mascot in your own assistant-ui app
 
+The [license](../../LICENSE) allows this for private, non-commercial projects; anything else, including publishing it, needs
+written permission from Atmaca.
+
 Copy `src/mascot/` and render it anywhere inside `AssistantRuntimeProvider`:
 
 ```tsx

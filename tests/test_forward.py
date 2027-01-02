@@ -161,6 +161,17 @@ def test_model_card_with_baselines() -> None:
     assert "run `python -m src.baselines`" in render_model_card("user/QuantumWallop", cfg, metrics)
 
 
+def test_relicense_keeps_the_rest_of_the_card() -> None:
+    """An already published card gets the new license; its tags and results stay."""
+    from src.push_to_hub import LICENSE_FIELDS, relicense_card
+
+    old = "---\nlicense: mit\ntags:\n  - pennylane\n---\n\n# QW\n\n| PR-AUC | 0.64 |\n\n## Disclaimer\n\nResearch.\n"
+    new = relicense_card(old)
+    assert new.startswith(f"---\n{LICENSE_FIELDS}\ntags:\n  - pennylane\n---\n") and "license: mit" not in new
+    assert "| PR-AUC | 0.64 |" in new and new.index("## License") < new.index("## Disclaimer")
+    assert relicense_card(new) == new
+
+
 def test_app_explanations_and_model_switch(tmp_path) -> None:
     """Chat replies name the main feature drivers, and a room can switch models."""
     from src.app_core import RoomStore, _from_checkpoint, explain, respond_in_room

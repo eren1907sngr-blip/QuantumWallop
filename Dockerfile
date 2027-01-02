@@ -20,7 +20,7 @@ RUN pip install -r requirements-app.txt
 
 COPY src/ src/
 COPY assets/ assets/
-COPY app.py config.yaml ./
+COPY app.py config.yaml LICENSE THIRD_PARTY_NOTICES.md ./
 
 USER app
 EXPOSE 7860
