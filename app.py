@@ -17,7 +17,6 @@ from src.cpu_limit import limit_threads
 
 limit_threads()  # must run before PyTorch and scikit-learn load
 
-import base64
 import os
 import tempfile
 from functools import lru_cache
@@ -26,9 +25,10 @@ from pathlib import Path
 import gradio as gr
 import pandas as pd
 
-from src.api import build_api, mount_mascot_chat, mount_mascot_pet, serve_touch_icon
+from src import app_pages as ui
+from src.api import build_api, mount_mascot_chat, mount_mascot_pet, score_example, serve_touch_icon
 from src.app_core import MAX_MESSAGE_CHARS, RoomStore, load_models, respond_in_room
-from src.leaderboard import dataset_report, fetch_leaderboard, leaderboard_markdown
+from src.leaderboard import dataset_report, fetch_leaderboard
 from src.mcp_server import mount_mcp
 from src.pilot import MAX_PILOT_ROWS, PilotError, PilotResult, report_markdown, run_pilot, sample_pilot_frame
 from src.pilot_html import REPORT_CSS, report_body, report_html
@@ -42,26 +42,7 @@ for _key, _lm in MODELS.items():
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 _logo = ASSETS / "logo-180.png"
-LOGO_URI = ("data:image/png;base64," + base64.b64encode(_logo.read_bytes()).decode()) if _logo.exists() else ""
-
-CSS = """
-#brand {display: flex; align-items: center; gap: 14px;}
-#brand img {width: 56px; height: 56px; border-radius: 14px;}
-#brand h2 {margin: 0;}
-.gradio-container {max-width: 860px !important; margin: auto;}
-#chat {height: 62vh !important;}
-@media (max-width: 640px) {
-  #chat {height: 58vh !important;}
-  .quick button {min-width: 0; font-size: 0.85rem;}
-  .tab-container button {padding: 0 7px !important; font-size: 0.85rem !important;}
-  #brand .long {display: none;}
-}
-
-.prose table {display: block; overflow-x: auto; contain: inline-size;}  /* wide tables scroll, not the page */
-.wide {contain: inline-size;}  /* same for data previews: they may not widen the page on phones */
-.qwr table {display: table !important; contain: none !important;}
-.prose th, .prose td {overflow-wrap: normal; word-break: normal;}
-""" + REPORT_CSS
+AUTO = ("Auto-detect", "")  #: first choice of the column menus
 
 
 def send(room: str, text: str):
@@ -89,6 +70,25 @@ def clear(room: str):
 def _show(value):
     """Fill an output that stays hidden until there is something to show."""
     return gr.update(value=value, visible=value is not None)
+
+
+def column_choices(file, count: int = 1):
+    """New choices for ``count`` column menus: the columns of the uploaded CSV, auto-detect first."""
+    names: list[str] = []
+    if file is not None:
+        try:
+            names = [str(c) for c in pd.read_csv(file if isinstance(file, str) else file.name, nrows=0).columns]
+        except Exception:  # an unreadable file is reported when the visitor presses the button
+            names = []
+    menu = gr.update(choices=[AUTO, *((n, n) for n in names)], value="")
+    return [menu] * count if count > 1 else menu
+
+
+def model_columns(model_key: str) -> str:
+    """Score CSV tab: which columns the chosen model reads."""
+    names = raw_feature_names(MODELS.get(model_key, MODELS["card"]))
+    return (f"Reads its {len(names)} columns ({', '.join(names[:3])}, ...) by name, or the numeric columns in order. "
+            "Other columns are kept in the result.")
 
 
 def score_file(file, model_key: str):
@@ -216,141 +216,149 @@ def pilot_sample():
     return gr.update(value=str(path), visible=True)
 
 
-def leaderboard_view(force: bool = False) -> str:
-    """Leaderboard tab: the latest results published by the scheduled GitHub Action."""
+def leaderboard_view(force: bool = False) -> tuple[str, str]:
+    """Leaderboard tab: date and results published by the scheduled GitHub Action."""
     data = fetch_leaderboard(ttl=0 if force else 600)
-    if data is None:
-        return "Couldn't load the leaderboard right now. Try again in a minute."
-    return leaderboard_markdown(data).replace("# QuantumWallop live leaderboard\n\n", "", 1)
+    return ui.updated_line(data), ui.boards(data)
 
 
 def on_load(request: gr.Request):
+    """Open the room named in the address (``?room=``)."""
     room = RoomStore.normalize(request.query_params.get("room", "main")) if request else "main"
-    if not ROOMS.get(room):
-        ROOMS.append(room, "assistant", respond_in_room(MODELS, ROOMS, room, "help"))
     return room, ROOMS.get(room)
 
 
+def html(value: str, **kwargs) -> gr.HTML:
+    """A piece of our own page, without Gradio's text styles."""
+    return gr.HTML(value, apply_default_css=False, padding=False, **kwargs)
+
+
+def csv_box(label: str, *classes: str) -> gr.File:
+    """Upload box for one CSV file."""
+    return gr.File(label=label, file_types=[".csv"], elem_classes=["drop", *classes])
+
+
+def column_menu(label: str) -> gr.Dropdown:
+    """Menu to pick a column; it fills once a file is chosen."""
+    return gr.Dropdown([AUTO], value="", label=label, interactive=True)
+
+
 with gr.Blocks(title="QuantumWallop") as demo:
-    gr.HTML(f'''<div id="brand">{f'<img src="{LOGO_URI}" alt="QuantumWallop logo">' if LOGO_URI else ""}
-<div><h2>QuantumWallop</h2><div>Hybrid quantum-classical fraud detection<span class="long"> · open this
-page on your phone and laptop with the same room to chat on both</span>.</div></div></div>''')
-    with gr.Tab("Chat"):
-        with gr.Row():
-            room = gr.Textbox(value="main", label="Room (same name on every device)", scale=3, min_width=150)
-            clear_btn = gr.Button("Clear room", scale=1, min_width=90)
-        chat = gr.Chatbot(elem_id="chat", buttons=["copy"], label="QuantumWallop", show_label=False)
-        with gr.Row():
-            msg = gr.Textbox(placeholder="Type a message, e.g. example fraud", show_label=False, scale=5,
-                             autofocus=True)
-            send_btn = gr.Button("Send", variant="primary", scale=1)
-        with gr.Row(elem_classes="quick"):
-            quick_btns = [gr.Button(t, size="sm") for t in
-                          ("example fraud", "example normal", "random", "circuit", "info")
-                          + (("use card", "use bitcoin") if "bitcoin" in MODELS else ())]
-    with gr.Tab("Score CSV"):
-        gr.Markdown(
-            "Upload a CSV of transactions (up to " f"{MAX_ROWS:,}" " rows). Columns: the model's features by "
-            "name (card model: " + ", ".join(raw_feature_names(MODELS["card"])[:3]) + ", ...), or just the "
-            "numeric feature columns in order. Extra ID/label columns are kept. You get each row's fraud "
-            "probability, risk level and top drivers.")
-        with gr.Row():
-            csv_in = gr.File(label="Transactions CSV", file_types=[".csv"], scale=3)
-            model_pick = gr.Dropdown([(lm.label, k) for k, lm in MODELS.items()], value="card",
-                                     label="Model", scale=2)
+    html(ui.menu(), elem_id="menu")
+    with gr.Column(elem_id="page-chat", elem_classes="page"):
+        with gr.Row(elem_classes="top"):
+            html(ui.title("Transaction assistant", "Hybrid quantum-classical fraud detection chat."))
+            with gr.Column(elem_classes="room", min_width=0):
+                with gr.Row():
+                    room = gr.Textbox(value="main", label="Room", elem_id="room", min_width=0, max_lines=1)
+                    clear_btn = gr.Button("Clear room", elem_classes="soft", min_width=0)
+                html("<small>Use the same room name on every device.</small>")
+        with gr.Column(elem_id="talk"):  # the greeting gives way to the conversation (see app.css)
+            html(ui.hello(), elem_classes="empty-only")
+            chat = gr.Chatbot(elem_id="chat", buttons=["copy"], label="QuantumWallop", show_label=False, height=None)
+            with gr.Row(elem_classes="chips"):
+                chips = [gr.Button(t, min_width=0) for t in
+                         ((("use card", "use bitcoin") if "bitcoin" in MODELS else ())
+                          + ("example fraud", "example normal", "random", "circuit", "info", "help"))]
+            html(ui.numbers_note(MODELS["card"].n_raw, MODELS["card"].n_inputs), elem_classes="empty-only")
+        with gr.Row(elem_classes="ask"):
+            msg = gr.Textbox(placeholder="Enter a command or transaction features...", label="Message", show_label=False,
+                             autofocus=True, elem_id="message", min_width=0, max_lines=1)
+            send_btn = gr.Button("Send", variant="primary", elem_id="send", min_width=0)
+        html(ui.footer())
+
+    with gr.Column(elem_id="page-score", elem_classes="page"):
+        html(ui.title("Score transactions", f"Upload up to {MAX_ROWS:,} transactions to get fraud probability, risk level and top drivers."))
+        with gr.Row(elem_classes="split"):
+            csv_in = csv_box("Transactions CSV", "plain")
+            with gr.Column(min_width=0):
+                model_pick = gr.Dropdown([(lm.label, k) for k, lm in MODELS.items()], value="card", label="Model")
+                model_note = gr.Markdown(model_columns("card"), elem_classes="hint")
         score_btn = gr.Button("Score file", variant="primary")
-        summary = gr.Markdown()
+        summary = gr.Markdown(elem_classes="result")
         csv_out = gr.File(label="Download scored CSV", visible=False)
         preview = gr.Dataframe(label="Highest-risk rows (top 50)", wrap=True, visible=False, elem_classes="wide")
+        model_pick.change(model_columns, model_pick, model_note)
         score_btn.click(score_file, [csv_in, model_pick], [preview, csv_out, summary])
-        gr.Markdown(
-            "### Your own columns\n"
-            "The models above only know their own columns. To rank transactions from **your** system, add past ones "
-            f"with a fraud label (0/1, up to {MAX_PILOT_ROWS:,} rows). A quantum model and gradient boosting train on "
-            "them and put your new transactions in one review list, riskiest first. Numbers and repeating text (type, country, "
-            "channel...) are used. Runs in memory; nothing is stored.")
-        with gr.Row():
-            hist_in = gr.File(label="Past transactions with labels (CSV)", file_types=[".csv"])
-            new_in = gr.File(label="New transactions, same columns (CSV)", file_types=[".csv"])
-        with gr.Row():
-            rank_label = gr.Textbox(label="Label column (blank = auto: is_fraud, fraud, label...)")
-            rank_time = gr.Textbox(label="Time column (blank = auto: timestamp, date, time...)")
-        with gr.Row():
-            rank_btn = gr.Button("Rank new transactions", variant="primary")
-            rank_try_btn = gr.Button("Try it on sample data")
-        rank_md = gr.Markdown()
+        html("<hr>" + ui.section("Your own columns", "Train on labeled past transactions and rank new transactions with matching columns. "
+                                 f"Up to {MAX_PILOT_ROWS:,} past rows. Processed in memory, not stored."))
+        with gr.Row(elem_classes="halves"):
+            hist_in = csv_box("Past transactions with labels (CSV)", "tagged")
+            new_in = csv_box("New transactions, same columns (CSV)", "tagged")
+        with gr.Row(elem_classes="halves"):
+            with gr.Column(min_width=0):
+                rank_label = column_menu("Label column")
+                html("<small><em>Optional.</em></small>")
+            with gr.Column(min_width=0):
+                rank_time = column_menu("Time column")
+                html("<small><em>Optional.</em></small>")
+        with gr.Row(elem_classes="halves"):
+            rank_btn = gr.Button("Rank new transactions", variant="primary", min_width=0)
+            rank_try_btn = gr.Button("Try it on sample data", elem_classes="soft", min_width=0)
+        rank_md = gr.Markdown(elem_classes="result")
         rank_out = gr.File(label="Download the review list (CSV)", visible=False)
         rank_preview = gr.Dataframe(label="First 50 to review", wrap=True, visible=False, elem_classes="wide")
+        hist_in.change(lambda f: column_choices(f, 2), hist_in, [rank_label, rank_time])
         rank_btn.click(rank_files, [hist_in, new_in, rank_label, rank_time], [rank_preview, rank_out, rank_md])
         rank_try_btn.click(rank_sample, None, [rank_preview, rank_out, rank_md])
-    with gr.Tab("Pilot"):
-        gr.Markdown(
-            "See what QuantumWallop would have caught on **your own** past transactions. Upload a CSV "
-            f"(up to {MAX_PILOT_ROWS:,} rows) with a fraud label column (0/1). Numbers and repeating text (type, country, channel...) are used. With a "
-            "time column, models train on the earlier rows and are tested on the later ones, the way it "
-            "would work in production. You get how many known fraud cases land in the riskiest 1% of "
-            "alerts, next to classical models on the same split. With an amount column you also see how much "
-            "money those cases add up to. Runs in memory; nothing is stored.")
-        with gr.Row():
-            pilot_in = gr.File(label="Labelled transactions CSV", file_types=[".csv"], scale=3)
-            with gr.Column(scale=2):
-                pilot_label = gr.Textbox(label="Label column (blank = auto: is_fraud, fraud, label...)")
-                pilot_time = gr.Textbox(label="Time column (blank = auto: timestamp, date, time...)")
-                pilot_amount = gr.Textbox(label="Amount column (blank = auto: amount, amt...)")
-        with gr.Row():
-            pilot_btn = gr.Button("Run pilot", variant="primary")
-        gr.Markdown("No file at hand? See a finished report on real public data, or run the synthetic sample:")
-        with gr.Row():
-            btc_btn = gr.Button("Real Bitcoin data")
-            card_btn = gr.Button("Real card payments")
-            try_btn = gr.Button("Try it on sample data")
-            sample_btn = gr.Button("Download the sample CSV")
+        html(ui.footer())
+
+    with gr.Column(elem_id="page-pilot", elem_classes="page"):
+        html(ui.title("Run a fraud detection pilot", f"Test up to {MAX_PILOT_ROWS:,} labeled past transactions. Compare fraud caught in the "
+                      "riskiest 1% against classical models. Data is processed in memory, not stored."))
+        with gr.Row(elem_classes="halves"):
+            pilot_in = csv_box("Labelled transactions CSV", "headed")
+            with gr.Column(elem_classes="mapping", min_width=0):
+                html(ui.section("Column mapping"))
+                pilot_label = column_menu("Label column")
+                pilot_time = column_menu("Time column")
+                pilot_amount = column_menu("Amount column")
+        pilot_btn = gr.Button("Run pilot", variant="primary")
+        html(ui.section("Explore sample data"))
+        with gr.Row(elem_classes="samples"):
+            btc_btn, card_btn, try_btn, sample_btn = (
+                gr.Button(t, min_width=0) for t in
+                ("Real Bitcoin data", "Real card payments", "Try it on sample data", "Download sample CSV"))
         sample_out = gr.File(label="Sample labelled history (synthetic)", visible=False)
-        pilot_md = gr.Markdown()
+        pilot_md = gr.Markdown(elem_classes="result")
         pilot_html_out = gr.HTML(apply_default_css=False)
-        pilot_out = gr.File(label="Download the report (web page to share or print, and Markdown)", file_count="multiple")
+        pilot_out = gr.File(label="Download your report", file_count="multiple", interactive=False, elem_id="report-files")
+        pilot_in.change(lambda f: column_choices(f, 3), pilot_in, [pilot_label, pilot_time, pilot_amount])
         pilot_btn.click(pilot_report, [pilot_in, pilot_label, pilot_time, pilot_amount], [pilot_md, pilot_html_out, pilot_out])
         btc_btn.click(lambda: pilot_real_data("elliptic"), None, [pilot_md, pilot_html_out, pilot_out])
         card_btn.click(lambda: pilot_real_data("creditcard"), None, [pilot_md, pilot_html_out, pilot_out])
         try_btn.click(pilot_try_sample, None, [pilot_md, pilot_html_out, pilot_out])
         sample_btn.click(pilot_sample, None, sample_out)
-    with gr.Tab("Leaderboard") as lb_tab:
-        gr.Markdown("Every model, including the classical ones, re-trained and re-tested automatically every "
-                    "day and after every code change. Same data split for all. Source: "
-                    "[leaderboard branch](https://github.com/eren1907sngr-blip/QuantumWallop/tree/leaderboard).")
-        lb_md = gr.Markdown("Loading...")
-        lb_btn = gr.Button("Refresh", size="sm")
-        lb_tab.select(leaderboard_view, None, lb_md)
-        lb_btn.click(lambda: leaderboard_view(force=True), None, lb_md)
-    with gr.Tab("API"):
-        gr.Markdown(
-            "Score transactions from your own systems over HTTP. Interactive docs: [/docs](/docs).\n\n"
-            "```bash\ncurl -X POST $URL/api/score -H 'Content-Type: application/json' \\\n"
-            "  -d '{\"model\": \"card\", \"transactions\": [[0.0, -1.36, ...]]}'\n```\n\n"
-            "Each result has `fraud_probability`, `risk` (high / elevated / low) and `drivers`. "
-            "`GET /api/models` lists the models and their input columns.\n\n"
-            "`POST /api/rank` trains on your own labelled `history` and returns the review order of new "
-            "`transactions`, for data with your own columns, numbers or text.\n\n"
-            "**AI assistants (MCP).** Claude and other MCP clients can score, rank and run pilots here: add "
-            "`$URL/mcp` as a custom connector, or run `claude mcp add --transport http quantumwallop $URL/mcp`.")
-    gr.Markdown("<sub>Research demo, not financial advice · "
-                "[GitHub](https://github.com/eren1907sngr-blip/QuantumWallop) · "
-                "[Contact / feedback](https://github.com/eren1907sngr-blip/QuantumWallop/issues) · "
-                "[Atmaca](https://atmaca.company)</sub>")
+        html(ui.footer())
+
+    with gr.Column(elem_id="page-leaderboard", elem_classes="page"):
+        html(ui.title("Model leaderboard", "Retrained and tested daily and after code changes. Same data split for all models."))
+        with gr.Row(elem_classes="status"):
+            lb_date = html("Loading...")
+            lb_btn = gr.Button("Refresh", elem_id="refresh", elem_classes="soft", min_width=0)
+            html(f'Source: <a href="{ui.REPO_URL}/tree/leaderboard">leaderboard branch</a>', elem_classes="source")
+        html(ui.board_tabs())
+        lb_html = html("<p>Loading...</p>")
+        lb_btn.click(lambda: leaderboard_view(force=True), None, [lb_date, lb_html])
+
+    with gr.Column(elem_id="page-api", elem_classes="page"):
+        html(ui.api_page(score_example(MODELS)))
 
     msg.submit(send, [room, msg], [chat, msg])
     send_btn.click(send, [room, msg], [chat, msg])
-    for b in quick_btns:
+    for b in chips:
         b.click(quick, [room, b], chat)
     clear_btn.click(clear, room, chat)
     room.change(refresh, room, chat)
     gr.Timer(1.5).tick(refresh, room, chat)  # live sync between devices
     demo.load(on_load, None, [room, chat])
+    demo.load(leaderboard_view, None, [lb_date, lb_html])
 
 
 _password = os.environ.get("APP_PASSWORD")
 _auth = (os.environ.get("APP_USER", "eren"), _password) if _password else None
-_ui = dict(css=CSS, theme=gr.themes.Soft(), pwa=True,  # pwa: "Add to Home Screen" installs it like an app
+_ui = dict(css=REPORT_CSS, head=ui.app_head(), footer_links=[], pwa=True,  # pwa: "Add to Home Screen" installs it like an app
+           theme=gr.themes.Base(font=["Figtree", "system-ui", "sans-serif"], font_mono=["ui-monospace", "Menlo", "Consolas", "monospace"]),
            favicon_path=str(ASSETS / "favicon.png") if (ASSETS / "favicon.png").exists() else None)
 
 # REST API + UI on one server (uvicorn app:app). The UI keeps its optional login; the API uses API_KEY.
