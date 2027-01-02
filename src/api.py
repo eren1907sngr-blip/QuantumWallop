@@ -200,16 +200,10 @@ def build_api(models: dict[str, LoadedModel]) -> FastAPI:
     return api
 
 
-def mount_mascot_chat(api: FastAPI, folder: Path) -> bool:
-    """Serve the prebuilt mascot chat at ``/mascot/``; returns whether it is on.
-
-    The page has no login, so it stays off on servers that set ``APP_PASSWORD`` or ``API_KEY``.
-    """
-    if os.environ.get("APP_PASSWORD") or os.environ.get("API_KEY") or not (folder / "index.html").exists():
-        return False
-    api.add_api_route("/mascot", lambda: RedirectResponse("/mascot/"), include_in_schema=False)
-    api.mount("/mascot/", StaticFiles(directory=folder, html=True))
-    return True
+def redirect_mascot(api: FastAPI) -> None:
+    """``/mascot/`` was a second chat; old links and bookmarks now open the app's Mascot page."""
+    for path in ("/mascot", "/mascot/"):
+        api.add_api_route(path, lambda: RedirectResponse("/#mascot"), include_in_schema=False)
 
 
 def mount_mascot_pet(api: FastAPI, folder: Path) -> bool:

@@ -40,12 +40,14 @@ _ICONS = {
     "open": '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
     "copy": '<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/>',
     "layers": '<path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
+    "atom": '<circle cx="12" cy="12" r="6.8"/><path d="M5.8 8.2C1.4 5.4 0 9 4.6 12 0 15 1.4 18.6 5.8 15.8M18.2 8.2c4.4-2.8 5.8.8 1.2 3.8 4.6 3 3.2 6.6'
+            '-1.2 3.8M9.7 10.6v.6M14.3 10.6v.6M9.4 14.2q2.6 2 5.2 0"/>',
     "database": '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/>',
 }
 
 #: Menu entries: address after ``#``, label, icon.
 PAGES = (("chat", "Chat", "chat"), ("score", "Score CSV", "file"), ("pilot", "Pilot", "flask"),
-         ("leaderboard", "Leaderboard", "trophy"), ("api", "API", "code"), ("mcp", "MCP", "layers"))
+         ("leaderboard", "Leaderboard", "trophy"), ("api", "API", "code"), ("mcp", "MCP", "layers"), ("mascot", "Mascot", "atom"))
 
 #: Leaderboard tabs: dataset name, tab label, heading.
 BOARDS = (("elliptic", "Bitcoin", "Bitcoin transactions · Elliptic"),
@@ -81,7 +83,7 @@ def menu() -> str:
     links = "".join(f'<a href="#{key}" data-page="{key}">{icon(ic)}<span>{label}</span></a>' for key, label, ic in PAGES)
     rings = "".join(f'<ellipse cx="24" cy="24" rx="8.5" ry="21" transform="rotate({a} 24 24)"/>' for a in (0, 60, 120))
     return (f'<a class="brand" href="#chat"><svg viewBox="0 0 48 48" aria-hidden="true"><g>{rings}</g>'
-            '<circle cx="24" cy="24" r="3.4"/></svg><b>QuantumWallop</b></a>'
+            '<circle cx="24" cy="24" r="3.4"/></svg><b>Quantum<span>Wallop</span></b></a>'
             f'<nav aria-label="Pages">{links}</nav>'
             '<svg class="waves" viewBox="0 0 306 130" preserveAspectRatio="none" aria-hidden="true">'
             '<path class="band" d="M0 44C60 18 110 40 160 66S250 100 306 102V50C250 60 210 90 160 66S60 18 0 44z"/>'
@@ -210,6 +212,18 @@ def api_page(example: dict[str, Any] | None = None) -> str:
 
 
 # ---------------------------------------------------------------- MCP page
+def mascot_page() -> str:
+    """Who the mascot is: one big picture and its three moods."""
+    moods = (("ready", "Ready", "Always curious."), ("thinking", "Thinking", "Taking a closer look."),
+             ("alert", "On alert", "Something needs attention."))
+    rays = '<svg viewBox="0 0 10 17" aria-hidden="true"><path d="M5 0v1h1v1h1v1h1v1h2v2H8V5H7V4H6V3H5V2H4V0zM0 8h8v2H0zM5 17v-1h1v-1h1v-1h1v-1h2v-2H8v1H7v1H6v1H5v1H4v2z"/></svg>'
+    return (f'<div class="meet"><h1>{rays}<span>Meet the mascot</span>{rays}</h1>'
+            '<i class="pose big ready" role="img" aria-label="The mascot, a small teal atom, cheering"></i>'
+            "<h2>A little atom with a big personality.</h2><ul>"
+            + "".join(f'<li><i class="pose {key}" aria-hidden="true"></i><h3>{name}</h3><p>{what}</p></li>' for key, name, what in moods)
+            + "</ul></div>")
+
+
 def mcp_page() -> str:
     """How to use the MCP server (``src/mcp_server.py``) from an AI assistant."""
     url = '<span data-address>https://app.quantumwallop.atmaca.company</span>/mcp'  # app.js puts this server's address in

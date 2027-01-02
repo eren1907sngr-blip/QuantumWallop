@@ -7,7 +7,6 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "build:server": "npm run build -- --outDir ../../assets/mascot-chat --emptyOutDir",
     "preview": "vite preview"
   },
   "dependencies": {

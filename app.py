@@ -25,7 +25,7 @@ import gradio as gr
 import pandas as pd
 
 from src import app_pages as ui
-from src.api import build_api, mount_mascot_chat, mount_mascot_pet, score_example, serve_touch_icon
+from src.api import build_api, redirect_mascot, mount_mascot_pet, score_example, serve_touch_icon
 from src.app_core import MAX_MESSAGE_CHARS, RoomStore, load_models, respond_in_room
 from src.leaderboard import dataset_report, fetch_leaderboard
 from src.mcp_server import mount_mcp
@@ -334,6 +334,9 @@ with gr.Blocks(title="QuantumWallop") as demo:
     with gr.Column(elem_id="page-mcp", elem_classes="page"):
         html(ui.mcp_page())
 
+    with gr.Column(elem_id="page-mascot", elem_classes="page"):
+        html(ui.mascot_page())
+
     msg.submit(send, [room, msg], [chat, msg])
     send_btn.click(send, [room, msg], [chat, msg])
     for b in chips:
@@ -353,7 +356,7 @@ _ui = dict(css=REPORT_CSS, head=ui.app_head(), footer_links=[], pwa=True,  # pwa
 
 # REST API + UI on one server (uvicorn app:app). The UI keeps its optional login; the API uses API_KEY.
 _api = build_api(MODELS)
-mount_mascot_chat(_api, ASSETS / "mascot-chat")  # before Gradio, which takes every other path
+redirect_mascot(_api)  # before Gradio, which takes every other path
 mount_mascot_pet(_api, ASSETS / "mascot-pet")
 mount_mcp(_api, MODELS)
 serve_touch_icon(_api, _logo)

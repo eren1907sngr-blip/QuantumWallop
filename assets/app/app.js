@@ -1,7 +1,7 @@
 "use strict";
 /* Menu (the page is the part of the address after #), copy buttons, and always the light look. */
 (() => {
-  const root = document.documentElement, pages = ["chat", "score", "pilot", "leaderboard", "api", "mcp"];
+  const root = document.documentElement, pages = ["chat", "score", "pilot", "leaderboard", "api", "mcp", "mascot"];
   const show = () => {
     const name = location.hash.slice(1), page = pages.includes(name) ? name : "chat";
     const changed = root.dataset.page && root.dataset.page !== page;
