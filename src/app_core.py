@@ -19,6 +19,7 @@ from typing import Any
 import pennylane as qml
 import torch
 
+from .metrics import PLAIN_CUTOFFS
 from .model import HybridQNN, ModelConfig
 
 HELP = """**Things you can say**
@@ -105,6 +106,17 @@ class LoadedModel:
     feature_names: list[str] = field(default_factory=list)
     label: str = "Credit-card fraud"
     raw_feature_names: list[str] = field(default_factory=list)
+    risk_levels: dict[str, dict[str, float]] = field(default_factory=dict)
+
+    @property
+    def cutoffs(self) -> tuple[float, float]:
+        """Scores from which a transaction is high / elevated risk, measured in training (older models: 0.7 / 0.4)."""
+        return tuple(self.risk_levels.get(k, {}).get("cutoff", d) for k, d in PLAIN_CUTOFFS.items())
+
+    def risk(self, p: float) -> str:
+        """``high`` / ``elevated`` / ``low`` for a fraud probability."""
+        high, elevated = self.cutoffs
+        return "high" if p >= high else "elevated" if p >= elevated else "low"
 
     @property
     def n_inputs(self) -> int:
@@ -132,7 +144,7 @@ def _from_checkpoint(path: str | Path, source: str) -> LoadedModel:
     names = list(ckpt.get("feature_names") or default_feature_names(cfg["in_features"], "pca_components" in prep))
     raw = list(ckpt.get("raw_feature_names") or [])
     return LoadedModel(model, prep, ckpt.get("examples", {}), ckpt.get("metrics", {}), source, names,
-                       raw_feature_names=raw)
+                       raw_feature_names=raw, risk_levels=dict(ckpt.get("risk_levels") or {}))
 
 
 def default_feature_names(n: int, pca: bool = False) -> list[str]:
@@ -259,10 +271,12 @@ def verdict(lm: LoadedModel, x: torch.Tensor, label: str = "") -> str:
         p = float(torch.sigmoid(lm.model.head(q.unsqueeze(0))).squeeze())
     unit = "" if "pca_components" in lm.prep else "σ"  # raw inputs are standardised
     drivers = "; ".join(f"`{n}` = {v:+.1f}{unit} ({'↑' if c > 0 else '↓'} risk)" for n, v, c in explain(lm, x))
-    level = RISK_HEADLINES["high" if p >= 0.7 else "elevated" if p >= 0.4 else "low"]
+    risk = lm.risk(p)
+    share = lm.risk_levels.get(risk, {}).get("share")
+    place = f"Only {share:.1%} of past transactions scored this high.\n\n" if share else ""
     zs = ", ".join(f"{v:+.2f}" for v in q.tolist())
     head = f"{label}\n\n" if label else ""
-    return (f"{head}{level}: fraud probability **{p:.1%}**\n\n"
+    return (f"{head}{RISK_HEADLINES[risk]}: fraud probability **{p:.1%}**\n\n{place}"
             f"Main drivers: {drivers}\n\n"
             f"Quantum readout ⟨Z⟩ per qubit: `{zs}`")
 

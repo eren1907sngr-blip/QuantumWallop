@@ -21,7 +21,7 @@ from torch.utils.data import DataLoader
 
 from .config import parse_config
 from .data import DataBundle, load_data, make_loader
-from .metrics import fraud_caught_at_alert_rates
+from .metrics import fraud_caught_at_alert_rates, risk_cutoffs
 from .model import HybridQNN, ModelConfig
 
 
@@ -59,7 +59,15 @@ def evaluate(model: nn.Module, loader: DataLoader, loss_fn: nn.Module,
     return out
 
 
-def save_checkpoint(path: Path, model: HybridQNN, data: DataBundle, metrics: dict[str, Any]) -> None:
+@torch.no_grad()
+def predict(model: nn.Module, X: np.ndarray) -> np.ndarray:
+    """Fraud probability of each preprocessed row."""
+    model.eval()
+    return torch.cat([torch.sigmoid(model(part)) for part in torch.as_tensor(X, dtype=torch.float32).split(4096)]).numpy()
+
+
+def save_checkpoint(path: Path, model: HybridQNN, data: DataBundle, metrics: dict[str, Any],
+                    risk_levels: dict[str, dict[str, float]] | None = None) -> None:
     """Save weights + model config + preprocessing parameters (plain tensors, no pickled objects)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     prep = {
@@ -80,7 +88,7 @@ def save_checkpoint(path: Path, model: HybridQNN, data: DataBundle, metrics: dic
     names = ([f"PC{i + 1}" for i in range(model.cfg.in_features)] if data.pca is not None
              else list(data.feature_names))
     torch.save({"state_dict": model.state_dict(), "config": model.cfg.to_dict(),
-                "preprocessing": prep, "metrics": metrics, "examples": examples,
+                "preprocessing": prep, "metrics": metrics, "examples": examples, "risk_levels": risk_levels or {},
                 "feature_names": names, "raw_feature_names": list(data.feature_names)}, path)
 
 
@@ -138,10 +146,18 @@ def train(cfg: dict[str, dict[str, Any]]) -> dict[str, Any]:
     test = evaluate(model, test_loader, loss_fn, business=True)
     metrics = {"test": test, "best_epoch": best["metrics"]["best_epoch"], "history": history,
                "pos_weight": data.pos_weight, "config": cfg}
-    save_checkpoint(ckpt_path, model, data, metrics)
+    # Cut-offs come from the validation rows; the test rows only tell how well they hold.
+    levels = risk_cutoffs(data.y_val, predict(model, data.X_val))
+    p_test, y_test = predict(model, data.X_test), data.y_test.astype(int)
+    metrics["risk_levels"] = {
+        name: {**v, "test_share": float((p_test >= v["cutoff"]).mean()),
+               "test_fraud_caught": float((p_test[y_test == 1] >= v["cutoff"]).mean()) if y_test.any() else float("nan")}
+        for name, v in levels.items()}
+    save_checkpoint(ckpt_path, model, data, metrics, levels)
     (out_dir / "config.json").write_text(json.dumps(model.cfg.to_dict(), indent=2))
     (out_dir / "metrics.json").write_text(json.dumps(metrics, indent=2, default=str))
     print("test:", json.dumps(test))
+    print("risk levels:", json.dumps(metrics["risk_levels"]))
     return metrics
 
 

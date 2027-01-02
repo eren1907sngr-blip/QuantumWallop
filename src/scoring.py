@@ -16,16 +16,9 @@ import torch
 
 from .app_core import LoadedModel, default_feature_names
 
-#: Probability thresholds for the risk levels shown in the chat and returned by the API.
-HIGH, ELEVATED = 0.7, 0.4
 #: Upper bound on rows per request, to keep a free-tier CPU host responsive.
 MAX_ROWS = 5000
 LABEL_COLUMNS = {"class", "label", "is_fraud", "fraud", "target", "y"}
-
-
-def risk_level(p: float) -> str:
-    """``high`` / ``elevated`` / ``low`` for a fraud probability."""
-    return "high" if p >= HIGH else "elevated" if p >= ELEVATED else "low"
 
 
 def raw_feature_names(lm: LoadedModel) -> list[str]:
@@ -65,7 +58,7 @@ def score_inputs(lm: LoadedModel, x: torch.Tensor, top: int = 3) -> list[dict[st
                     "value": round(float(x[r, i].detach()), 4),
                     "effect": "raises risk" if contrib[r, i] > 0 else "lowers risk",
                     "contribution": round(float(contrib[r, i]), 4)} for i in order[r].tolist()]
-        results.append({"fraud_probability": round(p, 6), "risk": risk_level(p), "drivers": drivers})
+        results.append({"fraud_probability": round(p, 6), "risk": lm.risk(p), "drivers": drivers})
     return results
 
 
