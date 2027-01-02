@@ -14,7 +14,7 @@ Nothing has to be downloaded or stored on your own computer.
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/eren1907sngr-blip/QuantumWallop/blob/main/notebooks/colab_quickstart.ipynb)
 
-**Try it:** [quantumwallop.onrender.com](https://quantumwallop.onrender.com) (phone or laptop): chat, score a CSV, run a
+**Try it:** [app.quantumwallop.atmaca.company](https://app.quantumwallop.atmaca.company) (phone or laptop): chat, score a CSV, run a
 [pilot report](#pilot-report-try-it-on-your-own-history) on your own history, or see the
 [live leaderboard](#live-leaderboard) ·
 **Questions or collaboration:** [open an issue](https://github.com/eren1907sngr-blip/QuantumWallop/issues) or visit [atmaca.company](https://atmaca.company)
@@ -168,7 +168,7 @@ available over HTTP, served next to the UI (interactive docs at `/docs`):
 ```python
 import requests
 
-URL = "https://quantumwallop.onrender.com"
+URL = "https://app.quantumwallop.atmaca.company"
 features = requests.get(f"{URL}/api/models").json()["models"]["card"]["features"]  # Time, V1..V28, Amount
 tx = dict.fromkeys(features, 0.0) | {"V14": -8.0, "Amount": 1.0}
 r = requests.post(f"{URL}/api/score", json={"model": "card", "transactions": [tx]})
@@ -197,8 +197,8 @@ probabilities. In Python: `src.ranking.rank_new(history_df, new_df)`.
 The app is also an [MCP](https://modelcontextprotocol.io) server, so Claude and other AI assistants can use the models
 as tools. Nothing to install:
 
-- **Claude app or claude.ai:** Settings → Connectors → Add custom connector, URL `https://quantumwallop.onrender.com/mcp`.
-- **Claude Code:** `claude mcp add --transport http quantumwallop https://quantumwallop.onrender.com/mcp`
+- **Claude app or claude.ai:** Settings → Connectors → Add custom connector, URL `https://app.quantumwallop.atmaca.company/mcp`.
+- **Claude Code:** `claude mcp add --transport http quantumwallop https://app.quantumwallop.atmaca.company/mcp`
 
 Then ask, for example, "score a real fraud example with QuantumWallop", "which model is best on Bitcoin data, quantum or
 classical?" or "rank these new transactions using this labelled history" with your CSV text.
@@ -502,9 +502,9 @@ gradient boosting stayed well ahead of both. Numbers and limits are in the examp
 
 [`examples/assistant-ui-mascot`](examples/assistant-ui-mascot) is a chat built on
 [assistant-ui](https://github.com/assistant-ui/assistant-ui). The mascot scans while the model works, raises an alarm
-on high risk and celebrates on low risk. Try it at https://quantumwallop.onrender.com/mascot/.
+on high risk and celebrates on low risk. Try it at https://app.quantumwallop.atmaca.company/mascot/.
 
-The mascot also lives on a phone: open https://quantumwallop.onrender.com/pet/ and add it to the Home Screen. It gets its
+The mascot also lives on a phone: open https://app.quantumwallop.atmaca.company/pet/ and add it to the Home Screen. It gets its
 own icon, opens full screen and works offline. It walks around, yawns and falls
 asleep (at night, when left alone or with the Sleep button) and wants photons. From 09:00 to 22:00 it
 wears a suit, at night teddy-bear pajamas, and both change with the season. The page is

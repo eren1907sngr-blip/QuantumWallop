@@ -2,7 +2,7 @@
 
 Hosted next to the app at ``/mcp`` (Streamable HTTP, mounted by ``app.py``), or local over stdio::
 
-    claude mcp add --transport http quantumwallop https://quantumwallop.onrender.com/mcp
+    claude mcp add --transport http quantumwallop https://app.quantumwallop.atmaca.company/mcp
     python -m src.mcp_server        # local: also accepts paths to .csv files on your machine
 
 Every tool is read-only: uploads are used in memory and nothing is stored. ``API_KEY`` protects the hosted
